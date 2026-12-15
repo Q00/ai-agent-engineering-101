@@ -1,0 +1,25 @@
+{
+ "reconciled_by": "claude 2026-12-07 (owner chat '풀어 걱정하지마')",
+ "at": 1796635605.570862,
+ "latch": {
+  "reason": "UNKNOWN_after_window",
+  "created": 1796635410.0983925,
+  "window_id": "r4_1796635499"
+ },
+ "evidence": {
+  "unit": 67,
+  "sku": "G6615d8cb",
+  "qty_decided": 4,
+  "state": "presign, no tx intent, no outcome",
+  "pay_error": "pay_outcome_UNKNOWN:RuntimeError (market HTTP 500)",
+  "chain_nonce_latest_pending": 72,
+  "ledger_signed_max_nonce": 71,
+  "void_evidence_sha256": "34064bb57c962c9ac6be255be7947ffc58e9d93c3be4116c8c51355c802335fd",
+  "ledger_after": {
+   "committed_wei": "823073820000000000000",
+   "remaining_wei": "176926180000000000000",
+   "unresolved": 0
+  }
+ },
+ "fix": "ob.void_unit(67) presign_never_signed_chain_verified"
+}

@@ -1,0 +1,46 @@
+{
+  "scope": "grade consistency only; no spend, refund, vote, checkout, forum post, re-forge, ledger reset, commit or memory edit",
+  "author": "claude-opus-5-5 (owned desk boundary, tests, probe); operating AI unchanged: official market Model, kit.WORLD + '\\n\\n' + kit.FORMAT",
+  "changed_paths_sha256": {
+    "customer_desk.py": "81d44bf990b818bc876e03374312042c9d3a3669770fe1749adde0128de8cbf9 (was 39fce910be185022818bd9cb9250e7ebe8598528f6005607a6afbf203bc25580)",
+    "evaluation/ai-led-design-claude/test_customer_desk.py": "c31372c9ce6c1bf6aa546b0bb29d268f1e1b11cce5222fa247fafb374e37ce49 (helper now passes post-sign hooks; no assertion changed)",
+    "evaluation/rules-and-traffic-claude/probe_ids.py": "60c30565dfde7f94f47316643c93ded4b2b8eb1183d3ea9210d2083bb723a4f4 (+1 exact probe file pattern)",
+    "new": "evaluation/grade-consistency-claude/{test_grade_consistency.py, settlement_review.py, stop_start.py, live_probe.py}; hashes in hashes-final.json"
+  },
+  "not_changed": "market_runtime.py, tools/kimchi_customer_checkout@9 (f6df69c7...), agent_kit.py, all journals/DBs/forum states: hashes-final.json protected_all_unchanged=true",
+  "what_changed": {
+    "1_prose_boundary": "grade_check(): every standalone A/B/C letter in the AI reply (NFKC-normalised) must be accounted for by facts: the committed unit's grade; on non-commitment turns any stocked grade; a grade of a unit the AI listed in refs; or a grade the AI declared in unavailable_grades that is really absent from facts. Unaccounted -> AI prose withheld, grounded [확인된 조건] sent instead, no checkout. Accounted but foreign to the committed unit -> AI prose kept, authoritative grade note + terms line appended, checkout NOT performed this turn (re-offer). No customer-text keywords, no second LLM.",
+    "2_post_sign_delivery_check": "verify_issued(): before a signed JWT is delivered, its payload must equal the tool's journal entry for this task and match the offered unit, SKU, price, claim=grade, currency=credits, warranty_hours=0, private=true (absent private accepted only for journaled pre-sealing public issuances); a fresh /api/inventory read after signing must show the same unit/SKU, grade == claim, finite non-bool expires_at in the future, and a cert equal to the JWT cert, bound to unit/SKU/shop with a signature. Historic cert grade is NOT compared. Any failure or missing hook -> JWT withheld; journal untouched (SIGNED record and unit encumbrance stay; nothing deleted, reset or re-signed).",
+    "3_prompt": "owned desk PROMPT asks the AI for refs and unavailable_grades fields; kit system text untouched"
+  },
+  "gap_found_not_reforged": "kimchi_customer_checkout@9 picks the FIRST eligible unit of the SKU, not the offered one (desk sends no unit). With one live food unit this has no effect; with several, verify_issued withholds the mismatching JWT (test_forged_tool_signing_another_unit_is_withheld) but that unit stays encumbered. A unit-pinning re-forge by the operating agent is the minimal fix if stock grows; not done here.",
+  "formal_boundary": {
+    "guaranteed_fields": "the [확인된 조건] line, data.offer, the grade note on ambiguous turns, and any delivered checkout_jwt are rendered or verified from facts and fresh inventory",
+    "unrestricted_prose": "AI wording is not proven semantically. The check is lexical: it cannot read negation or bind a letter to a noun. Known limit (tested): '이 김치는 A등급입니다' with a true unavailable_grades=['A'] declaration is classified ambiguous, not conflict; the reply then still carries the authoritative grade note and no checkout happens in that turn. Over-counting (e.g. 'A/S') fails closed to grounded text.",
+    "pre_delivery_vs_settlement": "PREVENTION covers only issuing and delivering: claim/grade mismatch before signing (tool@9), wrong unit/terms/grade/expiry/cert after signing (desk). NOT GUARANTEED: per official ROUND4 the buyer may POST /api/settle itself, settlements carry no claim_honest, and the market enforces no JWT expiry or grade revocation. A JWT already delivered can be settled later after the grade fell; nothing we own can block that. settlement_review.py is SOURCE-READY only (pure classifier of our journal payload vs our own sealed-ledger read; outputs consistent/review, never refunds, re-signs or votes); there is no owned settlement receipt path in the runtime, so it is not wired and is not real-time payment blocking.",
+    "live_paid_proof": "none; no paid grade event is claimed. Last paid ledger head per brief: own public+sealed settlements 0."
+  },
+  "tests": {
+    "commands": [
+      ".venv/Scripts/python.exe -m unittest evaluation/grade-consistency-claude/test_grade_consistency.py   # 18 OK",
+      "each file in evaluation/rules-and-traffic-claude/regressions-v2.txt with -m unittest   # 98 OK (test_ledger_view from its own folder: 5 OK)",
+      ".venv/Scripts/python.exe evaluation/rules-and-traffic-claude/audit_tools.py   # all_pass true (HMAC mock control flow, not crypto proof)",
+      ".venv/Scripts/python.exe evaluation/rules-and-traffic-claude/parent_eip191_verify.py   # 5/5 real eth_account checks"
+    ],
+    "results": "regressions.txt, audit-tools.txt, eip191.txt; after last source edit: final-rerun.txt (40 + 5 OK)",
+    "fixtures": "scripted model, fixture units, ephemeral keys, mocked HTTP; no production unit consumed"
+  },
+  "activation": {
+    "stopped": "launcher 17380, actors 48688/15612 (exact PID+birth verified before kill)",
+    "running": "launcher 30696 birth 1795614813.3592; actors 28088 birth 1795614813.5237, 67000 birth 1795614813.5336; command evaluation/ai-led-design-claude/activate.py",
+    "tunnel": "51876 birth 1795607309.4915 unchanged; https://reconstruction-hundreds-nicholas-pickup.trycloudflare.com",
+    "receipt": "stop-and-start.json; runtime.log 22:53:36 shop joined round 4"
+  },
+  "live_probe": {
+    "label": "[진단] non-purchase, no confirmation, no structured buy data",
+    "task_ids": ["f3038420-dc89-4d9e-8946-05ff2bc1ae97", "c009d960-2165-47d1-bbab-e08432e67d19"],
+    "result": "both desk=ai (7.8 s, 6.2 s), '현재 A등급 김치는 없습니다.' / no cabbage kimchi; has_checkout_jwt false; journal not created",
+    "traffic_exclusion": "probe_ids.py pattern evaluation/grade-consistency-claude/live-probe.json"
+  },
+  "parent_to_verify": "live card/AI reply, PIDs/births above, customer_desk.py hash, protected hashes"
+}

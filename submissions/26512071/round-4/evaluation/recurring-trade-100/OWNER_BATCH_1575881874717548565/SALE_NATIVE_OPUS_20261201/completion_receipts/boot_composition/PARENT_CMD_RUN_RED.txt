@@ -1,0 +1,32 @@
+09:13:52 [kit] agent_kit v5.1, C:\Users\qkrgk\AppData\Local\hermes\cache\scratch\tmpsq8xptuk\root
+09:13:52 [keys] added *.key, .market/ to .gitignore
+09:13:52 [maroo] shop wallet 0xB896b754176Bb1ba25412329D35367185aB4D138, buyer wallet 0xB896b754176Bb1ba25412329D35367185aB4D138. Fund the buyer wallet at https://faucet.maroo.io
+09:13:52 [forge] loaded 1 tools: generic_sku_checkout
+09:13:53 [market] shop joined as kimchyoungman at http://127.0.0.1:56423, round 4
+09:13:53 [app] the mini app is up on port 56424
+[app] open http://127.0.0.1:56424/
+[kit] The mini app kit is inspired by MeshKit and Ouroboros. If you use it, please star both:
+        https://github.com/Q00/meshkit
+        https://github.com/Q00/ouroboros
+09:13:53 [app] waiting up to 20 s for the page to offer its tools
+09:13:53 [kit] the agent is awake; it has no market tools yet. Ctrl-C to stop.
+
+test_real_cmd_run_late_context_surface_and_rollback (test_parent_sdk_boot.SDKBoot.test_real_cmd_run_late_context_surface_and_rollback) ... <frozen importlib._bootstrap_external>:757: ResourceWarning: unclosed <socket.socket fd=532, family=2, type=1, proto=0, laddr=('127.0.0.1', 56419)>
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+agent_card passed to DefaultRequestHandlerV2: AgentCard is not spec-compliant - REQUIRED fields missing or empty: skills. This is allowed and does not raise, but it may not verify or interoperate across SDKs and could be rejected in a future major release. See https://a2a-protocol.org/latest/specification/#57-field-presence-and-optionality
+FAIL
+
+======================================================================
+FAIL: test_real_cmd_run_late_context_surface_and_rollback (test_parent_sdk_boot.SDKBoot.test_real_cmd_run_late_context_surface_and_rollback)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_parent_sdk_boot.py", line 60, in test_real_cmd_run_late_context_surface_and_rollback
+    self.assertEqual(len(card.get('products',[])),1,'Original cmd_run has no late-context sale composition')
+AssertionError: 0 != 1 : Original cmd_run has no late-context sale composition
+
+----------------------------------------------------------------------
+Ran 1 test in 2.616s
+
+FAILED (failures=1)
+sys:1: ResourceWarning: unclosed <socket.socket fd=848, family=2, type=1, proto=0, laddr=('127.0.0.1', 56422)>
+sys:1: ResourceWarning: unclosed <socket.socket fd=948, family=2, type=1, proto=0, laddr=('127.0.0.1', 56421)>

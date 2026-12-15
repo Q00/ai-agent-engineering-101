@@ -1,0 +1,25 @@
+{
+ "schema": "b1-checkpoint-v1",
+ "stage": "GREEN; RESULT-B1.json written",
+ "owned_files": [
+  "restock_price_integration.py",
+  "evaluation/recurring-trade-100/test_b1_restock_price.py",
+  "evaluation/recurring-trade-100/CHECKPOINT-B1.json",
+  "evaluation/recurring-trade-100/RESULT-B1.json"
+ ],
+ "design": {
+  "transition_order": [
+   "validate evidence+inventory locally (no writes)",
+   "require activation==active and record source pins",
+   "acquire task-local O_EXCL lease + in-process price_refresh_hook._lock",
+   "supersede proposal with rejected",
+   "atomic bounds rebind (one SKU: unit, all_in/upper credits = ceil(wei/1e15), wei provenance)",
+   "verify non-bounds pins unchanged, atomic activation original_bounds_sha256 only",
+   "caller refresh callback (genuine price_snapshot pipeline)",
+   "reader verification of new unit+grade price >= recomputed floor",
+   "publish_shop_card once via call_tool"
+  ],
+  "every_intermediate_state": "closed (bounds pin mismatch) or active-with-no-price-for-SKU (proposal hash/unit mismatch)"
+ },
+ "live_writes": "none during this task"
+}

@@ -1,0 +1,105 @@
+EEEEEEEE
+======================================================================
+ERROR: test_exact_cap_pay_through_standard_kit_pay_and_official_maroo_pay (evaluation.gas-guard-opus.test_slice3_integration.IntegrationTests.test_exact_cap_pay_through_standard_kit_pay_and_official_maroo_pay)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\gas-guard-opus\test_slice3_integration.py", line 57, in setUp
+    self.Signer = g.guarded_signer(kit.Signer)
+                  ^^^^^^^^^^^^^^^^
+AttributeError: module 'gas_budget_guard' has no attribute 'guarded_signer'
+
+======================================================================
+ERROR: test_one_wei_over_cap_after_gas_padding_never_signs (evaluation.gas-guard-opus.test_slice3_integration.IntegrationTests.test_one_wei_over_cap_after_gas_padding_never_signs)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\gas-guard-opus\test_slice3_integration.py", line 57, in setUp
+    self.Signer = g.guarded_signer(kit.Signer)
+                  ^^^^^^^^^^^^^^^^
+AttributeError: module 'gas_budget_guard' has no attribute 'guarded_signer'
+
+======================================================================
+ERROR: test_other_pay_paths_rejected_before_any_rpc (evaluation.gas-guard-opus.test_slice3_integration.IntegrationTests.test_other_pay_paths_rejected_before_any_rpc)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\gas-guard-opus\test_slice3_integration.py", line 57, in setUp
+    self.Signer = g.guarded_signer(kit.Signer)
+                  ^^^^^^^^^^^^^^^^
+AttributeError: module 'gas_budget_guard' has no attribute 'guarded_signer'
+
+======================================================================
+ERROR: test_runtime_installs_and_restores_guarded_signer (evaluation.gas-guard-opus.test_slice3_integration.IntegrationTests.test_runtime_installs_and_restores_guarded_signer)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\gas-guard-opus\test_slice3_integration.py", line 57, in setUp
+    self.Signer = g.guarded_signer(kit.Signer)
+                  ^^^^^^^^^^^^^^^^
+AttributeError: module 'gas_budget_guard' has no attribute 'guarded_signer'
+
+======================================================================
+ERROR: test_sandbox_test_pay_still_official_and_consumes_nothing (evaluation.gas-guard-opus.test_slice3_integration.IntegrationTests.test_sandbox_test_pay_still_official_and_consumes_nothing)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\gas-guard-opus\test_slice3_integration.py", line 57, in setUp
+    self.Signer = g.guarded_signer(kit.Signer)
+                  ^^^^^^^^^^^^^^^^
+AttributeError: module 'gas_budget_guard' has no attribute 'guarded_signer'
+
+======================================================================
+ERROR: test_second_pay_rejected_after_success_revert_or_broadcast_failure (evaluation.gas-guard-opus.test_slice3_integration.IntegrationTests.test_second_pay_rejected_after_success_revert_or_broadcast_failure)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\gas-guard-opus\test_slice3_integration.py", line 57, in setUp
+    self.Signer = g.guarded_signer(kit.Signer)
+                  ^^^^^^^^^^^^^^^^
+AttributeError: module 'gas_budget_guard' has no attribute 'guarded_signer'
+
+======================================================================
+ERROR: test_sign_and_jwt_unaffected (evaluation.gas-guard-opus.test_slice3_integration.IntegrationTests.test_sign_and_jwt_unaffected)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\gas-guard-opus\test_slice3_integration.py", line 57, in setUp
+    self.Signer = g.guarded_signer(kit.Signer)
+                  ^^^^^^^^^^^^^^^^
+AttributeError: module 'gas_budget_guard' has no attribute 'guarded_signer'
+
+======================================================================
+ERROR: test_subclass_of_official_signer (evaluation.gas-guard-opus.test_slice3_integration.IntegrationTests.test_subclass_of_official_signer)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\gas-guard-opus\test_slice3_integration.py", line 57, in setUp
+    self.Signer = g.guarded_signer(kit.Signer)
+                  ^^^^^^^^^^^^^^^^
+AttributeError: module 'gas_budget_guard' has no attribute 'guarded_signer'
+
+----------------------------------------------------------------------
+Ran 8 tests in 0.018s
+
+FAILED (errors=8)
+E..{"adapter": "official agent_kit.Model", "auth": "fresh official join context per call", "base": "market", "bootstrap": {"author": "human-authored Hermes guidance; not model-generated tools or market evidence", "bytes": 15943, "schema": "human-strategy-bootstrap-v1", "sha256": "3bce661f44d95be11bd6f33112bf7041bb7afca2fe40c61b691ebef9b114d784", "source": "strategy_bootstrap_v1.json", "version": "salim-fit/1.0.0"}, "effective_model": "server-selected", "fallback": false, "personal_api_key": false}
+CHECK ONLY: no network/model/wallet. Opening: 2026-11-24 19:00 KST. Run strategy_candidate/verify_all.py for immutable offline receipts.
+.
+======================================================================
+ERROR: test_actual_main_context_preserves_world_bootstrap_and_shop_only (evaluation.test_market_runtime.MarketRuntimeTests.test_actual_main_context_preserves_world_bootstrap_and_shop_only)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\test_market_runtime.py", line 106, in test_actual_main_context_preserves_world_bootstrap_and_shop_only
+    with self.assertRaises(Boundary): rt.run_official(ROOT, 'synthetic-owner')
+                                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\market_runtime.py", line 81, in run_official
+    agent_kit.main()
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\test_market_runtime.py", line 69, in main
+    original_main()
+  File "C:\Users\qkrgk\Projects\agent-course-round4\scripts\round4\agent_kit.py", line 951, in main
+    {"starter": cmd_starter, "tools": cmd_tools, "run": cmd_run}[a.cmd](a)
+  File "C:\Users\qkrgk\Projects\agent-course-round4\scripts\round4\agent_kit.py", line 818, in cmd_run
+    serve(agent_app(d, a.name, mind, toolbox, public), port)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\test_market_runtime.py", line 88, in boundary
+    self.assertTrue(type(mind.ctx['signer']).gas_budget_guard)
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: type object 'Signer' has no attribute 'gas_budget_guard'
+
+----------------------------------------------------------------------
+Ran 4 tests in 0.034s
+
+FAILED (errors=1)

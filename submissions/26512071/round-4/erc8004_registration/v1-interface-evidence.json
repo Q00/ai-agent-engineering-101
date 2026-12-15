@@ -1,0 +1,20 @@
+{
+  "package": "https://registry.npmjs.org/@maroo-chain/viem/-/viem-0.5.0.tgz",
+  "docs": "https://docs.maroo.io/en/concepts/agents/erc-8004-identity-registry",
+  "files": [],
+  "version": "preinstall-1.0.0",
+  "selectors": {
+    "register(string)": true,
+    "ownerOf(uint256)": true,
+    "tokenURI(uint256)": true,
+    "getMetadata(uint256,string)": true,
+    "getAgentWallet(uint256)": false
+  },
+  "probes": {
+    "ownerOf(uint256)": "0x694a3a3a0c2ab3e8f981c32dcbf38baf226b1758",
+    "tokenURI(uint256)": "019dfc1f-d2d2-7510-85fa-bab96ab8b5d5",
+    "getAgentWallet(uint256)": "0xf77f0ea858403fdb010e2427a2e2c293f23b83ed",
+    "getMetadata(uint256,string)": "f77f0ea858403fdb010e2427a2e2c293f23b83ed"
+  },
+  "registeredLogs": []
+}

@@ -1,0 +1,22 @@
+F
+======================================================================
+FAIL: test_checkout_has_exact_journal_and_only_jwt_authority_without_changing_business_source (__main__.NativePermissionContract.test_checkout_has_exact_journal_and_only_jwt_authority_without_changing_business_source)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\checkout-repair-20261126\test_parent_permission_contract.py", line 10, in test_checkout_has_exact_journal_and_only_jwt_authority_without_changing_business_source
+    self.assertEqual(set(p.get('write',[])),expected,'actual worker must be allowed exactly the three registered journals and their temp/lock paths')
+AssertionError: Items in the second set but not the first:
+'demand_checkout_records/Ge7c7a1f6.json'
+'demand_checkout_records/Ge7c7a1f6.json.tmp'
+'demand_checkout_records/Gfb75cab6.json'
+'demand_checkout_records/Gee21123c.json.tmp'
+'demand_checkout_records/Ge7c7a1f6.json.lock'
+'demand_checkout_records/Gfb75cab6.json.lock'
+'demand_checkout_records/Gee21123c.json.lock'
+'demand_checkout_records/Gee21123c.json'
+'demand_checkout_records/Gfb75cab6.json.tmp' : actual worker must be allowed exactly the three registered journals and their temp/lock paths
+
+----------------------------------------------------------------------
+Ran 1 test in 0.001s
+
+FAILED (failures=1)

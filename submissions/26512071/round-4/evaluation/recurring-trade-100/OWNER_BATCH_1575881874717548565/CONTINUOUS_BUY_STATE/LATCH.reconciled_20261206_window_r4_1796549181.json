@@ -1,0 +1,19 @@
+{
+ "window_id": "r4_1796549181",
+ "reconciled_at": 1796549161.482641,
+ "by": "claude (owner chat 2026-12-06 \"2번이랑 3번 같이 해\")",
+ "cause": "PARENT_NEXT_WINDOW_RUN.py edited (r34 owner SKU exclusion) while this window ran; runner raised pin_changed_during_run BEFORE any approval fill / quote / pay (that check precedes TEMPLATE approval in run()).",
+ "evidence": {
+  "main_result": {
+   "state": "halted_no_automatic_retry",
+   "error_class": "RuntimeError",
+   "error": "pin_changed_during_run"
+  },
+  "window_result_reason": "uncertain_outcome:halted_no_automatic_retry",
+  "ledger_committed_tOKRW": 497.67382000000003,
+  "ledger_unresolved": 0,
+  "remaining_tOKRW": 502.32617999999997,
+  "no_used_approval_file": true
+ },
+ "verdict": "zero quotes, zero payments; latch archived, not deleted"
+}

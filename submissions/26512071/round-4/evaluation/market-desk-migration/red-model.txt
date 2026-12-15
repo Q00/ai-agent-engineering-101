@@ -1,0 +1,14 @@
+test_official_model_and_fresh_join_tokens_without_private_key_reads (evaluation.test_market_runtime.MarketRuntimeTests.test_official_model_and_fresh_join_tokens_without_private_key_reads) ... FAIL
+
+======================================================================
+FAIL: test_official_model_and_fresh_join_tokens_without_private_key_reads (evaluation.test_market_runtime.MarketRuntimeTests.test_official_model_and_fresh_join_tokens_without_private_key_reads)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\test_market_runtime.py", line 21, in test_official_model_and_fresh_join_tokens_without_private_key_reads
+    self.assertIsNotNone(importlib.util.find_spec('market_runtime'), 'market runtime missing')
+AssertionError: unexpectedly None : market runtime missing
+
+----------------------------------------------------------------------
+Ran 1 test in 0.001s
+
+FAILED (failures=1)

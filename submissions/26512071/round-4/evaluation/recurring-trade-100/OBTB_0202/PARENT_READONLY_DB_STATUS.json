@@ -1,0 +1,63 @@
+{
+  "read_at": 1795790083.6711476,
+  "database": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.kit\\recurring_trade_100_v1.sqlite3",
+  "tables": [
+    "authority",
+    "intents",
+    "outcomes"
+  ],
+  "authority_columns": [
+    "id",
+    "scope",
+    "init_id",
+    "created"
+  ],
+  "authority": [
+    {
+      "init_id": "220c8154419839e0ba505ae653543794"
+    }
+  ],
+  "intents_columns": [
+    "id",
+    "cycle_id",
+    "sku",
+    "cycle_seq",
+    "quote_id",
+    "review_slot",
+    "prior_settlement",
+    "preintent_sha256",
+    "credits",
+    "address",
+    "chain_id",
+    "nonce",
+    "to_addr",
+    "value",
+    "gas",
+    "fee_kind",
+    "max_fee",
+    "priority_fee",
+    "data_hex",
+    "total_wei",
+    "preimage",
+    "preimage_sha256",
+    "tool_sha256",
+    "status",
+    "signed_hash",
+    "created",
+    "signed_at"
+  ],
+  "intents": {
+    "count": 2,
+    "committed_wei": "17088820000000000000",
+    "unresolved_ids": []
+  },
+  "outcomes_columns": [
+    "intent_id",
+    "status",
+    "tx_hash",
+    "recorded"
+  ],
+  "committed_wei": "17088820000000000000",
+  "remaining_wei": "82911180000000000000",
+  "note": "Read-only exact original+amend tables; additional tables must be audited before using as full financial authority."
+}

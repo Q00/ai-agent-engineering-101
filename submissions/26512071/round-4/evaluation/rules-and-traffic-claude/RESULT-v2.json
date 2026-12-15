@@ -1,0 +1,125 @@
+{
+ "stage": "sealing default + forum pre-dispatch repair",
+ "sealing": {
+  "configured": true,
+  "source_ready": true,
+  "active_in_runtime": true,
+  "actual_sealed_sale": false
+ },
+ "checkout_tool": {
+  "version": 9,
+  "logic_sha256": "f6df69c72ba70611ae8adbfc29c4956dfd2d5be168f4808283c0e010792e15f7"
+ },
+ "forum": {
+  "post_id": 2950,
+  "verified_public_readback": true,
+  "tool_version": 3,
+  "tool_logic_sha256": "ee643b34975b58b20d07d27f8e52ead0092c99b8e6448701274c174a1e1f704c",
+  "tool_state": "POST_ATTEMPT (held; tool could not self-confirm)",
+  "see": "FORUM_REPAIR_RESULT.json"
+ },
+ "generation": {
+  "stopped": {
+   "pid": 57412,
+   "birth": 1795611858.2448
+  },
+  "launcher": 17380,
+  "runtime_processes": [
+   {
+    "pid": 48688,
+    "birth": 1795612809.5142
+   },
+   {
+    "pid": 15612,
+    "birth": 1795612809.6277
+   }
+  ],
+  "tunnel": {
+   "pid": 51876,
+   "birth": 1795607309.4915
+  },
+  "notes_in_effective_context": [
+   "GUARD_NOTE",
+   "MIND_NOTE",
+   "CARD_OWNER_NOTE",
+   "FORUM_OWNER_NOTE",
+   "PRIVATE_OWNER_NOTE",
+   "FORUM_RECOVERY_NOTE"
+  ],
+  "retired": [
+   "pause_stale_shop_card"
+  ],
+  "preview": {
+   "denials": 4,
+   "a2a": "customer_desk",
+   "signer": "GasGuardedSigner",
+   "model": "official kit Model base=market"
+  }
+ },
+ "public": {
+  "card": {
+   "description": "김치와 생활용품을 실재고 기준으로 안내합니다. 상품별 가격·등급·소비기한을 확인하고 구매를 도와드립니다.",
+   "products": [
+    [
+     "G02f9f99c",
+     "C",
+     14500,
+     1795761495.0
+    ]
+   ]
+  },
+  "ai_probe": {
+   "seconds": 5.6,
+   "task_id": "097eea08-7919-49a3-ab60-c5a787bdcf3a",
+   "desk_ai": true,
+   "has_checkout_jwt": false
+  }
+ },
+ "tests": {
+  "command": "per file: cd <dir> && .venv/Scripts/python.exe -m unittest <module> (13 files, regressions-v2.txt) + .venv/Scripts/python.exe evaluation/rules-and-traffic-claude/audit_tools.py",
+  "existing_suite": "13/13 files OK (98 tests)",
+  "independent_audit": "25/25 (audit-tools.json)"
+ },
+ "protected_hashes": {
+  "checkout_state_v3.json": "e783887ce8c6e9437062b02a26f6bd31e1158d7ac90d97e395cb717d6e18e0ad",
+  ".kit/gas_budget_guard.sqlite3": "debd1996865a2b96fd6f0579733bef1987591decbad8ba2921ccf51ee54af975",
+  ".kit/kimchi_one_unit_20261125.sqlite3": "eeb3e1cad7d1d8743373995a33a105615e1ff1f99487223a611bedf57f53b9de",
+  "../../../scripts/round4/agent_kit.py": "183166a7e4c13b8e77309e9b52f244f35dbeb41d2a0e48166d136a278e7217e8",
+  "forum_pilot_state.json": "db35b664058446faae9632f16ca636d900cd7ac6581e43a41e14ae5af232c973"
+ },
+ "paid": "no new settlement claimed; last audited ledger 8338 own public+sealed settle 0",
+ "not_done": [
+  "no commit/push (instructed)",
+  "no live sealed sale",
+  "no votes/purchases/payments"
+ ],
+ "files": {
+  "market_runtime.py": "4862cbbc2231af3442ddb03190d93aa77c4808389b0e71d5f189c0b6c709535b",
+  "evaluation/test_market_runtime.py": "57f7197a4c604ca6f608332ed5699afea5ed2dd65d9746238961e9b619c119a6",
+  "tools/kimchi_customer_checkout/logic.py": "f6df69c72ba70611ae8adbfc29c4956dfd2d5be168f4808283c0e010792e15f7",
+  "tools/kimchi_customer_checkout/forge.json": "c4d8dcab2abb2e5247f3fee297172598ef570ac9356ded5d57ca07d7328f784f",
+  "tools/forum_stock_announce/logic.py": "ee643b34975b58b20d07d27f8e52ead0092c99b8e6448701274c174a1e1f704c",
+  "tools/forum_stock_announce/forge.json": "05d77d2ef6d56e4506f98baddc81e0169a519bfb0ef903b50ee5d0e6595962b7",
+  "forum_pilot_attempt_v2.json": "ef0c5f4cb4369a6b61469ff431817567ad1876d2a9a35fb2c5cb0ac3d3d6dc1d",
+  "evaluation\\rules-and-traffic-claude\\audit_tools.py": "56e2a43d3a194283681dec64b24f7c092b0e0a006191849b7ee9ee8f2bcb7daa",
+  "evaluation\\rules-and-traffic-claude\\audit-tools.json": "ea835f1caf12be217afdb23e65200a73977a7c689b327026ac307aa44969fe42",
+  "evaluation\\rules-and-traffic-claude\\SEALING_RESULT.json": "2358e23bdaa0a4eceaf67007dcc1a08e152656d94f23e681b330a7b7d7e825b8",
+  "evaluation\\rules-and-traffic-claude\\FORUM_REPAIR_RESULT.json": "32269d71910e19e507bb5df2d017f7c6013de3e9b95c9b0c0e11064eb1edc1a0",
+  "evaluation\\rules-and-traffic-claude\\forum-reconcile-readonly.json": "90c4093507cce5217a3a88a0da57e9f3d01abe469b11ce04e9b7ac3d688cfab6",
+  "evaluation\\rules-and-traffic-claude\\final-probe-v2.json": "3dcad50d11b856efe8550461ae74a1ce6f2c750599945e428cd8e0872bdc1cb8",
+  "evaluation\\rules-and-traffic-claude\\regressions-v2.txt": "2851d2e1ee10669df215a13eec973c7c417a899382f209643d38510b54127244",
+  "evaluation\\rules-and-traffic-claude\\stop_start_v2.py": "d327aa7bfc299d3335f104fe766271436119ed7f4d44e9710f3a0747cb628a39",
+  "evaluation\\rules-and-traffic-claude\\stop-and-start-v2.json": "c0298cbc74f2c575e4cd078445e74d175f9c13b3822b9ea7e043c925df91de85",
+  "evaluation\\rules-and-traffic-claude\\RULES_AUDIT.ko.md": "286b8108d70427152436c5f6eb00a8996ff92d1afbe15f74da27aa93579ff9cc",
+  "evaluation\\rules-and-traffic-claude\\owner-message-4.txt": "8b060755b609004109b6553e6137d3e53c26c9e1f7d915564001b685ba52d332",
+  "evaluation\\rules-and-traffic-claude\\owner-message-5.txt": "fa143c501ead001f8eb11d358c3578c7d57d87610341bfdedde57fb852fcb159",
+  "evaluation\\rules-and-traffic-claude\\owner-message-6.txt": "05b234cf94b3945677b01a99e6bf1fe99b7593c34f42d14224d8d2589a0ed969",
+  "evaluation\\rules-and-traffic-claude\\owner-message-7.txt": "9a66e195bf36a7c318aa66556d7cca1b1c380976249824b14647a2d90e95045c",
+  "evaluation\\rules-and-traffic-claude\\owner-message-8.txt": "4ce8635fe62ce606e84388309877cc51632f2995e5e49524c6c9a9488d23230d",
+  "evaluation\\rules-and-traffic-claude\\owner-response-4.json": "a453ae51e4560ef80ae35c83836171b71acefa6bfd6e7ae6b3b44ba7777703f8",
+  "evaluation\\rules-and-traffic-claude\\owner-response-5.json": "f021b465cf7e90006c1e1ccf0652cef49ec21c711c49c7edb6db0aecd14335f0",
+  "evaluation\\rules-and-traffic-claude\\owner-response-6.json": "f99a575eaf5ca36989ff1340fcad6c15f23f7f00d3116f0e1a29ebc74de088b7",
+  "evaluation\\rules-and-traffic-claude\\owner-response-7.json": "b0527174a1ffb4e35579c977edfae37c930858954772350b70e7ac5a62efb578",
+  "evaluation\\rules-and-traffic-claude\\owner-response-8.json": "ebfa52936a9d0c6f1dd54878f69797c2b7e7bd6e131b7546d33f2dfd5b844fb6"
+ }
+}

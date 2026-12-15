@@ -1,0 +1,13 @@
+name: demand_bound_restock_100
+description: 공식 공급 quote 원문을 도구 전용 파일에 저장하고, 동일 원문을 재검증한 경우에만 승인된 SKU 1개를 결제·확정하는 제한적 재입고 도구입니다. 인자: {mode:'quote'|'execute',sku,qty,quote_id,demand_proof_sha256,prior_settlement,mandate_id,max_tokrw,go}.
+permission:
+  network: [market.ourolabs.ai]
+  write: [evaluation/recurring-trade-100/facts, evaluation/recurring-trade-100/intents, evaluation/recurring-trade-100/state.json, evaluation/recurring-trade-100/state.json.tmp, evaluation/recurring-trade-100/state.json.lock]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 100000
+  timeout: 180
+logic: logic.py
+test: test.py
+version: 2
+replaces: demand_bound_restock_100@1

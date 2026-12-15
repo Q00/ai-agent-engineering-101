@@ -1,0 +1,50 @@
+09:15:25 [kit] agent_kit v5.1, C:\Users\qkrgk\AppData\Local\hermes\cache\scratch\tmp9mpozwkb\root
+09:15:25 [keys] added *.key, .market/ to .gitignore
+09:15:25 [maroo] shop wallet 0x05cBA8eC182fb39E5c31cab6Dc0C65DBE898DB6C, buyer wallet 0x05cBA8eC182fb39E5c31cab6Dc0C65DBE898DB6C. Fund the buyer wallet at https://faucet.maroo.io
+09:15:25 [forge] loaded 1 tools: generic_sku_checkout
+09:15:26 [market] shop joined as kimchyoungman at http://127.0.0.1:63753, round 4
+09:15:26 [app] the mini app is up on port 63754
+[app] open http://127.0.0.1:63754/
+[kit] The mini app kit is inspired by MeshKit and Ouroboros. If you use it, please star both:
+        https://github.com/Q00/meshkit
+        https://github.com/Q00/ouroboros
+09:15:26 [app] waiting up to 20 s for the page to offer its tools
+09:15:26 [kit] the agent is awake; it has no market tools yet. Ctrl-C to stop.
+
+test_real_cmd_run_late_context_surface_and_rollback (test_parent_sdk_boot.SDKBoot.test_real_cmd_run_late_context_surface_and_rollback) ... <frozen importlib._bootstrap_external>:757: ResourceWarning: unclosed <socket.socket fd=604, family=2, type=1, proto=0, laddr=('127.0.0.1', 63749)>
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+agent_card passed to DefaultRequestHandlerV2: AgentCard is not spec-compliant - REQUIRED fields missing or empty: skills. This is allowed and does not raise, but it may not verify or interoperate across SDKs and could be rejected in a future major release. See https://a2a-protocol.org/latest/specification/#57-field-presence-and-optionality
+FAIL
+
+======================================================================
+FAIL: test_real_cmd_run_late_context_surface_and_rollback (test_parent_sdk_boot.SDKBoot.test_real_cmd_run_late_context_surface_and_rollback)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_parent_sdk_boot.py", line 67, in test_real_cmd_run_late_context_surface_and_rollback
+    t.run_tool(exercise,t.clock)
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_parent_hold_http.py", line 33, in run_tool
+    with patch.object(agent_kit.subprocess,'run',run):return fn()
+                                                             ^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_parent_sdk_boot.py", line 66, in exercise
+    status,answer=t.sale({'sku':S.SKU});self.assertEqual(status,200);t.assert_jwt(answer)
+                                                                     ^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_sale_service.py", line 141, in assert_jwt
+    self.assertEqual((q['unit'], q['item'], q['price'], q['claim'], q['shop_url'], q['task']), (UNIT, SKU, 9692, 'C', URL, task))
+AssertionError: Tuples differ: ('u-d[38 chars]'http://127.0.0.1:63753', '8ca8188f-8528-4149-[14 chars]cd7') != ('u-d[38 chars]'https://fixture.invalid', '8ca8188f-8528-4149[15 chars]cd7')
+
+First differing element 4:
+'http://127.0.0.1:63753'
+'https://fixture.invalid'
+
+  ('u-dd53f4c44960',
+   'Ge7c7a1f6',
+   9692,
+   'C',
+-  'http://127.0.0.1:63753',
++  'https://fixture.invalid',
+   '8ca8188f-8528-4149-9d44-d5931ee2acd7')
+
+----------------------------------------------------------------------
+Ran 1 test in 3.123s
+
+FAILED (failures=1)

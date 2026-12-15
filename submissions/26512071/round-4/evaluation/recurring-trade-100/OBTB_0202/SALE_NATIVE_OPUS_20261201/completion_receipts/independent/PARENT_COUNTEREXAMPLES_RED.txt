@@ -1,0 +1,48 @@
+02:42:32 [forge] loaded 1 tools: generic_sku_checkout
+02:42:33 [forge] loaded 1 tools: generic_sku_checkout
+02:42:33 [forge] loaded 1 tools: generic_sku_checkout
+
+test_missing_parent_authority_after_load_closes (verify_completion_acceptance.Acceptance.test_missing_parent_authority_after_load_closes) ... price_reader.py:42: ResourceWarning: unclosed <socket.socket fd=504, family=2, type=1, proto=0, laddr=('127.0.0.1', 51232)>
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+agent_card passed to DefaultRequestHandlerV2: AgentCard is not spec-compliant - REQUIRED fields missing or empty: skills. This is allowed and does not raise, but it may not verify or interoperate across SDKs and could be rejected in a future major release. See https://a2a-protocol.org/latest/specification/#57-field-presence-and-optionality
+FAIL
+test_owned_source_closure_drift_after_load_closes (verify_completion_acceptance.Acceptance.test_owned_source_closure_drift_after_load_closes) ... agent_card passed to DefaultRequestHandlerV2: AgentCard is not spec-compliant - REQUIRED fields missing or empty: skills. This is allowed and does not raise, but it may not verify or interoperate across SDKs and could be rejected in a future major release. See https://a2a-protocol.org/latest/specification/#57-field-presence-and-optionality
+FAIL
+test_signed_obligation_removes_public_availability (verify_completion_acceptance.Acceptance.test_signed_obligation_removes_public_availability) ... agent_card passed to DefaultRequestHandlerV2: AgentCard is not spec-compliant - REQUIRED fields missing or empty: skills. This is allowed and does not raise, but it may not verify or interoperate across SDKs and could be rejected in a future major release. See https://a2a-protocol.org/latest/specification/#57-field-presence-and-optionality
+FAIL
+
+======================================================================
+FAIL: test_missing_parent_authority_after_load_closes (verify_completion_acceptance.Acceptance.test_missing_parent_authority_after_load_closes)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\verify_completion_acceptance.py", line 20, in test_missing_parent_authority_after_load_closes
+    self.assertFalse(self.rt.is_open(),'Runtime remains open after Parent activation disappears')
+AssertionError: True is not false : Runtime remains open after Parent activation disappears
+
+======================================================================
+FAIL: test_owned_source_closure_drift_after_load_closes (verify_completion_acceptance.Acceptance.test_owned_source_closure_drift_after_load_closes)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\verify_completion_acceptance.py", line 26, in test_owned_source_closure_drift_after_load_closes
+    self.assertFalse(self.rt.is_open(),'Runtime never revalidates authority/source closure after load')
+AssertionError: True is not false : Runtime never revalidates authority/source closure after load
+
+======================================================================
+FAIL: test_signed_obligation_removes_public_availability (verify_completion_acceptance.Acceptance.test_signed_obligation_removes_public_availability)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\verify_completion_acceptance.py", line 33, in test_signed_obligation_removes_public_availability
+    self.assertEqual(c.get('products'),[],'Card still advertises already-obligated unit')
+AssertionError: Lists differ: [{'sku': 'Ge7c7a1f6', 'unit': 'u-dd53f4c44960', 'grade': 'C', 'price': 9692}] != []
+
+First list contains 1 additional elements.
+First extra element 0:
+{'sku': 'Ge7c7a1f6', 'unit': 'u-dd53f4c44960', 'grade': 'C', 'price': 9692}
+
+- [{'grade': 'C', 'price': 9692, 'sku': 'Ge7c7a1f6', 'unit': 'u-dd53f4c44960'}]
++ [] : Card still advertises already-obligated unit
+
+----------------------------------------------------------------------
+Ran 3 tests in 4.680s
+
+FAILED (failures=3)

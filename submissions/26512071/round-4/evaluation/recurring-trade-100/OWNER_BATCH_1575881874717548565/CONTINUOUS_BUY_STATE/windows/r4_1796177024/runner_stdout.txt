@@ -1,0 +1,40 @@
+{
+ "schema": "owned-decision-snapshot-v1",
+ "prepared_at": 1796176892.4506094,
+ "files": {
+  "facts.json": "c62b3c0ea68916ebfc9e3c2fb84d84973bf5b992c5b4c8db1ebe2486024d1fab",
+  "catalog_raw.json": "e1c121e5e8937d1cb027b9b71b5ff4ad4b599290a2aab0eb265aedf32a0d467c",
+  "demand_observations.json": "fdf44d1b8238db8d7be72e9aec720defb673bb57e8aac239a4bfa7f8685afcbe"
+ },
+ "catalog_snapshot_sha256": "e1c121e5e8937d1cb027b9b71b5ff4ad4b599290a2aab0eb265aedf32a0d467c",
+ "catalog_count": 5629,
+ "demand_source_sha256": "fdf44d1b8238db8d7be72e9aec720defb673bb57e8aac239a4bfa7f8685afcbe",
+ "demand_source_count": 100,
+ "lease_id": "od-lease-d51a8cb0628e31eb",
+ "source_manifest_sha256": "2dfd4febbdf1bf735d82af3381095f317e6f2de2dc46eb410e575dc5f856fee6",
+ "prepared": true,
+ "snapshot_sha256": "11fc4ced0dd9a6f6e8fbb5d4eb30fbe20a1662cbefa33025226cb7ad4f0d99d4"
+}
+{
+ "ok": true,
+ "nonce": "od-985503b327c1d8741a4709465e8f1b00",
+ "capture_sha256": "c9552343b85874ce32d8a34ca58804ce62af75094e241209c87e3f420362c492",
+ "decision_available": true,
+ "query_error": null,
+ "stage2_frame_error": null,
+ "response_sha256": "d60679c15be925422caf36e469984b1aaca09ac7b7b9fc79344013564c6072f7",
+ "snapshot_sha256": "11fc4ced0dd9a6f6e8fbb5d4eb30fbe20a1662cbefa33025226cb7ad4f0d99d4",
+ "queries": 12,
+ "rejected_queries": 0,
+ "candidates": 43,
+ "decision_parse_problem": null,
+ "http_status": 200
+}
+{
+ "ok": false,
+ "executed": "halted_see_ledger",
+ "error": "Halt",
+ "detail": "quote_gate:non_positive_net_or_below_cost",
+ "http_status": 500
+}
+{"state": "execution_returned_verify_receipts", "nonce": "od-985503b327c1d8741a4709465e8f1b00", "market_decision": {"catalog_snapshot_sha256": "e1c121e5e8937d1cb027b9b71b5ff4ad4b599290a2aab0eb265aedf32a0d467c", "customer_conditions": {"grade": null, "max_credits": null, "min_life_s": null}, "customer_explicit_qty": null, "demand_kind": "customer_request", "demand_source_id": "23229", "demand_source_sha256": "fdf44d1b8238db8d7be72e9aec720defb673bb57e8aac239a4bfa7f8685afcbe", "lease_id": "od-lease-d51a8cb0628e31eb", "proposed_purchase_qty": 1, "proposed_purchase_qty_label": "inventory_estimate_not_customer_order", "rationale": "재고 부족으로 구매하지 못한 육식토끼 닭가슴살 10팩 요청과 상품이 일치한다. 10팩은 상품 구성이지 주문 수량이 아니다.", "resale_credits": 1190, "schema": "owner-batch-market-decision-v1", "server_nonce": "od-985503b327c1d8741a4709465e8f1b00", "sku": "G072229cb"}, "execution": {"ok": false, "executed": "halted_see_ledger", "error": "Halt", "detail": "quote_gate:non_positive_net_or_below_cost", "http_status": 500}, "held_receipt_readback": [], "ledger_after": {"committed_wei": 17088820000000000000, "remaining_wei": 82911180000000000000, "unresolved": 0}}

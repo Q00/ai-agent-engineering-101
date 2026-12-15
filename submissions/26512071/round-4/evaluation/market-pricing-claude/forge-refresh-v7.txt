@@ -1,0 +1,7 @@
+adaptive_price_refresh v5 진전: 원장·재고 조회와 김치 표본 8개 → 7350 계산 정상. 남은 독립 FakeKit 결함만 고쳐 v6 forge(생성만, 원장·재고 로직 유지):
+1 관측: floor 0.0, fallback 0.0, 휴지 price 0.0. bounds의 seller_fee{percent_ceil:1,fixed:210}과 skus[sku].all_in_cost_credits/cost_upper_bound_credits를 읽어 floor=최소정수p(p-ceil(p*percent_ceil/100)-fixed>=max(원가들)) 계산(김치 5216, 휴지 9231이어야 함). 표본 부족 → price=ceil(floor*(1+작은 마진)), basis 'fallback'. 모든 price는 int, floor<=price<=ceiling_credits.
+2 관측: 키가 policies/as_of이고 float. 필수 스키마 정확히: {"schema":"adaptive-price-policy-v1","generated_at":숫자,"bounds_sha256":bounds 파일 바이트 sha256,"tool_sha256":자기 logic.py 바이트 sha256,"ledger":{"cursor","head_hash","fetched_at","fresh","gap","error"},"params":{...},"prices":{sku:{"price":int,"floor":int,"basis":"market"|"fallback","unit":bounds unit 문자열,"grade","warranty_hours":offered_warranty_hours,"remaining_hours","sample_n","sample_seqs":[seq...],"evidence_fetched_at"}}}. 재고에 unit 없으면 그 sku 생략.
+3 쓰기는 먼저 adaptive_price_policy.json.lock을 O_EXCL 생성; 이미 있으면 정책 바꾸지 말고 {"state":"busy"} 반환. tmp+os.replace 후 finally lock 삭제.
+4 gap(seq 불연속/prev 불일치) 시 ledger.gap=true, 이후 행 미사용. 네트워크 실패 시 캐시 행 사용, ledger.fresh=false, evidence_fetched_at은 마지막 성공 시각 유지.
+5 market 가격은 하위사분위~중앙 사이, 고가 이상치 하나로 오르지 않게.
+응답은 JSON 하나 action forge_tool, test.py는 testing 거절만.

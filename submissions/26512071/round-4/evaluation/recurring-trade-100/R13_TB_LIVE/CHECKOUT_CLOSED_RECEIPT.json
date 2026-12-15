@@ -1,0 +1,89 @@
+{
+  "schema": "checkout-closure-receipt-v1",
+  "status": "BLOCKED_NOT_CHECKOUT_CLOSED",
+  "accepted": false,
+  "approval": false,
+  "production_executed": false,
+  "new_sku_selection": "보류: exact confirmed-unit 결합과 caller-SKU-free 실행 및 crash-atomic stage 증명이 미완료",
+  "author": {
+    "model": "claude-opus-5-5",
+    "session_id": "eb786014-e5d8-47a5-af3e-51f855f25f41",
+    "requested_max_turns": 26,
+    "requested_max_budget_usd": 4,
+    "reported_num_turns": 27,
+    "total_cost_usd": 2.298567400000001,
+    "exit_code": 1,
+    "subtype": "error_max_turns",
+    "note": "SDK reported maximum 26 reached with num_turns27. 재호출/예산 리셋하지 않았다. 최종 보고서 생성 전 종료."
+  },
+  "hermes_correction": {
+    "scope": "private adapter regex의 literal CR 때문에 import 불가능했던 transport 문자열 한 줄만 복구. business original은 수정하지 않음. 원래 실패 로그 보존. 이후 독립 검증/적대 fixture probe/한국어 인계/이 영수증은 Hermes 작성.",
+    "file": "checkout_closure.py:314"
+  },
+  "verified_positive": {
+    "native_price": 7649,
+    "basis": "fallback",
+    "fixture_price_source": "unchanged nativev4 actual preview result exactly joined to fixture decision; 임의 resale 숫자 선택 아님",
+    "checkout_price": 7649,
+    "active_reader_used": true,
+    "actual_source": "원본 generic_sku_checkout wrapper -> pinned @6 -> frozen v9",
+    "sdk": "실제 forge_runner.main guard + Kit + 실제 agent_kit.Signer + 임시 shop key; worker_shim inventory/catalog FakeRPC만 대체",
+    "same_jwt_retry": true,
+    "signed_journal_unchanged_on_retry": true,
+    "second_task_unit_reserved": true,
+    "certificate_object_preserved": true,
+    "captured_real_cert_crypto_verify": "기존 공식 응답 market_address + maroo.verify + market_kit.canon 양성, 원문변조·다른 shop 음성 통과",
+    "original_permission_unchanged": true,
+    "private_permission_delta": "same DB confirmed 신규 SKU의 정확 journal/json.tmp/json.lock 3경로만 추가. 공식 forge 성공 아님."
+  },
+  "known_four_pre_purchase": {
+    "G02f9f99c": {"ready": false, "reason": "kimchi_dedicated route; generic hard exclusion 유지"},
+    "Ge7c7a1f6": {"ready": true},
+    "Gee21123c": {"ready": true},
+    "Gfb75cab6": {"ready": true},
+    "scope": "기존 재고 또는 confirmed 구매 없이 read-only 경로 검사. 실제 재고/첫 구매 가능 또는 전체 준비완료라는 뜻 아님."
+  },
+  "tests": [
+    {"cwd": "BATCH", "argv": ["../../../.venv/Scripts/python.exe", "-B", "-m", "unittest", "test_checkout_closure", "-v"], "exit_code": 1, "tests": 11, "passed": 10, "failures": 1, "log": "CHECKOUT_PARENT_CLOSURE_TESTS_AFTER_TRANSPORT_FIX.txt", "failure": "below_cost_refused는 실제 upstream quote gate가 post-confirm보다 일찍 거절하여 test 기대 실패; 아래원가 허용 버그는 아님"},
+    {"cwd": "BATCH", "argv": ["../../../.venv/Scripts/python.exe", "-B", "-m", "unittest", "test_checkout_bridge", "test_owner_batch", "-v"], "exit_code": 0, "tests": 56, "passed": 56, "log": "CHECKOUT_PARENT_REGRESSIONS.txt"},
+    {"cwd": "BATCH", "argv": ["../../../.venv/Scripts/python.exe", "-B", "parent_checkout_closure_probe.py"], "exit_code": 0, "acceptance_pass": false, "result": "CHECKOUT_PARENT_ADVERSARIAL_RESULT.json", "note": "정상 종료는 probe 기록 성공. 두 의미적 acceptance는 false. 실제 오류 반례 발견."}
+  ],
+  "mandatory_negatives": {
+    "price_mismatch_12000": "PASS: native와 다르면 거절 및 사본 파일 복구",
+    "below_cost": "PASS upstream no-pay refusal; post-confirm 전용 test 기대 불일치로 suite는 red",
+    "activation_tamper": "PASS price_unavailable, journal 불변",
+    "wrong_journal_permission": "PASS 실제 forge_runner sandbox checkout_failed, journal 불변",
+    "wrong_sku": "PASS sandbox가 비승인 신규 SKU 발행 거절",
+    "wrong_confirmed_unit": "FAIL: confirmed u-close0001aa 대신 유효한 동일SKU 다른 unit u-wrong0002bb 등록 applied:true",
+    "caller_without_sku": "FAIL: DB에서 server-owned SKU 주입하지 않아 invalid_sku"
+  },
+  "unmet_acceptance": [
+    "confirmed outcome facts.unit과 단일 inventory unit의 exact identity join이 없다. 유효한 타 unit cert로 등록 가능: 독립 probe 재현.",
+    "run_owner_oneoff의 data.sku 여전히 caller 제공이 필요하다. caller가 SKU/path/permission을 주지 않는 계약 미충족.",
+    "multi-file sequential replacement + exception rollback은 crash-atomic stage/publish가 아니다. 기존 live writer와 공유하는 lock/원자 전환 검증 없음.",
+    "G02f9f99c 별도 route 준비 양성은 미완료. 기존 generic3 readiness만 true.",
+    "새SKU adapter는 하나의 confirmed 신규 SKU만 선택하는 사본 기능이며 고정 owner DB/batch approval transport execution gate 미완성.",
+    "fixture 구매 lifecycle는 실제 owner_batch install/lease/nonce/decision/run_batch를 사용하나 quote/pay/confirm Kit는 명시 fixture이며 actual native purchase/financial guard SDK positive 전체 연결 증거는 아니다."
+  ],
+  "stage": {
+    "uses_existing_native_producer": true,
+    "new_bounds_closure_hashes": "실제 price_snapshot.closure_hashes(root)",
+    "snapshot_activation_after": {"accepted": false, "generation_only": true},
+    "actual_root_refused": true,
+    "parent_live_command_status": "BLOCKED_DO_NOT_EXECUTE",
+    "price_and_checkout_closure_command_status": "FIXTURE_POSITIVE_BUT_OVERALL_BLOCKED"
+  },
+  "protected_readback": {
+    "manifest": "CHECKOUT_PARENT_PROTECTED_BEFORE.json",
+    "entries": 13,
+    "unchanged": 12,
+    "drift": ["adaptive_price_proposal.json"],
+    "drift_note": "最終readback에서 proposal만 변경. 실제 known unit u-dd53f4c44960/u-01bc1130a878, generated_at1795792796. fixtureSKU는 없음. 동시 정상 price refresh 가능하지만 이 작업이 원인이라는/아니라는 증명은 하지 않음. 다른 writer 산출물을 복구하거나 덮어쓰지 않았다. 원본 tool logic/permission/forge, bounds, activation, 관찰한 checkout journals는 동일."
+  },
+  "source_sha256": {
+    "checkout_closure.py": "7e47ee15b44500d4beb03bd2298805c8a946a763417727850179cf5e675b8fe5",
+    "test_checkout_closure.py": "831d7a03028d05cdd1cc3dca3894f254f1ea350daff242d7b96cc4f60819c00b"
+  },
+  "handoff": "CHECKOUT_TRANSPORT_HANDOFF.ko.md",
+  "prohibited_actions_performed": "실제 JWT/실제 wallet/pay/quote/publish/actor/cron 실행 없음; fixture 임시 key와 사본만. 공식 새forge 실행 없음."
+}

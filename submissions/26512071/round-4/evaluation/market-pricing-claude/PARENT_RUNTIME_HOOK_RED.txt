@@ -1,0 +1,21 @@
+...FF
+======================================================================
+FAIL: test_tool_transport_ok_but_publisher_rejection_is_not_success (evaluation.market-pricing-claude.test_parent_price_runtime.PublishStatus.test_tool_transport_ok_but_publisher_rejection_is_not_success)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\market-pricing-claude\test_parent_price_runtime.py", line 37, in test_tool_transport_ok_but_publisher_rejection_is_not_success
+    self.assertTrue(any('card publish failed' in line for line in logs),logs)
+AssertionError: False is not true : ['[price] snapshot refresh accepted; card publish ok']
+
+======================================================================
+FAIL: test_actual_context_shop_aliases_reach_eligibility_firewall (evaluation.market-pricing-claude.test_parent_price_runtime.RuntimeAlias.test_actual_context_shop_aliases_reach_eligibility_firewall)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\market-pricing-claude\test_parent_price_runtime.py", line 26, in test_actual_context_shop_aliases_reach_eligibility_firewall
+    self.assertIn('https://own.example',seen[0])
+AssertionError: 'https://own.example' not found in ()
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.787s
+
+FAILED (failures=2)

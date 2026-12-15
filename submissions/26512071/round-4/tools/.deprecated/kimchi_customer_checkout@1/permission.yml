@@ -1,0 +1,12 @@
+name: kimchi_customer_checkout
+description: 김치 SKU G02f9f99c 1개에 대한 고객 checkout authority를 검증하고 shop sign_jwt를 생성합니다. 결제하지 않습니다. args는 {sku,qty,customer_ref,quote_id,price_credits,credit_wei,expires_at,go}입니다. go=false는 검증만 하며, go=true는 새 authority가 없을 때만 서명하고 별도 production 상태를 기록합니다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [kimchi_customer_authority_v1.json, kimchi_customer_authority_v1.lock]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

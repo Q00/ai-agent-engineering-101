@@ -1,0 +1,551 @@
+test_deleted_db_holds_and_reinit_is_not_the_activated_authority (test_recurring_trade_guard.Authority.test_deleted_db_holds_and_reinit_is_not_the_activated_authority) ... FAIL
+test_factory_requires_gas_guarded_base_and_exact_pins (test_recurring_trade_guard.Authority.test_factory_requires_gas_guarded_base_and_exact_pins) ... ok
+test_frozen_config_matches_owner_approval_exactly (test_recurring_trade_guard.Authority.test_frozen_config_matches_owner_approval_exactly) ... ok
+test_missing_corrupt_or_foreign_marker_and_db_hold (test_recurring_trade_guard.Authority.test_missing_corrupt_or_foreign_marker_and_db_hold) ... ERROR
+test_old_50_route_still_delegated_and_old_ledger_bytes_preserved (test_recurring_trade_guard.Authority.test_old_50_route_still_delegated_and_old_ledger_bytes_preserved) ... ERROR
+test_two_os_processes_single_fixed_ledger (test_recurring_trade_guard.Authority.test_two_os_processes_single_fixed_ledger) ... ERROR
+test_admitted_preintent_file_tamper_holds (test_recurring_trade_guard.Negatives.test_admitted_preintent_file_tamper_holds) ... ERROR
+test_broadcast_failure_unknown_holds_forever (test_recurring_trade_guard.Negatives.test_broadcast_failure_unknown_holds_forever) ... FAIL
+test_buyer_role_and_bool_wei_refused (test_recurring_trade_guard.Negatives.test_buyer_role_and_bool_wei_refused) ... ERROR
+test_direct_payload_tampering_every_field (test_recurring_trade_guard.Negatives.test_direct_payload_tampering_every_field) ... ERROR
+test_failed_receipt_and_unsigned_presign_hold (test_recurring_trade_guard.Negatives.test_failed_receipt_and_unsigned_presign_hold) ... FAIL
+test_gas_upper_bound_pushes_over_100 (test_recurring_trade_guard.Negatives.test_gas_upper_bound_pushes_over_100) ... FAIL
+test_ineligible_sku_multi_unit_and_bad_preintents (test_recurring_trade_guard.Negatives.test_ineligible_sku_multi_unit_and_bad_preintents) ... 
+  test_ineligible_sku_multi_unit_and_bad_preintents (test_recurring_trade_guard.Negatives.test_ineligible_sku_multi_unit_and_bad_preintents) (over={'sku': 'Gdeadbeef', 'cycle_id': 'Gdeadbeef.c1'}) ... ERROR
+  test_ineligible_sku_multi_unit_and_bad_preintents (test_recurring_trade_guard.Negatives.test_ineligible_sku_multi_unit_and_bad_preintents) (over={'units': 2}) ... ERROR
+  test_ineligible_sku_multi_unit_and_bad_preintents (test_recurring_trade_guard.Negatives.test_ineligible_sku_multi_unit_and_bad_preintents) (over={'cycle_id': 'Gee21123c.c1'}) ... ERROR
+  test_ineligible_sku_multi_unit_and_bad_preintents (test_recurring_trade_guard.Negatives.test_ineligible_sku_multi_unit_and_bad_preintents) (over={'quote_expires_at': 1800000260}) ... ERROR
+  test_ineligible_sku_multi_unit_and_bad_preintents (test_recurring_trade_guard.Negatives.test_ineligible_sku_multi_unit_and_bad_preintents) (over={'quote_expires_at': 1800000059}) ... ERROR
+  test_ineligible_sku_multi_unit_and_bad_preintents (test_recurring_trade_guard.Negatives.test_ineligible_sku_multi_unit_and_bad_preintents) (over={'mandate_id': 'demand-led-small-lot-50-v1'}) ... ERROR
+  test_ineligible_sku_multi_unit_and_bad_preintents (test_recurring_trade_guard.Negatives.test_ineligible_sku_multi_unit_and_bad_preintents) (over={'wei': '999000000000000000'}) ... ERROR
+test_lifetime_cap_counts_across_cycles_after_confirmed_sales (test_recurring_trade_guard.Negatives.test_lifetime_cap_counts_across_cycles_after_confirmed_sales) ... ERROR
+test_no_settlement_oracle_means_no_same_sku_rebuy (test_recurring_trade_guard.Negatives.test_no_settlement_oracle_means_no_same_sku_rebuy) ... ERROR
+test_one_purchase_per_review_window (test_recurring_trade_guard.Negatives.test_one_purchase_per_review_window) ... ERROR
+test_persisted_rows_immutable_every_column (test_recurring_trade_guard.Negatives.test_persisted_rows_immutable_every_column) ... ERROR
+test_quote_and_nonce_replay_refused (test_recurring_trade_guard.Negatives.test_quote_and_nonce_replay_refused) ... ERROR
+test_reconcile_requires_exact_signed_hash_receipt (test_recurring_trade_guard.Negatives.test_reconcile_requires_exact_signed_hash_receipt) ... FAIL
+test_same_sku_needs_prior_unit_settled_not_absent (test_recurring_trade_guard.Negatives.test_same_sku_needs_prior_unit_settled_not_absent) ... ERROR
+test_signed_payload_must_equal_request_and_preintent (test_recurring_trade_guard.Negatives.test_signed_payload_must_equal_request_and_preintent) ... 
+  test_signed_payload_must_equal_request_and_preintent (test_recurring_trade_guard.Negatives.test_signed_payload_must_equal_request_and_preintent) (kw={'wei': 1001000000000000000}) ... FAIL
+  test_signed_payload_must_equal_request_and_preintent (test_recurring_trade_guard.Negatives.test_signed_payload_must_equal_request_and_preintent) (kw={'data': '0xac'}) ... ERROR
+test_signed_payload_must_equal_request_and_preintent (test_recurring_trade_guard.Negatives.test_signed_payload_must_equal_request_and_preintent) ... ERROR
+test_two_pending_preintents_refused (test_recurring_trade_guard.Negatives.test_two_pending_preintents_refused) ... ERROR
+test_unapproved_logic_or_other_tool_cannot_select_100 (test_recurring_trade_guard.Negatives.test_unapproved_logic_or_other_tool_cannot_select_100) ... ERROR
+test_exact_100_all_in_boundary_then_nothing_left (test_recurring_trade_guard.Positives.test_exact_100_all_in_boundary_then_nothing_left) ... ERROR
+test_one_cycle_signs_confirms_counts_padded_gas (test_recurring_trade_guard.Positives.test_one_cycle_signs_confirms_counts_padded_gas) ... ERROR
+test_same_sku_repeated_confirmed_cycles (test_recurring_trade_guard.Positives.test_same_sku_repeated_confirmed_cycles) ... ERROR
+test_trusted_test_caps_and_testing_flag_never_sign (test_recurring_trade_guard.Positives.test_trusted_test_caps_and_testing_flag_never_sign) ... ERROR
+
+======================================================================
+ERROR: test_missing_corrupt_or_foreign_marker_and_db_hold (test_recurring_trade_guard.Authority.test_missing_corrupt_or_foreign_marker_and_db_hold)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\test_recurring_trade_guard.py", line 393, in test_missing_corrupt_or_foreign_marker_and_db_hold
+    write_preintent(self.root, A, 1, 1000, self.clock())
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\test_recurring_trade_guard.py", line 85, in write_preintent
+    p.write_text(json.dumps(x), encoding='utf-8')
+  File "C:\Users\qkrgk\AppData\Local\Programs\Python\Python312\Lib\pathlib.py", line 1047, in write_text
+    with self.open(mode='w', encoding=encoding, errors=errors, newline=newline) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\AppData\Local\Programs\Python\Python312\Lib\pathlib.py", line 1013, in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: 'C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\AUTOMATION_PARALLEL_1575881874717548565\\fixture-runs\\parent-original-guard\\6442ecb2dd964dc7a82dfd7d143f0291\\restock_records\\restock_intent_Ge7c7a1f6.c1.json'
+
+======================================================================
+ERROR: test_old_50_route_still_delegated_and_old_ledger_bytes_preserved (test_recurring_trade_guard.Authority.test_old_50_route_still_delegated_and_old_ledger_bytes_preserved)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\test_recurring_trade_guard.py", line 443, in test_old_50_route_still_delegated_and_old_ledger_bytes_preserved
+    old_id = dg.DemandLedger(root).initialize()
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\demand_pilot_guard.py", line 181, in initialize
+    with open(self.marker, 'x', encoding='utf-8') as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: 'C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\AUTOMATION_PARALLEL_1575881874717548565\\fixture-runs\\parent-original-guard\\5276c46019aa476095b357d3253ff7b2\\.kit\\demand_led_small_lot_50_v1.sqlite3.init.json'
+
+======================================================================
+ERROR: test_two_os_processes_single_fixed_ledger (test_recurring_trade_guard.Authority.test_two_os_processes_single_fixed_ledger)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\test_recurring_trade_guard.py", line 465, in test_two_os_processes_single_fixed_ledger
+    write_preintent(self.root, A, 1, credits, self.clock())
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\test_recurring_trade_guard.py", line 85, in write_preintent
+    p.write_text(json.dumps(x), encoding='utf-8')
+  File "C:\Users\qkrgk\AppData\Local\Programs\Python\Python312\Lib\pathlib.py", line 1047, in write_text
+    with self.open(mode='w', encoding=encoding, errors=errors, newline=newline) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\AppData\Local\Programs\Python\Python312\Lib\pathlib.py", line 1013, in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: 'C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\AUTOMATION_PARALLEL_1575881874717548565\\fixture-runs\\parent-original-guard\\3123ffe065884fea875346ba1022283c\\restock_records\\restock_intent_Ge7c7a1f6.c1.json'
+
+======================================================================
+ERROR: test_admitted_preintent_file_tamper_holds (test_recurring_trade_guard.Negatives.test_admitted_preintent_file_tamper_holds)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\test_recurring_trade_guard.py", line 297, in test_admitted_preintent_file_tamper_holds
+    self.buy(A, 1, 1000)
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\test_recurring_trade_guard.py", line 117, in buy
+    write_preintent(self.root, sku, seq, credits, self.clock(), data=data, **kw)
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\test_recurring_trade_guard.py", line 85, in write_preintent
+    p.write_text(json.dumps(x), encoding='utf-8')
+  File "C:\Users\qkrgk\AppData\Local\Programs\Python\Python312\Lib\pathlib.py", line 1047, in write_text
+    with self.open(mode='w', encoding=encoding, errors=errors, newline=newline) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\AppData\Local\Programs\Python\Python312\Lib\pathlib.py", line 1013, in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: 'C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\AUTOMATION_PARALLEL_1575881874717548565\\fixture-runs\\parent-original-guard\\10b85c8d82b24f5ba8dcbda25aff28bd\\restock_records\\restock_intent_Ge7c7a1f6.c1.json'
+
+======================================================================
+ERROR: test_buyer_role_and_bool_wei_refused (test_recurring_trade_guard.Negatives.test_buyer_role_and_bool_wei_refused)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\test_recurring_trade_guard.py", line 372, in test_buyer_role_and_bool_wei_refused
+    write_preintent(self.root, A, 1, 1000, self.clock())
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\test_recurring_trade_guard.py", line 85, in write_preintent
+    p.write_text(json.dumps(x), encoding='utf-8')
+  File "C:\Users\qkrgk\AppData\Local\Programs\Python\Python312\Lib\pathlib.py", line 1047, in write_text
+    with self.open(mode='w', encoding=encoding, errors=errors, newline=newline) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\AppData\Local\Programs\Python\Python312\Lib\pathlib.py", line 1013, in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: 'C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\AUTOMATION_PARALLEL_1575881874717548565\\fixture-runs\\parent-original-guard\\efbc8d4882ce42c489ffe846faf5c56b\\restock_records\\restock_intent_Ge7c7a1f6.c1.json'
+
+======================================================================
+ERROR: test_direct_payload_tampering_every_field (test_recurring_trade_guard.Negatives.test_direct_payload_tampering_every_field)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\test_recurring_trade_guard.py", line 273, in test_direct_payload_tampering_every_field
+    write_preintent(self.root, A, 1, 1000, self.clock())
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\test_recurring_trade_guard.py", line 85, in write_preintent
+    p.write_text(json.dumps(x), encoding='utf-8')
+  File "C:\Users\qkrgk\AppData\Local\Programs\Python\Python312\Lib\pathlib.py", line 1047, in write_text
+    with self.open(mode='w', encoding=encoding, errors=errors, newline=newline) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\AppData\Local\Programs\Python\Python312\Lib\pathlib.py", line 1013, in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: 'C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\AUTOMATION_PARALLEL_1575881874717548565\\fixture-runs\\parent-original-guard\\7dc324e9d06d4a6b9c6bb971e63ccda2\\restock_records\\restock_intent_Ge7c7a1f6.c1.json'
+
+======================================================================
+ERROR: test_ineligible_sku_multi_unit_and_bad_preintents (test_recurring_trade_guard.Negatives.test_ineligible_sku_multi_unit_and_bad_preintents) (over={'sku': 'Gdeadbeef', 'cycle_id': 'Gdeadbeef.c1'})
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\test_recurring_trade_guard.py", line 245, in test_ineligible_sku_multi_unit_and_bad_preintents
+    write_preintent(self.root, o.pop('sku', A), 1, 1000, self.clock(), **o)
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\test_recurring_trade_guard.py", line 85, in write_preintent
+    p.write_text(json.dumps(x), encoding='utf-8')
+  File "C:\Users\qkrgk\AppData\Local\Programs\Python\Python312\Lib\pathlib.py", line 1047, in write_text
+    with self.open(mode='w', encoding=encoding, errors=errors, newline=newline) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\AppData\Local\Programs\Python\Python312\Lib\pathlib.py", line 1013, in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: 'C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\AUTOMATION_PARALLEL_1575881874717548565\\fixture-runs\\parent-original-guard\\678173c45016494aa283e03da58a7c2b\\restock_records\\restock_intent_Gdeadbeef.c1.json'
+
+======================================================================
+ERROR: test_ineligible_sku_multi_unit_and_bad_preintents (test_recurring_trade_guard.Negatives.test_ineligible_sku_multi_unit_and_bad_preintents) (over={'units': 2})
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\test_recurring_trade_guard.py", line 245, in test_ineligible_sku_multi_unit_and_bad_preintents
+    write_preintent(self.root, o.pop('sku', A), 1, 1000, self.clock(), **o)
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\test_recurring_trade_guard.py", line 85, in write_preintent
+    p.write_text(json.dumps(x), encoding='utf-8')
+  File "C:\Users\qkrgk\AppData\Local\Programs\Python\Python312\Lib\pathlib.py", line 1047, in write_text
+    with self.open(mode='w', encoding=encoding, errors=errors, newline=newline) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\AppData\Local\Programs\Python\Python312\Lib\pathlib.py", line 1013, in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: 'C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\AUTOMATION_PARALLEL_1575881874717548565\\fixture-runs\\parent-original-guard\\678173c45016494aa283e03da58a7c2b\\restock_records\\restock_intent_Ge7c7a1f6.c1.json'
+
+======================================================================
+ERROR: test_ineligible_sku_multi_unit_and_bad_preintents (test_recurring_trade_guard.Negatives.test_ineligible_sku_multi_unit_and_bad_preintents) (over={'cycle_id': 'Gee21123c.c1'})
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\test_recurring_trade_guard.py", line 245, in test_ineligible_sku_multi_unit_and_bad_preintents
+    write_preintent(self.root, o.pop('sku', A), 1, 1000, self.clock(), **o)
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\test_recurring_trade_guard.py", line 85, in write_preintent
+    p.write_text(json.dumps(x), encoding='utf-8')
+  File "C:\Users\qkrgk\AppData\Local\Programs\Python\Python312\Lib\pathlib.py", line 1047, in write_text
+    with self.open(mode='w', encoding=encoding, errors=errors, newline=newline) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\AppData\Local\Programs\Python\Python312\Lib\pathlib.py", line 1013, in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: 'C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\AUTOMATION_PARALLEL_1575881874717548565\\fixture-runs\\parent-original-guard\\678173c45016494aa283e03da58a7c2b\\restock_records\\restock_intent_Gee21123c.c1.json'
+
+======================================================================
+ERROR: test_ineligible_sku_multi_unit_and_bad_preintents (test_recurring_trade_guard.Negatives.test_ineligible_sku_multi_unit_and_bad_preintents) (over={'quote_expires_at': 1800000260})
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\test_recurring_trade_guard.py", line 245, in test_ineligible_sku_multi_unit_and_bad_preintents
+    write_preintent(self.root, o.pop('sku', A), 1, 1000, self.clock(), **o)
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\test_recurring_trade_guard.py", line 85, in write_preintent
+    p.write_text(json.dumps(x), encoding='utf-8')
+  File "C:\Users\qkrgk\AppData\Local\Programs\Python\Python312\Lib\pathlib.py", line 1047, in write_text
+    with self.open(mode='w', encoding=encoding, errors=errors, newline=newline) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\AppData\Local\Programs\Python\Python312\Lib\pathlib.py", line 1013, in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: 'C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\AUTOMATION_PARALLEL_1575881874717548565\\fixture-runs\\parent-original-guard\\678173c45016494aa283e03da58a7c2b\\restock_records\\restock_intent_Ge7c7a1f6.c1.json'
+
+======================================================================
+ERROR: test_ineligible_sku_multi_unit_and_bad_preintents (test_recurring_trade_guard.Negatives.test_ineligible_sku_multi_unit_and_bad_preintents) (over={'quote_expires_at': 1800000059})
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\test_recurring_trade_guard.py", line 245, in test_ineligible_sku_multi_unit_and_bad_preintents
+    write_preintent(self.root, o.pop('sku', A), 1, 1000, self.clock(), **o)
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\test_recurring_trade_guard.py", line 85, in write_preintent
+    p.write_text(json.dumps(x), encoding='utf-8')
+  File "C:\Users\qkrgk\AppData\Local\Programs\Python\Python312\Lib\pathlib.py", line 1047, in write_text
+    with self.open(mode='w', encoding=encoding, errors=errors, newline=newline) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\AppData\Local\Programs\Python\Python312\Lib\pathlib.py", line 1013, in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: 'C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\AUTOMATION_PARALLEL_1575881874717548565\\fixture-runs\\parent-original-guard\\678173c45016494aa283e03da58a7c2b\\restock_records\\restock_intent_Ge7c7a1f6.c1.json'
+
+======================================================================
+ERROR: test_ineligible_sku_multi_unit_and_bad_preintents (test_recurring_trade_guard.Negatives.test_ineligible_sku_multi_unit_and_bad_preintents) (over={'mandate_id': 'demand-led-small-lot-50-v1'})
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\test_recurring_trade_guard.py", line 245, in test_ineligible_sku_multi_unit_and_bad_preintents
+    write_preintent(self.root, o.pop('sku', A), 1, 1000, self.clock(), **o)
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\test_recurring_trade_guard.py", line 85, in write_preintent
+    p.write_text(json.dumps(x), encoding='utf-8')
+  File "C:\Users\qkrgk\AppData\Local\Programs\Python\Python312\Lib\pathlib.py", line 1047, in write_text
+    with self.open(mode='w', encoding=encoding, errors=errors, newline=newline) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\AppData\Local\Programs\Python\Python312\Lib\pathlib.py", line 1013, in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: 'C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\AUTOMATION_PARALLEL_1575881874717548565\\fixture-runs\\parent-original-guard\\678173c45016494aa283e03da58a7c2b\\restock_records\\restock_intent_Ge7c7a1f6.c1.json'
+
+======================================================================
+ERROR: test_ineligible_sku_multi_unit_and_bad_preintents (test_recurring_trade_guard.Negatives.test_ineligible_sku_multi_unit_and_bad_preintents) (over={'wei': '999000000000000000'})
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\test_recurring_trade_guard.py", line 245, in test_ineligible_sku_multi_unit_and_bad_preintents
+    write_preintent(self.root, o.pop('sku', A), 1, 1000, self.clock(), **o)
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\test_recurring_trade_guard.py", line 85, in write_preintent
+    p.write_text(json.dumps(x), encoding='utf-8')
+  File "C:\Users\qkrgk\AppData\Local\Programs\Python\Python312\Lib\pathlib.py", line 1047, in write_text
+    with self.open(mode='w', encoding=encoding, errors=errors, newline=newline) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\AppData\Local\Programs\Python\Python312\Lib\pathlib.py", line 1013, in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: 'C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\AUTOMATION_PARALLEL_1575881874717548565\\fixture-runs\\parent-original-guard\\678173c45016494aa283e03da58a7c2b\\restock_records\\restock_intent_Ge7c7a1f6.c1.json'
+
+======================================================================
+ERROR: test_lifetime_cap_counts_across_cycles_after_confirmed_sales (test_recurring_trade_guard.Negatives.test_lifetime_cap_counts_across_cycles_after_confirmed_sales)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\test_recurring_trade_guard.py", line 187, in test_lifetime_cap_counts_across_cycles_after_confirmed_sales
+    self.buy(A, 1, half)
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\test_recurring_trade_guard.py", line 117, in buy
+    write_preintent(self.root, sku, seq, credits, self.clock(), data=data, **kw)
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\test_recurring_trade_guard.py", line 85, in write_preintent
+    p.write_text(json.dumps(x), encoding='utf-8')
+  File "C:\Users\qkrgk\AppData\Local\Programs\Python\Python312\Lib\pathlib.py", line 1047, in write_text
+    with self.open(mode='w', encoding=encoding, errors=errors, newline=newline) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\AppData\Local\Programs\Python\Python312\Lib\pathlib.py", line 1013, in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: 'C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\AUTOMATION_PARALLEL_1575881874717548565\\fixture-runs\\parent-original-guard\\ab4aac39004c454fb6d868ebdf48799e\\restock_records\\restock_intent_Ge7c7a1f6.c1.json'
+
+======================================================================
+ERROR: test_no_settlement_oracle_means_no_same_sku_rebuy (test_recurring_trade_guard.Negatives.test_no_settlement_oracle_means_no_same_sku_rebuy)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\test_recurring_trade_guard.py", line 211, in test_no_settlement_oracle_means_no_same_sku_rebuy
+    self.buy(A, 1, 1000)
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\test_recurring_trade_guard.py", line 117, in buy
+    write_preintent(self.root, sku, seq, credits, self.clock(), data=data, **kw)
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\test_recurring_trade_guard.py", line 85, in write_preintent
+    p.write_text(json.dumps(x), encoding='utf-8')
+  File "C:\Users\qkrgk\AppData\Local\Programs\Python\Python312\Lib\pathlib.py", line 1047, in write_text
+    with self.open(mode='w', encoding=encoding, errors=errors, newline=newline) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\AppData\Local\Programs\Python\Python312\Lib\pathlib.py", line 1013, in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: 'C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\AUTOMATION_PARALLEL_1575881874717548565\\fixture-runs\\parent-original-guard\\eed2b96f22d3424399d98635f35674c8\\restock_records\\restock_intent_Ge7c7a1f6.c1.json'
+
+======================================================================
+ERROR: test_one_purchase_per_review_window (test_recurring_trade_guard.Negatives.test_one_purchase_per_review_window)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\test_recurring_trade_guard.py", line 219, in test_one_purchase_per_review_window
+    self.buy(A, 1, 1000)
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\test_recurring_trade_guard.py", line 117, in buy
+    write_preintent(self.root, sku, seq, credits, self.clock(), data=data, **kw)
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\test_recurring_trade_guard.py", line 85, in write_preintent
+    p.write_text(json.dumps(x), encoding='utf-8')
+  File "C:\Users\qkrgk\AppData\Local\Programs\Python\Python312\Lib\pathlib.py", line 1047, in write_text
+    with self.open(mode='w', encoding=encoding, errors=errors, newline=newline) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\AppData\Local\Programs\Python\Python312\Lib\pathlib.py", line 1013, in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: 'C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\AUTOMATION_PARALLEL_1575881874717548565\\fixture-runs\\parent-original-guard\\e9c08fbb0a90418ea9b120ce173fb54d\\restock_records\\restock_intent_Ge7c7a1f6.c1.json'
+
+======================================================================
+ERROR: test_persisted_rows_immutable_every_column (test_recurring_trade_guard.Negatives.test_persisted_rows_immutable_every_column)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\test_recurring_trade_guard.py", line 284, in test_persisted_rows_immutable_every_column
+    self.buy(A, 1, 1000)
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\test_recurring_trade_guard.py", line 117, in buy
+    write_preintent(self.root, sku, seq, credits, self.clock(), data=data, **kw)
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\test_recurring_trade_guard.py", line 85, in write_preintent
+    p.write_text(json.dumps(x), encoding='utf-8')
+  File "C:\Users\qkrgk\AppData\Local\Programs\Python\Python312\Lib\pathlib.py", line 1047, in write_text
+    with self.open(mode='w', encoding=encoding, errors=errors, newline=newline) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\AppData\Local\Programs\Python\Python312\Lib\pathlib.py", line 1013, in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: 'C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\AUTOMATION_PARALLEL_1575881874717548565\\fixture-runs\\parent-original-guard\\2511601a1a2446588b4b062c5f65f59d\\restock_records\\restock_intent_Ge7c7a1f6.c1.json'
+
+======================================================================
+ERROR: test_quote_and_nonce_replay_refused (test_recurring_trade_guard.Negatives.test_quote_and_nonce_replay_refused)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\test_recurring_trade_guard.py", line 225, in test_quote_and_nonce_replay_refused
+    self.buy(A, 1, 1000)
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\test_recurring_trade_guard.py", line 117, in buy
+    write_preintent(self.root, sku, seq, credits, self.clock(), data=data, **kw)
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\test_recurring_trade_guard.py", line 85, in write_preintent
+    p.write_text(json.dumps(x), encoding='utf-8')
+  File "C:\Users\qkrgk\AppData\Local\Programs\Python\Python312\Lib\pathlib.py", line 1047, in write_text
+    with self.open(mode='w', encoding=encoding, errors=errors, newline=newline) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\AppData\Local\Programs\Python\Python312\Lib\pathlib.py", line 1013, in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: 'C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\AUTOMATION_PARALLEL_1575881874717548565\\fixture-runs\\parent-original-guard\\867f5af7546240c8a42d51518327b244\\restock_records\\restock_intent_Ge7c7a1f6.c1.json'
+
+======================================================================
+ERROR: test_same_sku_needs_prior_unit_settled_not_absent (test_recurring_trade_guard.Negatives.test_same_sku_needs_prior_unit_settled_not_absent)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\test_recurring_trade_guard.py", line 195, in test_same_sku_needs_prior_unit_settled_not_absent
+    self.buy(A, 1, 1000)
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\test_recurring_trade_guard.py", line 117, in buy
+    write_preintent(self.root, sku, seq, credits, self.clock(), data=data, **kw)
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\test_recurring_trade_guard.py", line 85, in write_preintent
+    p.write_text(json.dumps(x), encoding='utf-8')
+  File "C:\Users\qkrgk\AppData\Local\Programs\Python\Python312\Lib\pathlib.py", line 1047, in write_text
+    with self.open(mode='w', encoding=encoding, errors=errors, newline=newline) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\AppData\Local\Programs\Python\Python312\Lib\pathlib.py", line 1013, in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: 'C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\AUTOMATION_PARALLEL_1575881874717548565\\fixture-runs\\parent-original-guard\\c6ab9a69d880458aa85b44b2638885a2\\restock_records\\restock_intent_Ge7c7a1f6.c1.json'
+
+======================================================================
+ERROR: test_signed_payload_must_equal_request_and_preintent (test_recurring_trade_guard.Negatives.test_signed_payload_must_equal_request_and_preintent) (kw={'data': '0xac'})
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\test_recurring_trade_guard.py", line 260, in test_signed_payload_must_equal_request_and_preintent
+    write_preintent(self.root, A, 1, 1000, self.clock(), data='0xab')
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\test_recurring_trade_guard.py", line 85, in write_preintent
+    p.write_text(json.dumps(x), encoding='utf-8')
+  File "C:\Users\qkrgk\AppData\Local\Programs\Python\Python312\Lib\pathlib.py", line 1047, in write_text
+    with self.open(mode='w', encoding=encoding, errors=errors, newline=newline) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\AppData\Local\Programs\Python\Python312\Lib\pathlib.py", line 1013, in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: 'C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\AUTOMATION_PARALLEL_1575881874717548565\\fixture-runs\\parent-original-guard\\a2d47f29a6504c61b64355cb1d2dc6ce\\restock_records\\restock_intent_Ge7c7a1f6.c1.json'
+
+======================================================================
+ERROR: test_signed_payload_must_equal_request_and_preintent (test_recurring_trade_guard.Negatives.test_signed_payload_must_equal_request_and_preintent)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\test_recurring_trade_guard.py", line 264, in test_signed_payload_must_equal_request_and_preintent
+    write_preintent(self.root, A, 1, 1000, self.clock(), to='0x' + '55' * 20)
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\test_recurring_trade_guard.py", line 85, in write_preintent
+    p.write_text(json.dumps(x), encoding='utf-8')
+  File "C:\Users\qkrgk\AppData\Local\Programs\Python\Python312\Lib\pathlib.py", line 1047, in write_text
+    with self.open(mode='w', encoding=encoding, errors=errors, newline=newline) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\AppData\Local\Programs\Python\Python312\Lib\pathlib.py", line 1013, in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: 'C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\AUTOMATION_PARALLEL_1575881874717548565\\fixture-runs\\parent-original-guard\\a2d47f29a6504c61b64355cb1d2dc6ce\\restock_records\\restock_intent_Ge7c7a1f6.c1.json'
+
+======================================================================
+ERROR: test_two_pending_preintents_refused (test_recurring_trade_guard.Negatives.test_two_pending_preintents_refused)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\test_recurring_trade_guard.py", line 250, in test_two_pending_preintents_refused
+    write_preintent(self.root, B, 1, 1000, self.clock())
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\test_recurring_trade_guard.py", line 85, in write_preintent
+    p.write_text(json.dumps(x), encoding='utf-8')
+  File "C:\Users\qkrgk\AppData\Local\Programs\Python\Python312\Lib\pathlib.py", line 1047, in write_text
+    with self.open(mode='w', encoding=encoding, errors=errors, newline=newline) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\AppData\Local\Programs\Python\Python312\Lib\pathlib.py", line 1013, in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: 'C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\AUTOMATION_PARALLEL_1575881874717548565\\fixture-runs\\parent-original-guard\\0efe46ab04294e6f910a4126731bd3d4\\restock_records\\restock_intent_Gee21123c.c1.json'
+
+======================================================================
+ERROR: test_unapproved_logic_or_other_tool_cannot_select_100 (test_recurring_trade_guard.Negatives.test_unapproved_logic_or_other_tool_cannot_select_100)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\test_recurring_trade_guard.py", line 358, in test_unapproved_logic_or_other_tool_cannot_select_100
+    write_preintent(self.root, A, 1, 1000, self.clock())
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\test_recurring_trade_guard.py", line 85, in write_preintent
+    p.write_text(json.dumps(x), encoding='utf-8')
+  File "C:\Users\qkrgk\AppData\Local\Programs\Python\Python312\Lib\pathlib.py", line 1047, in write_text
+    with self.open(mode='w', encoding=encoding, errors=errors, newline=newline) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\AppData\Local\Programs\Python\Python312\Lib\pathlib.py", line 1013, in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: 'C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\AUTOMATION_PARALLEL_1575881874717548565\\fixture-runs\\parent-original-guard\\9aee8f5e665a4c07a5f624e3b23f8af3\\restock_records\\restock_intent_Ge7c7a1f6.c1.json'
+
+======================================================================
+ERROR: test_exact_100_all_in_boundary_then_nothing_left (test_recurring_trade_guard.Positives.test_exact_100_all_in_boundary_then_nothing_left)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\test_recurring_trade_guard.py", line 154, in test_exact_100_all_in_boundary_then_nothing_left
+    self.buy(A, 1, credits)
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\test_recurring_trade_guard.py", line 117, in buy
+    write_preintent(self.root, sku, seq, credits, self.clock(), data=data, **kw)
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\test_recurring_trade_guard.py", line 85, in write_preintent
+    p.write_text(json.dumps(x), encoding='utf-8')
+  File "C:\Users\qkrgk\AppData\Local\Programs\Python\Python312\Lib\pathlib.py", line 1047, in write_text
+    with self.open(mode='w', encoding=encoding, errors=errors, newline=newline) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\AppData\Local\Programs\Python\Python312\Lib\pathlib.py", line 1013, in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: 'C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\AUTOMATION_PARALLEL_1575881874717548565\\fixture-runs\\parent-original-guard\\2f444bec636c49c796c642496b785c62\\restock_records\\restock_intent_Ge7c7a1f6.c1.json'
+
+======================================================================
+ERROR: test_one_cycle_signs_confirms_counts_padded_gas (test_recurring_trade_guard.Positives.test_one_cycle_signs_confirms_counts_padded_gas)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\test_recurring_trade_guard.py", line 134, in test_one_cycle_signs_confirms_counts_padded_gas
+    tx = self.buy(A, 1, 9000)
+         ^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\test_recurring_trade_guard.py", line 117, in buy
+    write_preintent(self.root, sku, seq, credits, self.clock(), data=data, **kw)
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\test_recurring_trade_guard.py", line 85, in write_preintent
+    p.write_text(json.dumps(x), encoding='utf-8')
+  File "C:\Users\qkrgk\AppData\Local\Programs\Python\Python312\Lib\pathlib.py", line 1047, in write_text
+    with self.open(mode='w', encoding=encoding, errors=errors, newline=newline) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\AppData\Local\Programs\Python\Python312\Lib\pathlib.py", line 1013, in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: 'C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\AUTOMATION_PARALLEL_1575881874717548565\\fixture-runs\\parent-original-guard\\d010fb32dc324ab4aba666c3eec838b5\\restock_records\\restock_intent_Ge7c7a1f6.c1.json'
+
+======================================================================
+ERROR: test_same_sku_repeated_confirmed_cycles (test_recurring_trade_guard.Positives.test_same_sku_repeated_confirmed_cycles)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\test_recurring_trade_guard.py", line 143, in test_same_sku_repeated_confirmed_cycles
+    self.buy(A, seq, 1000)
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\test_recurring_trade_guard.py", line 117, in buy
+    write_preintent(self.root, sku, seq, credits, self.clock(), data=data, **kw)
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\test_recurring_trade_guard.py", line 85, in write_preintent
+    p.write_text(json.dumps(x), encoding='utf-8')
+  File "C:\Users\qkrgk\AppData\Local\Programs\Python\Python312\Lib\pathlib.py", line 1047, in write_text
+    with self.open(mode='w', encoding=encoding, errors=errors, newline=newline) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\AppData\Local\Programs\Python\Python312\Lib\pathlib.py", line 1013, in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: 'C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\AUTOMATION_PARALLEL_1575881874717548565\\fixture-runs\\parent-original-guard\\90f31179efe64388b04997e3acde4704\\restock_records\\restock_intent_Ge7c7a1f6.c1.json'
+
+======================================================================
+ERROR: test_trusted_test_caps_and_testing_flag_never_sign (test_recurring_trade_guard.Positives.test_trusted_test_caps_and_testing_flag_never_sign)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\test_recurring_trade_guard.py", line 171, in test_trusted_test_caps_and_testing_flag_never_sign
+    write_preintent(self.root, A, 1, 100, self.clock())
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\test_recurring_trade_guard.py", line 85, in write_preintent
+    p.write_text(json.dumps(x), encoding='utf-8')
+  File "C:\Users\qkrgk\AppData\Local\Programs\Python\Python312\Lib\pathlib.py", line 1047, in write_text
+    with self.open(mode='w', encoding=encoding, errors=errors, newline=newline) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\AppData\Local\Programs\Python\Python312\Lib\pathlib.py", line 1013, in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: 'C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\AUTOMATION_PARALLEL_1575881874717548565\\fixture-runs\\parent-original-guard\\f32bd19afa5740b98eb5349ce4b9ca8a\\restock_records\\restock_intent_Ge7c7a1f6.c1.json'
+
+======================================================================
+FAIL: test_deleted_db_holds_and_reinit_is_not_the_activated_authority (test_recurring_trade_guard.Authority.test_deleted_db_holds_and_reinit_is_not_the_activated_authority)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\test_recurring_trade_guard.py", line 382, in test_deleted_db_holds_and_reinit_is_not_the_activated_authority
+    self.refused(lambda: self.buy(A, 1, 1000), 'not provisioned')
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\test_recurring_trade_guard.py", line 129, in refused
+    self.assertIn(text, str(e.exception))
+AssertionError: 'not provisioned' not found in "[Errno 2] No such file or directory: 'C:\\\\Users\\\\qkrgk\\\\Projects\\\\agent-course-round4\\\\submissions\\\\26512071\\\\round-4\\\\evaluation\\\\recurring-trade-100\\\\AUTOMATION_PARALLEL_1575881874717548565\\\\fixture-runs\\\\parent-original-guard\\\\a182288a9a0f471ca270fd4b36e5af4b\\\\restock_records\\\\restock_intent_Ge7c7a1f6.c1.json'"
+
+======================================================================
+FAIL: test_broadcast_failure_unknown_holds_forever (test_recurring_trade_guard.Negatives.test_broadcast_failure_unknown_holds_forever)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\test_recurring_trade_guard.py", line 307, in test_broadcast_failure_unknown_holds_forever
+    self.refused(lambda: self.buy(A, 1, 1000), 'connection reset')
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\test_recurring_trade_guard.py", line 129, in refused
+    self.assertIn(text, str(e.exception))
+AssertionError: 'connection reset' not found in "[Errno 2] No such file or directory: 'C:\\\\Users\\\\qkrgk\\\\Projects\\\\agent-course-round4\\\\submissions\\\\26512071\\\\round-4\\\\evaluation\\\\recurring-trade-100\\\\AUTOMATION_PARALLEL_1575881874717548565\\\\fixture-runs\\\\parent-original-guard\\\\369e3464b6a54027a894c82bcbe0e836\\\\restock_records\\\\restock_intent_Ge7c7a1f6.c1.json'"
+
+======================================================================
+FAIL: test_failed_receipt_and_unsigned_presign_hold (test_recurring_trade_guard.Negatives.test_failed_receipt_and_unsigned_presign_hold)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\test_recurring_trade_guard.py", line 323, in test_failed_receipt_and_unsigned_presign_hold
+    self.refused(lambda: self.buy(B, 1, 1000), 'no confirmed')
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\test_recurring_trade_guard.py", line 129, in refused
+    self.assertIn(text, str(e.exception))
+AssertionError: 'no confirmed' not found in "[Errno 2] No such file or directory: 'C:\\\\Users\\\\qkrgk\\\\Projects\\\\agent-course-round4\\\\submissions\\\\26512071\\\\round-4\\\\evaluation\\\\recurring-trade-100\\\\AUTOMATION_PARALLEL_1575881874717548565\\\\fixture-runs\\\\parent-original-guard\\\\03b24c79126a4a539e1e7888733a848d\\\\restock_records\\\\restock_intent_Gee21123c.c1.json'"
+
+======================================================================
+FAIL: test_gas_upper_bound_pushes_over_100 (test_recurring_trade_guard.Negatives.test_gas_upper_bound_pushes_over_100)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\test_recurring_trade_guard.py", line 182, in test_gas_upper_bound_pushes_over_100
+    self.refused(lambda: self.buy(A, 1, credits), 'cap')
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\test_recurring_trade_guard.py", line 129, in refused
+    self.assertIn(text, str(e.exception))
+AssertionError: 'cap' not found in "[Errno 2] No such file or directory: 'C:\\\\Users\\\\qkrgk\\\\Projects\\\\agent-course-round4\\\\submissions\\\\26512071\\\\round-4\\\\evaluation\\\\recurring-trade-100\\\\AUTOMATION_PARALLEL_1575881874717548565\\\\fixture-runs\\\\parent-original-guard\\\\db363c5869d7446a8c3df44dd5fb433c\\\\restock_records\\\\restock_intent_Ge7c7a1f6.c1.json'"
+
+======================================================================
+FAIL: test_reconcile_requires_exact_signed_hash_receipt (test_recurring_trade_guard.Negatives.test_reconcile_requires_exact_signed_hash_receipt)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\test_recurring_trade_guard.py", line 346, in test_reconcile_requires_exact_signed_hash_receipt
+    self.refused(lambda: self.buy(A, 1, 1000), 'timeout')
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\test_recurring_trade_guard.py", line 129, in refused
+    self.assertIn(text, str(e.exception))
+AssertionError: 'timeout' not found in "[Errno 2] No such file or directory: 'C:\\\\Users\\\\qkrgk\\\\Projects\\\\agent-course-round4\\\\submissions\\\\26512071\\\\round-4\\\\evaluation\\\\recurring-trade-100\\\\AUTOMATION_PARALLEL_1575881874717548565\\\\fixture-runs\\\\parent-original-guard\\\\9017e75768464913945ab0a8787c912a\\\\restock_records\\\\restock_intent_Ge7c7a1f6.c1.json'"
+
+======================================================================
+FAIL: test_signed_payload_must_equal_request_and_preintent (test_recurring_trade_guard.Negatives.test_signed_payload_must_equal_request_and_preintent) (kw={'wei': 1001000000000000000})
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\test_recurring_trade_guard.py", line 263, in test_signed_payload_must_equal_request_and_preintent
+    self.refused(lambda: self.buy(A, 1, 1000, **kw), text)
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\test_recurring_trade_guard.py", line 129, in refused
+    self.assertIn(text, str(e.exception))
+AssertionError: 'pre-cycle intent' not found in "[Errno 2] No such file or directory: 'C:\\\\Users\\\\qkrgk\\\\Projects\\\\agent-course-round4\\\\submissions\\\\26512071\\\\round-4\\\\evaluation\\\\recurring-trade-100\\\\AUTOMATION_PARALLEL_1575881874717548565\\\\fixture-runs\\\\parent-original-guard\\\\a2d47f29a6504c61b64355cb1d2dc6ce\\\\restock_records\\\\restock_intent_Ge7c7a1f6.c1.json'"
+
+----------------------------------------------------------------------
+Ran 27 tests in 15.445s
+
+FAILED (failures=6, errors=27)

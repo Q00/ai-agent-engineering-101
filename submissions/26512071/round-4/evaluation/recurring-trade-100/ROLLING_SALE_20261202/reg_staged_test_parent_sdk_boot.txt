@@ -1,0 +1,29 @@
+FF
+======================================================================
+FAIL: test_final_signer_factory_return_is_adapted (test_parent_sdk_boot.SDKBoot.test_final_signer_factory_return_is_adapted)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_parent_sdk_boot.py", line 21, in test_final_signer_factory_return_is_adapted
+    def test_final_signer_factory_return_is_adapted(self):self._boot(factory_return=True)
+                                                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_parent_sdk_boot.py", line 29, in _boot
+    self.assertTrue(chm.install(kit,t.root,approval)['installed']);rec=chm._INSTALL
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: False is not true
+
+======================================================================
+FAIL: test_real_cmd_run_late_context_surface_and_rollback (test_parent_sdk_boot.SDKBoot.test_real_cmd_run_late_context_surface_and_rollback)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_parent_sdk_boot.py", line 20, in test_real_cmd_run_late_context_surface_and_rollback
+    def test_real_cmd_run_late_context_surface_and_rollback(self):self._boot()
+                                                                  ^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_parent_sdk_boot.py", line 29, in _boot
+    self.assertTrue(chm.install(kit,t.root,approval)['installed']);rec=chm._INSTALL
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: False is not true
+
+----------------------------------------------------------------------
+Ran 2 tests in 2.100s
+
+FAILED (failures=2)

@@ -1,0 +1,25 @@
+test_parse_rejects_two_or_unknown_fields (test_owned_integration.Constraints.test_parse_rejects_two_or_unknown_fields) ... ok
+test_unspecified_conditions_are_null_not_fabricated (test_owned_integration.Constraints.test_unspecified_conditions_are_null_not_fabricated) ... ok
+test_unverifiable_grade_life_kind_fail (test_owned_integration.Constraints.test_unverifiable_grade_life_kind_fail) ... ok
+test_checkout_unregistered_holds_before_executor (test_owned_integration.Ordering.test_checkout_unregistered_holds_before_executor) ... ok
+test_decision_then_execute_order_and_single_use (test_owned_integration.Ordering.test_decision_then_execute_order_and_single_use) ... ok
+test_execute_before_decision_never_calls_executor (test_owned_integration.Ordering.test_execute_before_decision_never_calls_executor) ... ok
+test_fixture_decision_cannot_execute_via_session (test_owned_integration.Ordering.test_fixture_decision_cannot_execute_via_session) ... ok
+test_no_session_refused_and_old_tool_passthrough (test_owned_integration.Ordering.test_no_session_refused_and_old_tool_passthrough) ... ok
+test_caller_official_flag_refused (test_owned_integration.Provenance.test_caller_official_flag_refused) ... ok
+test_customer_event_text_cannot_decide (test_owned_integration.Provenance.test_customer_event_text_cannot_decide) ... ok
+test_decision_without_owned_lease_or_nonce_refused (test_owned_integration.Provenance.test_decision_without_owned_lease_or_nonce_refused) ... ok
+test_lease_swap_refused (test_owned_integration.Provenance.test_lease_swap_refused) ... ok
+test_owned_writer_records_official_and_replay_refused (test_owned_integration.Provenance.test_owned_writer_records_official_and_replay_refused) ... ok
+test_snapshot_older_than_1800_refused (test_owned_integration.Provenance.test_snapshot_older_than_1800_refused) ... ok
+test_token_single_use_and_not_transferable (test_owned_integration.Provenance.test_token_single_use_and_not_transferable) ... ok
+test_approved_source_pins (test_owned_integration.StatusSignerSources.test_approved_source_pins) ... ok
+test_composed_signer_over_chain_not_factory (test_owned_integration.StatusSignerSources.test_composed_signer_over_chain_not_factory) ... ok
+test_registration_staging_is_not_ready (test_owned_integration.StatusSignerSources.test_registration_staging_is_not_ready) ... ok
+test_runtime_signer_candidate_without_pins_is_live_path (test_owned_integration.StatusSignerSources.test_runtime_signer_candidate_without_pins_is_live_path) ... ok
+test_status_uses_global_snapshot (test_owned_integration.StatusSignerSources.test_status_uses_global_snapshot) ... ok
+
+----------------------------------------------------------------------
+Ran 20 tests in 11.274s
+
+OK

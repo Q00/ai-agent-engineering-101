@@ -1,0 +1,66 @@
+{
+  "schema": "inventory-expansion-checkpoint-v1",
+  "owner_message_id": "1575344517656088787",
+  "phase": "registered_before_purchase",
+  "preflight": {
+    "read_at": "2026-11-26",
+    "ledger": {
+      "intents": 1,
+      "sku": "Ge7c7a1f6",
+      "outcome": "confirmed",
+      "spent_wei": "8927410000000000000",
+      "remaining_wei": "41072590000000000000",
+      "unresolved": []
+    },
+    "init_id": "b397ff3d0306fe625358c5f0e9844db3",
+    "hashes_on_disk_match_activation": {
+      "safe_supply_demand": "aac93bf268c9b86a895ab774a9cc036de656efe6cdcab82f1636ff1ce7a4aea6",
+      "generic_sku_checkout": "3f20f986172550245477499b1b270117efb6103c1b2cacfa86781d6d301d8579",
+      "guard": "9672cf7f8112053b03180c9f7c36adcd1462773c7dccb89386d0174c40331c70",
+      "pilot": "992d8197b731001097644ced7dda3dd5934cfcce0335f3b63936bd2d12da5a41"
+    }
+  },
+  "targets": [
+    "Gee21123c",
+    "Gfb75cab6"
+  ],
+  "registration": {
+    "activation_path": "evaluation/demand-pilot-50-claude/PARENT_ACTIVATION.json",
+    "backup": "evaluation/inventory-expansion-20261126/PARENT_ACTIVATION.before-expansion.json",
+    "added": {
+      "Gee21123c": {
+        "tool": "generic_sku_checkout",
+        "logic_sha256": "3f20f986172550245477499b1b270117efb6103c1b2cacfa86781d6d301d8579",
+        "price_credits": 13210,
+        "journal_id": "dj_11429c38e64f91262781b6b59514dac1",
+        "kind": "food"
+      },
+      "Gfb75cab6": {
+        "tool": "generic_sku_checkout",
+        "logic_sha256": "3f20f986172550245477499b1b270117efb6103c1b2cacfa86781d6d301d8579",
+        "price_credits": 9900,
+        "journal_id": "dj_ceb645e369dc8b9177724622e117a801",
+        "kind": "food"
+      }
+    },
+    "journals": [
+      "demand_checkout_records/Gee21123c.json",
+      "demand_checkout_records/Gfb75cab6.json"
+    ],
+    "load_activation_ok": true,
+    "checkout_ready": {
+      "Ge7c7a1f6": true,
+      "Gee21123c": true,
+      "Gfb75cab6": true
+    }
+  },
+  "isolated_tests": {
+    "file": "evaluation/inventory-expansion-20261126/test_expansion_issuer.py",
+    "result": "8/8 OK (3 new param-only food issuer tests + 5 inherited generic8/kimchi harness tests)",
+    "cmd": ".venv/Scripts/python.exe evaluation/inventory-expansion-20261126/test_expansion_issuer.py -v"
+  },
+  "purchases": {
+    "Gee21123c": "NOT_ATTEMPTED",
+    "Gfb75cab6": "NOT_ATTEMPTED"
+  }
+}

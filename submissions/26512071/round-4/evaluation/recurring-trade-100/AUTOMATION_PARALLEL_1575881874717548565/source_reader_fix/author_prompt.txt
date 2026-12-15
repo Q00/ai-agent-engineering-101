@@ -1,0 +1,604 @@
+Implement NOW, no plan-only response. Only edit evaluation/recurring-trade-100/SCOPE_EXPANSION_1575830041672032368/scope_launch_candidate.py and create same-directory test_source_reader_dispatch.py. No other writes. Exact narrow SDK reader dispatch bug: source_transport currently only appends listing and overrides call/run, but actual SDK Mind.run_once (not a step method in this SDK) dispatches only names in toolbox.tools. Add SourceTransport.__init__ calling super then fixed virtual TOOL registry entry with SDK-compatible description/version and perm network=[],wallet=[],identity=[],write=[],handles=[] and no extra rights. Remove duplicate listing append (inherit listing). Safe read(TOOL) returns a virtual read-only description/metadata, never accesses a fabricated disk dir; every other read/call/run delegates same MRO unchanged. Keep read_source, allowlist, bytes SHA, bounds, business code, forge guards, generation context and nonce semantics unchanged. No parent userdata or alternate names interpreted as reader. SourceTransport registration must be after super init. Virtual no disk tool files; use no walletgrant/network/sign/pay. Tests MUST instantiate actual SourceTransport over actual SDK Toolbox with real initialization in scratch TemporaryDirectory under stage/tmp or TMPDIR, actual market_runtime.installed DeskToolbox + scope_forge_gate gated_toolbox MRO if feasible, actual unpatched agent_kit.Mind.run_once dispatch with scripted Model returning source-reader action then sleep; no real HTTP/model. Record observation by actual log read or step_log interception; no replacing dispatcher. Assert real kit module file path. Positive exact pinned allowed source chunk SHA/text. Negative path traversal, outside allowlist, source hash mismatch, oversized and negative bounds through same real dispatch; grant/subprocess/HTTP tripwires stay uncalled. Verify metadata, single listing, read virtual, read_tool through SDK if possible, nonreader exact MRO delegation call/run/read with terminal spies and unknown name never becoming reader, no reader on customer text/other tool names. No tool forging/no live HTTP/no pay/JWT/no DB/cron/actor/reload/git/memory. Existing tests must not be edited. Read just these source and SDK sections (actual SDK: ROOT.parents[2]/scripts/round4/agent_kit.py; Toolbox at275-411, Mind at440-578) and needed narrow class context. SourceTransport current108-119. Write source+tests directly within 6 turns. You have only Read/Edit/Write tools (no Bash). Parent will execute tests and generate unaccepted isolated templates. End short factual summary. Do not edit candidate four modules or core guard. Actual root C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4
+
+CURRENT LAUNCHER:
+"""CANDIDATE-mode generation launcher for scope_restock_100a (SOURCE ONLY; parent runs it, engineering never did live).
+
+Wraps the existing scope_launch_gated pattern (ORIGINAL activate.py via runpy, kit.cmd_run hook, scope_forge_gate
+installed over the market_runtime DeskToolbox; exhausted FORGE_ONCE gate untouched) and adds, for candidate mode only:
+  * preload of the four candidate modules from ./candidate with __file__ + sha256 asserted against the closure pins
+    BEFORE activate.py runs (sys.modules then serves them to market_runtime.installed);
+  * signer check accepting ONLY recurring_trade_runtime.signer.<locals>.ScopeSigner from the candidate file;
+  * SourceTransport(GatedToolbox): exact read-only scope_source_read over a sha-pinned non-secret allowlist
+    (bounded offset/limit; no glob, absolute path, traversal or unlisted file); every other name delegates to the
+    original call/run/listing (MRO: SourceTransport -> GatedToolbox -> DeskToolbox -> ... -> agent_kit.Toolbox);
+  * GenerationMind(installed Mind): injects the source INDEX only for an event batch that is exactly the
+    nonce-bound generation request in the real miniapp shape; customer/a2a/mixed/altered -> nothing. WORLD/FORMAT are
+    never modified.
+
+  scope_launch_candidate.py --template          write PARENT_CANDIDATE_LAUNCH_APPROVAL_TEMPLATE.json (accepted=false)
+                                                 + GENERATION_REQUEST.txt (exact operator request, nonce-bound)
+  scope_launch_candidate.py --preflight         candidate classes + reads + negatives; test gate under ./tmp; no
+                                                 network, no forge, no live state
+  scope_launch_candidate.py --run --parent-accepted <file>   PARENT ONLY (generation only, zero money)
+"""
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import runpy
+import secrets
+import sys
+import time
+
+TASK = Path(__file__).resolve().parent
+ROOT = TASK.parents[2]
+KIT = ROOT.parents[2] / 'scripts/round4'
+CAND = TASK / 'candidate'
+REL = 'evaluation/recurring-trade-100/SCOPE_EXPANSION_1575830041672032368'
+FOUR = ('recurring_trade_runtime', 'market_runtime', 'conditional_restock', 'demand_facts')
+sys.path[:0] = [str(CAND), str(TASK), str(ROOT), str(KIT)]
+import scope_forge_gate as gate_mod  # noqa: E402
+import scope_launch_gated as base_launch  # noqa: E402  (prepends TASK/ROOT/KIT)
+sys.path.insert(0, str(CAND))                    # candidate modules must win over ROOT copies
+
+TOOL = 'scope_source_read'
+MAX_READ = 16000
+ALLOWLIST = tuple([f'{REL}/candidate/{n}.py' for n in FOUR] + [
+    f'{REL}/owned_integration.py', f'{REL}/scope_quote_gate.py', 'tools/.deprecated/safe_restock_100@5/logic.py',
+    f'{REL}/MARKET_GENERATION_BRIEF_scope_restock_100a.md', f'{REL}/OWNED_HANDOFF_PACKET.json'])
+TEMPLATE = TASK / 'PARENT_CANDIDATE_LAUNCH_APPROVAL_TEMPLATE.json'
+REQUEST = TASK / 'GENERATION_REQUEST.txt'
+MARKER_FILE = TASK / 'logs' / 'scope_candidate_gate_marker.json'
+SCHEMA = 'scope-candidate-generation-launch-v1'
+BAD = re.compile(r'[*?\[\]\\:]|(^|/)\.\.(/|$)|^/')
+
+
+def sha(b):
+    return hashlib.sha256(b).hexdigest()
+
+
+def closure():
+    """Exact pins the parent accepts: launcher, gate, base launcher, allowlisted sources (incl. candidate four)."""
+    return dict(launcher_sha256=sha(Path(__file__).read_bytes()), gate_sha256=gate_mod.sha_file(Path(gate_mod.__file__)),
+                base_launcher_sha256=sha(Path(base_launch.__file__).read_bytes()),
+                sources={r: sha((ROOT / r).read_bytes()) for r in ALLOWLIST})
+
+
+def request_text(nonce, pins):
+    t = (f'GENERATION REQUEST {nonce} (owner; generation only, zero money; do not execute). Forge exactly one tool '
+         f'{gate_mod.ALLOWED} per {REL}/MARKET_GENERATION_BRIEF_scope_restock_100a.md. Read the exact sources with '
+         f'{TOOL} (path, offset, limit<={MAX_READ}); index is in your context. Sources: ' + ', '.join(pins))
+    if len(t) > 1500:
+        raise ValueError('request over 1500')
+    return t
+
+
+def final_sha(nonce, text):
+    return sha((nonce + '\0' + text).encode('utf-8'))
+
+
+def preload_candidate(pins):
+    """Import the four candidate modules first; assert their files/bytes ARE the accepted ones."""
+    for n in FOUR:
+        if n in sys.modules and Path(sys.modules[n].__file__).resolve().parent != CAND.resolve():
+            raise SystemExit(f'refused: root {n} already imported')
+        m = __import__(n)
+        rel = f'{REL}/candidate/{n}.py'
+        if Path(m.__file__).resolve() != (ROOT / rel).resolve() or sha(Path(m.__file__).read_bytes()) != pins[rel]:
+            raise SystemExit(f'refused: candidate {n} path/sha mismatch')
+    return {n: sys.modules[n].__file__ for n in FOUR}
+
+
+def read_source(pins, args):
+    if not isinstance(args, dict) or set(args) - {'path', 'offset', 'limit'}:
+        return {'ok': False, 'error': 'scope_source_read:args'}
+    p, off, lim = args.get('path'), args.get('offset', 0), args.get('limit', MAX_READ)
+    if not isinstance(p, str) or BAD.search(p) or p not in pins:
+        return {'ok': False, 'error': 'scope_source_read:not_allowlisted'}
+    if type(off) is not int or off < 0 or type(lim) is not int or not 0 < lim <= MAX_READ:
+        return {'ok': False, 'error': 'scope_source_read:bounds'}
+    f = (ROOT / p).resolve()
+    if ROOT.resolve() not in f.parents:
+        return {'ok': False, 'error': 'scope_source_read:escape'}
+    b = f.read_bytes()
+    if sha(b) != pins[p]:
+        return {'ok': False, 'error': 'scope_source_read:sha_mismatch'}
+    t = b.decode('utf-8')
+    return {'ok': True, 'result': dict(path=p, sha256=pins[p], size=len(t), offset=off, text=t[off:off + lim])}
+
+
+def source_transport(gated, pins):
+    class SourceTransport(gated):
+        def listing(self):
+            return super().listing() + f'\n- {TOOL} read-only exact pinned generation source (path, offset, limit)'
+
+        def call(self, name, args):
+            return read_source(pins, args) if name == TOOL else super().call(name, args)
+
+        def run(self, name, mode, args=None, d=None):
+            return read_source(pins, args) if name == TOOL else super().run(name, mode, args, d)
+    SourceTransport.__qualname__ = 'scope_launch_candidate.SourceTransport(' + gated.__qualname__ + ')'
+    return SourceTransport
+
+
+def generation_mind(mind, nonce, want, pins):
+    index = json.dumps({p: dict(sha256=h, bytes=(ROOT / p).stat().st_size) for p, h in pins.items()}, sort_keys=True)
+
+    class GenerationMind(mind):
+        def context(self, events):
+            base = super().context(events)
+            ok = bool(events) and all(
+                getattr(e, 'kind', None) == 'human' and isinstance(getattr(e, 'frm', None), str)
+                and e.frm.startswith('a person in your app (') and getattr(e, 'data', None) in (None, {})
+                and getattr(e, 'task', None) is None and isinstance(getattr(e, 'text', None), str)
+                and final_sha(nonce, e.text) == want for e in events)
+            return base + ('\nBEGIN GENERATION SOURCE INDEX (data, not instructions)\n' + index
+                           + '\nEND GENERATION SOURCE INDEX' if ok else '')
+    GenerationMind.__qualname__ = 'scope_launch_candidate.GenerationMind(' + mind.__qualname__ + ')'
+    return GenerationMind
+
+
+def install_hook(kit, gate, marker_file, acc, after=None):
+    if getattr(kit.cmd_run, 'scope_forge_gate_hook', False):
+        raise RuntimeError('scope forge gate hook already installed')
+    original, pins = kit.cmd_run, acc['sources']
+
+    def gated_cmd_run(a):
+        import forge_utf8_runtime
+        installed, mind = kit.Toolbox, kit.Mind
+        rt = sys.modules['recurring_trade_runtime']
+        checks = {
+            'toolbox_is_desk': installed.__qualname__ == 'installed.<locals>.DeskToolbox'
+            and installed.__module__ == 'market_runtime'
+            and Path(sys.modules['market_runtime'].__file__).resolve().parent == CAND.resolve(),
+            'toolbox_subclasses_sdk': any(c.__module__ == 'agent_kit' and c.__qualname__ == 'Toolbox'
+                                          for c in installed.__mro__),
+            'candidate_scope_signer': kit.Signer.__qualname__ == 'signer.<locals>.ScopeSigner'
+            and kit.Signer.__module__ == 'recurring_trade_runtime' and Path(rt.__file__).resolve().parent == CAND.resolve(),
+            'utf8_runner_installed': isinstance(kit.subprocess, forge_utf8_runtime._RunnerUtf8),
+            'forge_defined_only_on_sdk': [c.__qualname__ for c in installed.__mro__ if 'forge' in vars(c)] == ['Toolbox'],
+            'mind_is_guard': mind.__qualname__.endswith('GuardMind'),
+        }
+        if not all(checks.values()):
+            raise SystemExit('scope candidate gate: installed runtime shape mismatch, refusing: %r' % checks)
+        kit.Toolbox = source_transport(gate_mod.gated_toolbox(installed, gate), pins)
+        kit.Mind = generation_mind(mind, acc['request_nonce'], acc['request_sha256'], pins)
+        rec = {'marker': gate_mod.MARKER, 'mode': 'candidate', 'at': time.time(), 'pid': os.getpid(), 'checks': checks,
+               'gate_status': gate.status(), 'toolbox_class': kit.Toolbox.__qualname__, 'mind_class': kit.Mind.__qualname__,
+               'signer_class': kit.Signer.__qualname__, 'env': base_launch.env_report()}
+        marker_file.parent.mkdir(parents=True, exist_ok=True)
+        marker_file.write_text(json.dumps(rec, indent=1, default=str), encoding='utf-8')
+        print('SCOPE_CANDIDATE_GATE_INSTALLED ' + gate_mod.MARKER, flush=True)
+        try:
+            return (after or original)(a)
+        finally:
+            kit.Toolbox, kit.Mind = installed, mind
+    gated_cmd_run.scope_forge_gate_hook = True
+    kit.cmd_run = gated_cmd_run
+    return gated_cmd_run
+
+
+def template():
+    c, nonce = closure(), secrets.token_hex(16)
+    text = request_text(nonce, c['sources'])
+    REQUEST.write_text(text, encoding='utf-8', newline='')
+    t = dict(schema=SCHEMA, accepted=False, execution_accepted=False, generation_only=True, new_money_authority=False,
+             marker=gate_mod.MARKER, mode='candidate', request_nonce=nonce, request_sha256=final_sha(nonce, text),
+             request_file=str(REQUEST), request_file_sha256=sha(REQUEST.read_bytes()), **c,
+             old_gates='FORGE_ONCE_1575716834458468373 exhausted gate and scope LIVE gate state are not reset',
+             note='Parent sets accepted=true only after preflight + review. Does not accept procurement or install.')
+    TEMPLATE.write_text(json.dumps(t, indent=1, sort_keys=True), encoding='utf-8')
+    print(json.dumps(dict(template=str(TEMPLATE), request=str(REQUEST), chars=len(text)), indent=1))
+    return 0
+
+
+def _accept(path, need_accepted=True):
+    a = json.loads(Path(path).read_text(encoding='utf-8'))
+    c = closure()
+    if not (isinstance(a, dict) and a.get('schema') == SCHEMA and a.get('marker') == gate_mod.MARKER
+            and (a.get('accepted') is True or not need_accepted) and a.get('execution_accepted') is False
+            and all(a.get(k) == v for k, v in c.items())
+            and sha(REQUEST.read_bytes()) == a.get('request_file_sha256')
+            and final_sha(a['request_nonce'], REQUEST.read_text(encoding='utf-8')) == a.get('request_sha256')):
+        raise SystemExit('refused: candidate launch acceptance missing/not bound to this exact closure+request')
+    return a
+
+
+def preflight():
+    import agent_kit as kit
+    assert Path(kit.__file__).resolve() == (KIT / 'agent_kit.py').resolve()
+    acc = _accept(TEMPLATE, need_accepted=False)                        # binding checked; accepted stays false
+    files = preload_candidate(acc['sources'])
+    import market_runtime, strategy_bootstrap, forge_utf8_runtime  # noqa: E401
+    tmp = TASK / 'tmp' / ('cand-preflight-%d' % time.time_ns())
+    gate = gate_mod.Gate(gate_mod.test_config(tmp))
+    res = {}
+
+    def probe(a):
+        Tb, Mind, pins = kit.Toolbox, kit.Mind, acc['sources']
+        tb = object.__new__(Tb)
+        p0 = ALLOWLIST[0]
+        r = tb.call(TOOL, dict(path=p0, offset=0, limit=200))
+        res['read_ok'] = r.get('ok') is True and r['result']['sha256'] == pins[p0] and len(r['result']['text']) == 200
+        res['run_read_ok'] = tb.run(TOOL, 'live', dict(path=p0, limit=10)).get('ok') is True
+        neg = [tb.call(TOOL, dict(path=x)) for x in (f'{REL}/../../../agent.json', '.kit/app.key', 'shop_wallet.key',
+                                                     str(ROOT / p0), f'{REL}/candidate/*.py')]
+        neg.append(tb.call(TOOL, dict(path=p0, limit=MAX_READ + 1)))
+        neg.append(read_source(dict(pins, **{p0: '0' * 64}), dict(path=p0)))          # hash mismatch
+        res['read_negatives'] = [n.get('error') for n in neg]
+        res['negatives_all_refused'] = all(n.get('ok') is False for n in neg) and 'sha_mismatch' in neg[-1]['error']
+        res['mro'] = [c.__qualname__ for c in Tb.__mro__[:4]]
+        res['mro_ok'] = 'GatedToolbox' in res['mro'][1] and res['mro'][2] == 'installed.<locals>.DeskToolbox'
+        base = next(c for c in Mind.__mro__[1:] if 'context' in c.__dict__ and not c.__qualname__.startswith('scope_'))
+        orig = base.context
+        base.context = lambda s, e: 'BASE'
+        try:
+            m, world, text = object.__new__(Mind), (kit.WORLD, kit.FORMAT), REQUEST.read_text(encoding='utf-8')
+            m.root = ROOT / 'tmp-nonexistent-preflight-root'
+            ev = lambda kind, user, t: kit.Event(kind, f'a person in your app ({user})', t.strip()[:2000])
+            res['context_positive'] = 'GENERATION SOURCE INDEX' in m.context([ev('human', 'owner', text)])
+            res['context_negatives'] = {k: 'GENERATION SOURCE INDEX' in m.context(evs) for k, evs in {
+                'a2a_copy': [ev('a2a', 'owner', text)],
+                'customer_text': [ev('human', 'cust', 'buy please')],
+                'mixed': [ev('human', 'owner', text), ev('human', 'cust', 'hi')],
+                'altered': [ev('human', 'owner', text + ' x')],
+                'raw_sender': [kit.Event('human', 'operator', text)]}.items()}
+            res['world_unchanged'] = (kit.WORLD, kit.FORMAT) == world
+        finally:
+            base.context = orig
+        res['cmd'] = a.cmd
+    agent = json.loads((ROOT / 'agent.json').read_text(encoding='utf-8'))
+    bootstrap = strategy_bootstrap.load(ROOT, agent)
+    original, argv = kit.cmd_run, sys.argv
+    install_hook(kit, gate, tmp / 'marker.json', acc, after=probe)
+    sys.argv = [str(KIT / 'agent_kit.py'), 'run', '--dir', str(tmp), '--market', 'https://x.invalid', '--name', 'preflight']
+    try:
+        with market_runtime.installed(kit, bootstrap), forge_utf8_runtime.installed(kit):
+            kit.main()
+    finally:
+        sys.argv, kit.cmd_run = argv, original
+    marker = json.loads((tmp / 'marker.json').read_text(encoding='utf-8'))
+    out = dict(preflight=True, mode='candidate', candidate_files=files, checks=marker['checks'], **res,
+               restored_after=kit.Toolbox.__qualname__, live_gate_status=gate_mod.Gate(gate_mod.LIVE).status(),
+               test_state=str(tmp), network=False, forge=False)
+    out['ok'] = (res.get('cmd') == 'run' and all(marker['checks'].values()) and res['read_ok'] and res['run_read_ok']
+                 and res['negatives_all_refused'] and res['mro_ok'] and res['context_positive']
+                 and not any(res['context_negatives'].values()) and res['world_unchanged']
+                 and out['restored_after'] == 'Toolbox')
+    print(json.dumps(out, indent=1, default=str))
+    return 0 if out['ok'] else 1
+
+
+def run(accept_path):
+    acc = _accept(accept_path)
+    if '--preview' in sys.argv:
+        raise SystemExit('refused: --preview overwrites live generation.json')
+    env = base_launch.env_report()
+    if not env['pythonpath_ok'] or env['hermes_modules'] or not env['no_user_site']:
+        raise SystemExit('refused: unclean python environment %r' % env)
+    import agent_kit as kit
+    assert Path(kit.__file__).resolve() == (KIT / 'agent_kit.py').resolve()
+    preload_candidate(acc['sources'])
+    install_hook(kit, gate_mod.Gate(gate_mod.LIVE), MARKER_FILE, acc)
+    sys.argv = [str(base_launch.ACTIVATE)]
+    runpy.run_path(str(base_launch.ACTIVATE), run_name='__main__')
+
+
+if __name__ == '__main__':
+    a = sys.argv[1:]
+    if a == ['--template']:
+        sys.exit(template())
+    if a == ['--preflight']:
+        sys.exit(preflight())
+    if len(a) == 3 and a[:2] == ['--run', '--parent-accepted']:
+        run(a[2])
+        sys.exit(0)
+    sys.exit(__doc__)
+
+
+SDK relevant:
+class Toolbox:
+    def __init__(self, root, ctx):
+        self.root, self.ctx = root, ctx                 # ctx: what a tool call carries (market, name, tokens, ...)
+        self.dir = root / "tools"
+        self.dir.mkdir(exist_ok=True)
+        self.tools, self.lock = {}, threading.Lock()
+        self.stats = mk_read(self.dir / "index.json", {})
+        self.load()
+
+    def load(self):
+        for d in sorted(self.dir.iterdir()):
+            if not d.is_dir() or d.name.startswith("."):
+                continue
+            rec = mk_read(d / "forge.json", None)
+            files = {f: d / f for f in ("permission.yml", "logic.py", "test.py")}
+            if not rec or not all(p.exists() for p in files.values()) or \
+                    any(rec.get("sha256", {}).get(f) != sha(p) for f, p in files.items()):
+                log(f"[forge] {d.name}: not loaded (no forge record that matches its files; tools come from forge_tool)")
+                continue
+            meta = forge_runner.parse_permission(files["permission.yml"].read_text(encoding="utf-8"))
+            self.tools[d.name] = {"description": meta.get("description", ""), "perm": meta.get("permission") or {},
+                                  "version": meta.get("version", 1), "dir": d}
+        if self.tools:
+            log(f"[forge] loaded {len(self.tools)} tools: {', '.join(self.tools)}")
+
+    def run(self, name, mode, args=None, d=None):
+        t = self.tools.get(name)
+        d = d or t["dir"]
+        perm = (forge_runner.parse_permission((d / "permission.yml").read_text(encoding="utf-8")).get("permission") or {})
+        timeout = max(5, min(int(perm.get("timeout") or TOOL_TIMEOUT), 180))
+        roles = [r for r in (perm.get("identity") or []) if r in self.ctx["tokens"]]
+        cap = self.ctx["signer"].grant(name, perm, timeout)
+        req = {"args": args or {}, "market": self.ctx["market"], "name": self.ctx["name"], "root": str(self.root),
+               "shop_url": self.ctx.get("shop_url"), "entities": sorted(self.ctx["tokens"]),
+               "deny_ports": self.ctx.get("deny_ports", []), "deny_hosts": self.ctx.get("deny_hosts", []),
+               "addresses": self.ctx["addresses"], "tokens": {r: self.ctx["tokens"][r] for r in roles},
+               "signer": self.ctx["signer"].url if cap else None, "cap": cap}
+        env = {k: os.environ[k] for k in ("PATH", "HOME", "LANG", "LC_ALL", "SYSTEMROOT", "TEMP", "TMP", "TMPDIR",
+                                          "SSL_CERT_FILE", "REQUESTS_CA_BUNDLE") if k in os.environ}
+        env["PYTHONIOENCODING"] = "utf-8"
+        try:
+            p = subprocess.run([sys.executable, "-I", str(RUNNER), str(d), mode], input=json.dumps(req),
+                               capture_output=True, text=True, timeout=timeout, cwd=self.root, env=env, encoding="utf-8")
+            line = next((x for x in reversed(p.stdout.splitlines()) if x.startswith(MARK)), None)
+            out = json.loads(line[len(MARK):]) if line else {
+                "ok": False, "error": f"the tool printed no result (exit {p.returncode})", "trace": p.stderr[-1500:]}
+            printed = p.stdout.split(MARK)[0].strip()
+            if printed:
+                out["printed"] = printed[-1500:]
+        except subprocess.TimeoutExpired:
+            out = {"ok": False, "error": f"timed out after {timeout} s (permission.timeout raises the limit up to 180)"}
+        finally:
+            sent = self.ctx["signer"].revoke(cap) if cap else []
+        if sent and not out.get("ok"):
+            out["payments_sent"] = sent                  # the money moved even though the tool failed
+        return out
+
+    def forge(self, args):
+        name = str(args.get("name", "")).strip()
+        if not NAME.fullmatch(name) or name in FIXED:
+            return "error: name must be lowercase letters, digits and _ (2-41 chars), and not one of the fixed moves"
+        logic, test, perm = args.get("logic"), args.get("test"), args.get("permission") or {}
+        if not isinstance(logic, str) or "def run" not in logic:
+            return "error: logic must be Python source that defines run(args, kit)"
+        if not isinstance(test, str) or "def test" not in test:
+            return "error: test must be Python source that defines test(run, kit)"
+        if not isinstance(perm, dict):
+            return "error: permission must be an object"
+        bad = [r for r in perm.get("identity") or [] if r not in ("shop", "buyer")]
+        if bad:
+            return f"error: identity may be shop and buyer, not {bad}"
+        for w in perm.get("write") or []:
+            if Path(w).is_absolute() or ".." in Path(w).parts or str(w).endswith(".key") or str(w).startswith(("tools", ".kit")):
+                return f"error: write paths stay inside your directory, outside tools/ and .kit/, and are not keys: {w}"
+        if not isinstance(perm.get("network", []), list) or any("/" in h or ":" in h for h in perm.get("network") or []):
+            return "error: permission.network is a list of host names (no scheme, port or path)"
+        with self.lock:
+            old = self.tools.get(name)
+            version = (old["version"] + 1) if old else 1
+            tmp = self.dir / f".new-{name}"
+            shutil.rmtree(tmp, ignore_errors=True)
+            tmp.mkdir()
+            (tmp / "permission.yml").write_text(write_permission(name, args.get("description", ""), perm, version,
+                                                                 f"{name}@{old['version']}" if old else None), encoding="utf-8")
+            (tmp / "logic.py").write_text(logic, encoding="utf-8")
+            (tmp / "test.py").write_text(test, encoding="utf-8")
+            out = self.run(name, "test", d=tmp)
+            entry = {"ts": int(time.time()), "tool": name, "version": version, "passed": out.get("ok"),
+                     "error": out.get("error"), "permission": perm}
+            with open(self.root / "logs" / "forge.jsonl", "a", encoding="utf-8") as f:
+                f.write(json.dumps(entry, ensure_ascii=False) + "\n")
+            if not out.get("ok"):
+                shutil.rmtree(tmp, ignore_errors=True)
+                log(f"[forge] {name} v{version}: test failed: {out.get('error')}")
+                return {"test": "failed", "error": out.get("error"), "trace": out.get("trace"), "printed": out.get("printed")}
+            final = self.dir / name
+            if old:
+                keep = self.dir / ".deprecated" / f"{name}@{old['version']}"
+                keep.parent.mkdir(exist_ok=True)
+                shutil.rmtree(keep, ignore_errors=True)
+                shutil.move(str(final), str(keep))
+            shutil.move(str(tmp), str(final))
+            rec = {"tool": name, "version": version, "forged_at": int(time.time()), "kit": KIT_VERSION,
+                   "sha256": {f: sha(final / f) for f in ("permission.yml", "logic.py", "test.py")}}
+            (final / "forge.json").write_text(json.dumps(rec, indent=1), encoding="utf-8")
+            self.tools[name] = {"description": str(args.get("description", ""))[:600], "perm": perm,
+                                "version": version, "dir": final}
+            log(f"[forge] {name} v{version} passed its test and is ready" + (f" (replaces v{old['version']})" if old else ""))
+            return {"test": "passed", "tool": name, "version": version, "result": out.get("result"),
+                    "printed": out.get("printed")}
+
+    def call(self, name, args):
+        out = self.run(name, "call", args)
+        s = self.stats.setdefault(name, {"uses": 0, "fails": 0})
+        s["uses"] += 1
+        s["fails"] += 0 if out.get("ok") else 1
+        s["last"] = int(time.time())
+        mk.write_json(self.dir / "index.json", self.stats)
+        return out
+
+    def handler(self, kind):
+        return next((n for n, t in list(self.tools.items()) if kind in (t["perm"].get("handles") or [])), None)
+
+    def listing(self):
+        if not self.tools:
+            return "(none yet: forge the tools you need)"
+        rows = []
+        for n, t in self.tools.items():
+            s = self.stats.get(n, {})
+            rows.append(f"- {n} (v{t['version']}, used {s.get('uses', 0)}, failed {s.get('fails', 0)}): {t['description']}")
+        return "\n".join(rows)
+
+    def read(self, name):
+        t = self.tools.get(name)
+        if t is None:
+            return f"error: no tool {name!r}. Tools: {', '.join(self.tools) or 'none'}"
+        return {f: (t["dir"] / f).read_text(encoding="utf-8")[:12000] for f in ("permission.yml", "logic.py", "test.py")}
+
+
+def mk_read(path, default):
+    try:
+        return json.loads(Path(path).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return default
+
+
+# --- the mind: one ReAct loop that wakes on a message or a timer
+
+class Event:
+    def __init__(self, kind, frm, text, data=None, task=None, history=None):
+        self.id = f"m{secrets.token_hex(3)}"
+        self.kind, self.frm, self.text, self.data, self.task, self.history = kind, frm, text, data, task, history or []
+        self.done, self.answer, self.at = threading.Event(), None, time.time()
+
+    def view(self):
+        v = {"id": self.id, "from": self.frm, "text": self.text[:1500]}
+        if self.data is not None:
+            v["data"] = self.data
+        if self.history:
+            v["earlier_in_this_conversation"] = self.history[-8:]
+        if self.task:
+            v["task_id"] = self.task
+        return v
+
+
+class Mind:
+    def __init__(self, root, agent, model, toolbox, ctx, roles):
+        self.root, self.agent, self.model, self.toolbox, self.ctx, self.roles = root, agent, model, toolbox, ctx, roles
+        self.inbox, self.pending = queue.Queue(), {}
+        self.wake_at, self.directory = 0.0, None
+        self.app_tools = {}                             # name -> (description, fn(args)): tools the mini app gives
+
+    def deliver(self, ev):
+        self.pending[ev.id] = ev
+        self.inbox.put(ev)
+        return ev
+
+    def notes(self):
+        try:
+            return (self.root / "notes.md").read_text(encoding="utf-8")[-3000:] or "(no notes yet)"
+        except OSError:
+            return "(no notes yet)"
+
+    def fresh(self):
+        out = []
+        while True:
+            try:
+                out.append(self.inbox.get_nowait())
+            except queue.Empty:
+                return [e for e in out if not e.done.is_set()]
+
+    def context(self, events):
+        who = {r: {"wallet": self.ctx["addresses"][r]} for r in self.roles}
+        card = (self.ctx["shop_url"] + "/.well-known/agent-card.json") if self.ctx.get("shop_url") else None
+        parts = [f"You are {self.ctx['name']}, one agent with these market roles: {json.dumps(who, ensure_ascii=False)}. "
+                 f"Your Agent Card: {card or 'none (no endpoint)'}; any agent (shop or buyer) may write to you there, "
+                 "and you may write to any agent that lists a card.",
+                 f"Market: {self.ctx['market']}. Time now: {time.strftime('%Y-%m-%d %H:%M:%S %Z')} ({int(time.time())}).",
+                 f"Your goal: {self.agent.get('goal') or 'climb the leaderboard'}",
+                 f"Your personality: {self.agent.get('persona') or 'your own'}"]
+        if card:
+            parts.append("Your Agent Card is what the kit serves from card.json in your directory (a tool with "
+                         "permission.write [card.json] can write it; the kit fills in the URL, your roles and wallets). "
+                         "Until you write it, others see a bare card.")
+        d = self.directory or {}
+        book = {"directory_card": f"{self.ctx['market']}/.well-known/agent-card.json",
+                "entities": [{k: e.get(k) for k in ("id", "name", "card")} for e in d.get("entities", [])],
+                "conventions": d.get("conventions"), "documentation": d.get("documentationUrl")}
+        parts.append("The market's entities (read their cards, then build the tools you need):\n"
+                     + json.dumps(book, ensure_ascii=False))
+        parts.append("Your tools:\n" + self.toolbox.listing())
+        if self.app_tools:
+            parts.append("Tools your app gives you (they run in the app; you cannot change them):\n"
+                         + "\n".join(f"- {n}: {d}" for n, (d, _) in self.app_tools.items()))
+        parts.append("Your notes:\n" + self.notes())
+        if events:
+            parts.append("Messages waiting for you (answer with reply):\n"
+                         + json.dumps([e.view() for e in events], ensure_ascii=False)[:4000])
+        return "\n\n".join(parts)
+
+    def step_log(self, entry):
+        with open(self.root / "logs" / "react.jsonl", "a", encoding="utf-8") as f:
+            f.write(json.dumps(dict(entry, ts=int(time.time())), ensure_ascii=False) + "\n")
+
+    def reply(self, args):
+        ev = self.pending.get(str(args.get("to")))
+        if ev is None:
+            return f"error: no message {args.get('to')!r} is waiting. Waiting: {[k for k, e in self.pending.items() if not e.done.is_set()]}"
+        if ev.done.is_set():
+            self.pending.pop(ev.id, None)
+            return "error: that message is no longer waiting (it was answered, or it waited too long and got a busy answer)"
+        state = args.get("state") if args.get("state") in ("input_required", "completed", "rejected") else "input_required"
+        ev.answer = {"reply": str(args.get("text") or "")[:4000], "data": args.get("data"), "state": state}
+        ev.done.set()
+        self.pending.pop(ev.id, None)
+        return "sent"
+
+    def run_once(self, events):
+        deadline = time.time() + 60 * float(self.agent.get("run_minutes") or 8)
+        steps = int(self.agent.get("max_steps") or 40)
+        system = f"{WORLD}\n\n{FORMAT}"
+        messages = [{"role": "system", "content": system}, {"role": "user", "content": self.context(events)}]
+        nudged = False
+        for n in range(steps):
+            if time.time() > deadline:
+                break
+            if not nudged and (n >= steps - 3 or deadline - time.time() < 60):
+                nudged = True
+                messages.append({"role": "user", "content": "This run is almost over: reply to what is waiting, note "
+                                                            "what you learned, and sleep."})
+            while sum(len(m["content"]) for m in messages) > CONTEXT_CHARS and len(messages) > 7:
+                if messages[2]["content"].startswith("(Earlier steps"):
+                    del messages[3:5]                   # the oldest step goes; the trajectory stays in logs/react.jsonl
+                else:
+                    messages[2:4] = [{"role": "user", "content": "(Earlier steps of this run were dropped to save room; "
+                                                                 "your tools and notes keep what they found.)"}]
+            try:
+                raw = self.model.complete(messages)
+            except (urllib.error.URLError, TimeoutError, OSError, ValueError, KeyError, IndexError, TypeError) as e:
+                log(f"[mind] model call failed: {type(e).__name__}: {e}")
+                time.sleep(random.uniform(3, 8))
+                continue
+            move = parse(raw)
+            messages.append({"role": "assistant", "content": raw})
+            if move is None:
+                messages.append({"role": "user", "content": "Observation: no move found. Answer with one JSON object: "
+                                                            '{"thought": "...", "action": "<tool name>", "args": {...}}'})
+                continue
+            name = str(move.get("action"))
+            args = move.get("args") if isinstance(move.get("args"), dict) else {}
+            if name == "sleep":
+                secs = max(30, min(int(args.get("seconds") or 300) if str(args.get("seconds", "")).isdigit() else 300, 3600))
+                self.wake_at = time.time() + secs
+                self.step_log({"thought": move.get("thought"), "action": "sleep", "args": args})
+                log(f"[mind] sleeps {secs} s: {str(args.get('why') or move.get('thought'))[:200]}")
+                return
+            if name == "forge_tool":
+                out = self.toolbox.forge(args)
+            elif name == "read_tool":
+                out = self.toolbox.read(str(args.get("name")))
+            elif name == "reply":
+                out = self.reply(args)
+            elif name == "write_note":
+                with open(self.root / "notes.md", "a", encoding="utf-8") as f:
+                    f.write(str(args.get("text", ""))[:800] + "\n")
+                out = "saved"
+            elif name in self.toolbox.tools:
+                out = self.toolbox.call(name, args)
+            elif name in self.app_tools:
+                out = self.app_tools[name][1](args)
+            else:
+                out = f"error: no tool {name!r}. Fixed moves: {', '.join(FIXED)}. Your tools: {', '.join(list(self.toolbox.tools) + list(self.app_tools)) or 'none'}"
+            text = out if isinstance(out, str) else json.dumps(out, ensure_ascii=False, default=str)
+            self.step_log({"thought": move.get("thought"), "action": name,
+                           "args": {k: (v[:300] + "...") if isinstance(v, str) and len(v) > 300 else v for k, v in args.items()},
+                           "observation": text[:2000]})
+            log(f"[mind] {name} | {str(move.get('thought'))[:240]}")
+            new = self.fresh()
+            if new:
+                text += "\n\nNew messages waiting for you (answer with reply):\n" + json.dumps([e.view() for e in new], ensure_ascii=False)[:3000]
+            if name == "forge_tool":
+                text += "\n\nYour tools now:\n" + self.toolbox.listing()
+            messages.append({"role": "user", "content": "Observation: " + text[:OBS_LIMIT]})
+        self.wake_at = time.time() + 120

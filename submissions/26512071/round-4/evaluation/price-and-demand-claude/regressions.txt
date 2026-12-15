@@ -1,0 +1,53 @@
+$ /c/Users/qkrgk/Projects/agent-course-round4/submissions/26512071/round-4/.venv/Scripts/python.exe -m unittest evaluation.test_market_runtime
+----------------------------------------------------------------------
+Ran 6 tests in 0.050s
+
+OK
+exit=0
+$ /c/Users/qkrgk/Projects/agent-course-round4/submissions/26512071/round-4/.venv/Scripts/python.exe -m unittest discover -s evaluation/gas-guard-opus -p test_slice*.py
+----------------------------------------------------------------------
+Ran 28 tests in 8.259s
+
+OK
+exit=0
+$ /c/Users/qkrgk/Projects/agent-course-round4/submissions/26512071/round-4/.venv/Scripts/python.exe -m unittest evaluation.test_model_failure_diagnostics evaluation.test_model_socket_timeout evaluation.test_model_truncation evaluation.test_ops_memory evaluation.test_signing_isolation evaluation.test_strategy_bootstrap
+----------------------------------------------------------------------
+Ran 43 tests in 7.982s
+
+OK
+exit=0
+$ /c/Users/qkrgk/Projects/agent-course-round4/submissions/26512071/round-4/.venv/Scripts/python.exe -m unittest discover -s evaluation/ai-led-design-claude -p test_customer_desk.py
+----------------------------------------------------------------------
+Ran 16 tests in 0.995s
+
+FAILED (failures=2)
+exit=1
+$ (rules-and-traffic) unittest test_ledger_view
+exit=0
+Ran 5 tests in 0.000s
+
+OK
+$ /c/Users/qkrgk/Projects/agent-course-round4/submissions/26512071/round-4/.venv/Scripts/python.exe -m unittest discover -s evaluation/grade-consistency-claude -p test_grade*.py
+----------------------------------------------------------------------
+Ran 22 tests in 0.023s
+
+FAILED (failures=3, errors=3)
+exit=1
+$ /c/Users/qkrgk/Projects/agent-course-round4/submissions/26512071/round-4/.venv/Scripts/python.exe evaluation/rules-and-traffic-claude/audit_tools.py
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\rules-and-traffic-claude\audit_tools.py", line 110, in checkout_cases
+    r1 = run_tool(path, d, Http(d, inv, cat), k, a); jwt = r1['data']['checkout_jwt']; pl = decode(jwt)
+                                                           ~~^^^^^^^^
+KeyError: 'data'
+exit=1
+$ /c/Users/qkrgk/Projects/agent-course-round4/submissions/26512071/round-4/.venv/Scripts/python.exe evaluation/rules-and-traffic-claude/parent_eip191_verify.py
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\rules-and-traffic-claude\parent_eip191_verify.py", line 32, in <module>
+    one = a.run_tool(path, tmp, a.Http(tmp, inv, cat), k, args)['data']['checkout_jwt']
+          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^
+KeyError: 'data'
+exit=1
+$ /c/Users/qkrgk/Projects/agent-course-round4/submissions/26512071/round-4/.venv/Scripts/python.exe evaluation/forum-engagement-claude/audit_forum_engagement.py
+  "three_os_process_race_one_post": false
+ },
+ "all_pass": false
+}
+exit=0

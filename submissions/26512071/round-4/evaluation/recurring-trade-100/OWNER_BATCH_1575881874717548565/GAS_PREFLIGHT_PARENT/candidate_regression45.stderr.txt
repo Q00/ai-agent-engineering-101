@@ -1,0 +1,79 @@
+C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\test_decision_transport.py:22: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+  from starlette.testclient import TestClient  # noqa: E402
+test_two_os_processes_one_admission (test_owner_batch.TestConcurrency.test_two_os_processes_one_admission) ... ok
+test_native_schema_in_same_migration_and_rows_unchanged (test_owner_batch.TestLedgerClosureInstall.test_native_schema_in_same_migration_and_rows_unchanged) ... ok
+test_rejects_accepted_false_and_missing_anchor (test_owner_batch.TestLedgerClosureInstall.test_rejects_accepted_false_and_missing_anchor) ... ok
+test_rejects_altered_original_initialization (test_owner_batch.TestLedgerClosureInstall.test_rejects_altered_original_initialization) ... ok
+test_no_arbitrary_20_cap (test_owner_batch.TestLedgerClosureQty.test_no_arbitrary_20_cap) ... ok
+test_source_duplicate_ledger_checked_before_reuse (test_owner_batch.TestLedgerClosureQty.test_source_duplicate_ledger_checked_before_reuse) ... ok
+test_unit_all_in_budget_bounds_the_batch (test_owner_batch.TestLedgerClosureQty.test_unit_all_in_budget_bounds_the_batch) ... ok
+test_two_os_processes_old_and_new_route_same_nonce (test_owner_batch.TestLedgerClosureRace.test_two_os_processes_old_and_new_route_same_nonce) ... ok
+test_actual_nonce_cross_unique_vs_original_and_bound (test_owner_batch.TestLedgerClosureSigner.test_actual_nonce_cross_unique_vs_original_and_bound) ... ok
+test_bad_value_or_tx_mismatch_signs_nothing (test_owner_batch.TestLedgerClosureSigner.test_bad_value_or_tx_mismatch_signs_nothing) ... ok
+test_caller_placeholder_never_trusted (test_owner_batch.TestLedgerClosureSigner.test_caller_placeholder_never_trusted) ... ok
+test_actual_cost_mismatch (test_owner_batch.TestNegative.test_actual_cost_mismatch) ... ok
+test_cap_enforced_in_sql_too (test_owner_batch.TestNegative.test_cap_enforced_in_sql_too) ... ok
+test_confirm_unknown (test_owner_batch.TestNegative.test_confirm_unknown) ... ok
+test_customer_budget (test_owner_batch.TestNegative.test_customer_budget) ... ok
+test_duplicate_source_and_nonce_replay (test_owner_batch.TestNegative.test_duplicate_source_and_nonce_replay) ... ok
+test_explicit_qty_overrun (test_owner_batch.TestNegative.test_explicit_qty_overrun) ... ok
+test_explicit_qty_sql_bound (test_owner_batch.TestNegative.test_explicit_qty_sql_bound) ... ok
+test_fresh_budget_unknown (test_owner_batch.TestNegative.test_fresh_budget_unknown) ... ok
+test_immutable_and_no_old_object_changed (test_owner_batch.TestNegative.test_immutable_and_no_old_object_changed) ... ok
+test_infinite_qty_refused (test_owner_batch.TestNegative.test_infinite_qty_refused) ... ok
+test_install_refuses_foreign_init (test_owner_batch.TestNegative.test_install_refuses_foreign_init) ... ok
+test_insufficient_budget (test_owner_batch.TestNegative.test_insufficient_budget) ... ok
+test_life_unverifiable (test_owner_batch.TestNegative.test_life_unverifiable) ... ok
+test_non_demand_refused (test_owner_batch.TestNegative.test_non_demand_refused) ... ok
+test_nonce_expired_and_binding (test_owner_batch.TestNegative.test_nonce_expired_and_binding) ... ok
+test_old_route_counts_batch_cap (test_owner_batch.TestNegative.test_old_route_counts_batch_cap) ... ok
+test_old_routes_spaced_after_batch_and_quote_reuse (test_owner_batch.TestNegative.test_old_routes_spaced_after_batch_and_quote_reuse) ... ok
+test_pay_unknown_halts_and_blocks_all_routes (test_owner_batch.TestNegative.test_pay_unknown_halts_and_blocks_all_routes) ... ok
+test_quote_mismatch_grade (test_owner_batch.TestNegative.test_quote_mismatch_grade) ... ok
+test_readiness_missing_halts (test_owner_batch.TestNegative.test_readiness_missing_halts) ... ok
+test_spacing_vs_original_route_preserved (test_owner_batch.TestNegative.test_spacing_vs_original_route_preserved) ... ok
+test_positive_without_scope_amendment (test_owner_batch.TestNoAmendTables.test_positive_without_scope_amendment) ... ok
+test_null_customer_qty_stays_null (test_owner_batch.TestPositive.test_null_customer_qty_stays_null) ... ok
+test_two_sequential_same_sku_units (test_owner_batch.TestPositive.test_two_sequential_same_sku_units) ... ok
+test_absent_maintenance_fails_closed_before_db (test_hold_run_approved_sdk.TestNegatives.test_absent_maintenance_fails_closed_before_db) ... ok
+test_false_approval (test_hold_run_approved_sdk.TestNegatives.test_false_approval) ... ok
+test_install_binding_wrong_init_lifetime_owner (test_hold_run_approved_sdk.TestNegatives.test_install_binding_wrong_init_lifetime_owner) ... ok
+test_invented_sdk_namespace_is_not_actual_class (test_hold_run_approved_sdk.TestNegatives.test_invented_sdk_namespace_is_not_actual_class) ... ok
+test_maintenance_false_result_stops_before_quote (test_hold_run_approved_sdk.TestNegatives.test_maintenance_false_result_stops_before_quote) ... ok
+test_raw_snapshot_tamper (test_hold_run_approved_sdk.TestNegatives.test_raw_snapshot_tamper) ... ok
+test_unknown_broadcast_blocks_rest (test_hold_run_approved_sdk.TestNegatives.test_unknown_broadcast_blocks_rest) ... FAIL
+test_wrong_cert (test_hold_run_approved_sdk.TestNegatives.test_wrong_cert) ... ok
+test_wrong_grade (test_hold_run_approved_sdk.TestNegatives.test_wrong_grade) ... ok
+test_two_unit_hold_actual_signer_do_and_revocation (test_hold_run_approved_sdk.TestPositive.test_two_unit_hold_actual_signer_do_and_revocation) ... ERROR
+
+======================================================================
+ERROR: test_two_unit_hold_actual_signer_do_and_revocation (test_hold_run_approved_sdk.TestPositive.test_two_unit_hold_actual_signer_do_and_revocation)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\test_hold_run_approved_sdk.py", line 196, in test_two_unit_hold_actual_signer_do_and_revocation
+    receipts, market = self.run_hold(nonce, maint='real')
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\test_hold_run_approved_sdk.py", line 170, in run_hold
+    return dt.run_approved(nonce, ctx, lambda: self.now + 1), market
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\decision_transport_launch.py", line 965, in run_approved
+    return ob.run_batch(con, nt.NativeKit(K(), http, clock), decision_id,
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\owner_batch.py", line 814, in run_batch
+    _gas_preflight(kit, q, max_gas_wei, gas_receipt_dir, clock)
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\owner_batch.py", line 727, in _gas_preflight
+    raise Halt('gas_preflight:error') from None
+owner_batch.Halt: gas_preflight:error
+
+======================================================================
+FAIL: test_unknown_broadcast_blocks_rest (test_hold_run_approved_sdk.TestNegatives.test_unknown_broadcast_blocks_rest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\test_hold_run_approved_sdk.py", line 328, in test_unknown_broadcast_blocks_rest
+    self.assertEqual(market.n('confirm'), 1)
+AssertionError: 0 != 1
+
+----------------------------------------------------------------------
+Ran 45 tests in 16.487s
+
+FAILED (failures=1, errors=1)

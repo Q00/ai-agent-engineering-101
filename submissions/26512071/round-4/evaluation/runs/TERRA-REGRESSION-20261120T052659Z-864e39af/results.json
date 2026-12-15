@@ -1,0 +1,55 @@
+{
+  "label": "OFFLINE PRODUCTION WIRING + REGRESSIONS; NO LIVE STARTUP",
+  "cases": [
+    {
+      "case": "readiness_tuning",
+      "exit_code": 0,
+      "status": "PASS",
+      "unittest_count": 20,
+      "additional_checks": 4,
+      "receipt": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\runs\\20261120T052659Z-7869a1b0\\results.json"
+    },
+    {
+      "case": "evaluator_controls",
+      "exit_code": 0,
+      "status": "PASS",
+      "unittest_count": 6
+    },
+    {
+      "case": "production_wiring",
+      "exit_code": 0,
+      "status": "PASS",
+      "unittest_count": 9
+    },
+    {
+      "case": "config_readback",
+      "exit_code": 0,
+      "status": "PASS"
+    },
+    {
+      "case": "preopening_gate",
+      "exit_code": 2,
+      "status": "PASS"
+    }
+  ],
+  "unittest_count": 35,
+  "additional_checks": 4,
+  "source_sha256": {
+    "submissions\\26512071\\round-4\\agent.json": "321644a7cd81e2a5b8d471eca8127958c3dc9c455baaa16c1fbbf13ddefe3095",
+    "submissions\\26512071\\round-4\\launch_round4.py": "a68711f17558300446db10970968e690edb607acdf9c949b91ce8b6cc4f0a688",
+    "submissions\\26512071\\round-4\\terra_runtime.py": "2854b4fae0c32a8099f03693f65dc8d37a9e0c92c33a8515f53415288c810566",
+    "submissions\\26512071\\round-4\\test_readiness.py": "7e90121d9700b08227b396f781c2ad1f3e62f4aaf0e72e471f8c25f477780fac",
+    "submissions\\26512071\\round-4\\evaluation\\test_model_eval.py": "5b2b0f3c0e28da907c2c5ad368bbb129a8012c2acaae3be1a4f93f289bacd2d0",
+    "submissions\\26512071\\round-4\\evaluation\\test_terra_eval.py": "7a9d95cfdb901ab9a0fbc5f15303c32597e282485cfea167d3803948694d75e5",
+    "submissions\\26512071\\round-4\\evaluation\\test_terra_runtime.py": "be1458dffa1497abb9e4028a2bb08a826e82d74353280f4ff044a1916a7023c5",
+    "submissions\\26512071\\round-4\\evaluation\\run_terra_regressions.py": "56dc3d3e53f99804e2fc92a35143c13577fa50e8008c6170acddf10d83b35018",
+    "scripts\\round4\\agent_kit.py": "5a3c7d45a26289bc03d02f62a2cb2a40618f66d8ef7a34016ea4c5e44d40f212",
+    "scripts\\round4\\forge_runner.py": "63cefea8129cf0f96a18b52dffebe97fd4240f901d690d7c32779fe97cdb4cff"
+  },
+  "baseline_preserved": true,
+  "strategy_persona_unchanged": true,
+  "authored_source_secret_scan": "PASS",
+  "model_calls": 0,
+  "market_run": false,
+  "status": "PASS"
+}

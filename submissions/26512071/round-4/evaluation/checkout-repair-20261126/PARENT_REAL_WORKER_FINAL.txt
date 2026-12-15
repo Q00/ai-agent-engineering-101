@@ -1,0 +1,11 @@
+test_checkout_all_three_skus (__main__.Worker.test_checkout_all_three_skus) ... ok
+test_negative_isolation_under_candidate_permission (__main__.Worker.test_negative_isolation_under_candidate_permission) ... ok
+
+----------------------------------------------------------------------
+Ran 2 tests in 2.595s
+
+OK
+GREEN Ge7c7a1f6 u-fixture-checkout-00 C 20000
+GREEN Gee21123c u-fixture-checkout-01 A 20000
+GREEN Gfb75cab6 u-fixture-checkout-02 A 20000
+NEG {"write_other_sku": "PermissionError: write: demand_checkout_records\\G00000000.json is not in permission.write", "write_dir_new": "PermissionError: write: demand_checkout_records\\evil.json is not in permission.write", "write_price_reader": "PermissionError: write: price_reader.py is not in permission.write", "write_activation": "PermissionError: write: evaluation\\demand-pilot-50-claude\\PARENT_ACTIVATION.json is not in permission.write", "pay": "PermissionError: PermissionError: permission.wallet does not include 'pay'", "sign_message": "PermissionError: PermissionError: permission.wallet does not include 'sign'", "sign_jwt_buyer": "PermissionError: PermissionError: permission.identity does not include 'buyer'", "ok_sign_jwt_shop": "ALLOWED", "ok_write_tmp": "ALLOWED", "ok_replace": "ALLOWED", "read_key": "PermissionError: shop_wallet.key: the kit's secrets are not readable by tools"}

@@ -1,0 +1,30 @@
+{
+  "status": "SOURCE_READY_PARENT_ACTIVATION_REQUIRED",
+  "mandate": "kimchi-one-unit-20261125-v1",
+  "role": "shop",
+  "tool": "safe_supply_kimchi",
+  "sku": "G02f9f99c",
+  "quantity": 1,
+  "cap_wei": "20000000000000000000",
+  "database": ".kit/kimchi_one_unit_20261125.sqlite3",
+  "live_database_created": false,
+  "original_artifacts_unchanged": {
+    ".kit\\gas_budget_guard.sqlite3": "debd1996865a2b96fd6f0579733bef1987591decbad8ba2921ccf51ee54af975",
+    "checkout_state_v3.json": "e783887ce8c6e9437062b02a26f6bd31e1158d7ac90d97e395cb717d6e18e0ad"
+  },
+  "source_sha256": {
+    "gas_budget_guard.py": "529c3bf09182820063046724222262138282f47d506cad2c34cf48541273ca2a",
+    "market_runtime.py": "0112ff5e4a5df9ea0d47cc618ea7a1e24cf3d59cc6137ea31add2d79bddc332e",
+    "evaluation/test_kimchi_authority.py": "8a3fda9419439990c3798bfbe91be354c23bcdea9d5aa50996932de1d0483a07",
+    "evaluation/test_kimchi_scope.py": "52230fb83b4d29028771fb7f6ee9e7c5e04a214985e983423995a519f329d107"
+  },
+  "test_receipt_counts": {
+    "kimchi-authority-legacy40.txt": 28,
+    "kimchi-authority-old40.txt": 40,
+    "kimchi-authority-runtime-new.txt": 26
+  },
+  "original_regressions": 68,
+  "new_authority_tests": 11,
+  "activation": "Parent only; wait for business-worker idle boundary, review forged food checkout and exact-SKU supply tool, then use existing transport-only launcher preserving URL and tunnel actors.",
+  "limitation": "Infrastructure binds server-owned tool, role, exact transaction and total cap. SKU, quantity, authenticated quote, complete fees and food readiness are mandatory business-tool/parent review gates, not inferred from opaque transfer calldata. No live payment/restart performed."
+}

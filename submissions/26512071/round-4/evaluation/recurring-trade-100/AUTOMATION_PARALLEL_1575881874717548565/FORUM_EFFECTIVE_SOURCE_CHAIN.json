@@ -1,0 +1,38 @@
+{
+  "source_files": {
+    "tools\\forum_engagement\\logic.py": "149bdcd77eea3d49de5bdfade929583cfa18a3b793c76a66b7d748af690dfa81",
+    "evaluation\\market-pricing-claude\\frozen-forum3.py": "35b3a54fb3fbdf2b110949d98f36721a47e6fe28dc5021e23bb1df15e824bfa1",
+    "evaluation\\forum-engagement-claude\\frozen-v1-source.py": "937cff5a077520642f9a5ad76da33256ac9de59fb8513fabd6fd8888cf1cb2af"
+  },
+  "frozen_forum3_patches": [
+    [
+      "lock=P+'.lock'; fd=None",
+      "lock=P+'.lock'; fd=None; acquired=False"
+    ],
+    [
+      "  except FileExistsError:\n   if time.time()-os.stat(lock).st_mtime<=600: return {'status':'hold','reason':'busy'}\n   os.unlink(lock); fd=os.open(lock,os.O_CREAT|os.O_EXCL|os.O_WRONLY,0o600)\n  os.close(fd); fd=None",
+      "  except FileExistsError: return {'status':'hold','reason':'busy'}\n  acquired=True\n  os.close(fd); fd=None"
+    ],
+    [
+      "if os.path.exists(lock) and fd is None: os.unlink(lock)",
+      "if acquired: os.unlink(lock)"
+    ],
+    [
+      "if any(a.get('text')==text for a in attempts): return {'status':'hold','reason':'duplicate'}",
+      "if kind=='ad' and any(a.get('kind')=='ad' and a.get('text')==text for a in attempts): return {'status':'hold','reason':'duplicate'}"
+    ],
+    [
+      "  if thread is None:\n",
+      "  import unicodedata\n  normalized=unicodedata.normalize('NFKC',lead)\n  if re.search(r'(?<![A-Za-z])[A-D](?![A-Za-z])|등급|grades?|[a-d]급|특급|상급|최상|프리미엄',normalized,re.I): return {'status':'hold','reason':'invalid grade claim'}\n  if thread is None:\n"
+    ],
+    [
+      "   return {'status':'ok','baseline':s['baseline'],'coverage_gap':len(rows)==100,'new_buyer_posts':fresh,'open_threads':opened,'facts':fact,'quota':quota,'pending':len(pending)}",
+      "   freshids={x['id'] for x in fresh}\n   combined={x['id']:x for x in opened+fresh}\n   summary=[{'id':x['id'],'author':str(x.get('author') or '')[:80],'ts':x.get('ts'),'thread':x.get('thread'),'new':x['id'] in freshids,'text':x['text'][:180]} for x in sorted(combined.values(),key=lambda x:x['id'],reverse=True)[:12]]\n   out={'status':'ok','facts':fact,'quota':quota,'pending':len(pending),'baseline':s['baseline'],'coverage_gap':len(rows)==100,'recent':summary,'new_count':len(fresh),'open_count':len(opened),'omitted':max(0,len(combined)-len(summary))}\n   while len(json.dumps(out,ensure_ascii=False))>5500 and out['recent']:\n    out['recent'].pop(); out['omitted']+=1\n   if len(json.dumps(out,ensure_ascii=False))>5500: return {'status':'hold','reason':'summary too large'}\n   return out"
+    ],
+    [
+      "price=c.get('list_price')",
+      "price=PRICE()"
+    ]
+  ],
+  "finding": "Wrapper delegates hash-pinned frozen-forum3 which patches frozen-v1. Hardcoded us/cs join unchanged by patches. Whole facts unavailable affects scan; post calls same facts. Public card200 not validation."
+}

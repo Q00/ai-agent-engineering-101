@@ -1,0 +1,40 @@
+{
+ "schema": "owned-decision-snapshot-v1",
+ "prepared_at": 1796053481.7590356,
+ "files": {
+  "facts.json": "c5d50a416b2e87d89c6483385f6293f43c724ae4433bc802a8faae85b747054a",
+  "catalog_raw.json": "65f638b688af8276dfa46281eba01c8d3e07d96196dbd487826b24b3cf4917b3",
+  "demand_observations.json": "72c5606c01b67c3ab1bd88473056b9961de1556aa99873c293d1d5cde1dac00c"
+ },
+ "catalog_snapshot_sha256": "65f638b688af8276dfa46281eba01c8d3e07d96196dbd487826b24b3cf4917b3",
+ "catalog_count": 5629,
+ "demand_source_sha256": "72c5606c01b67c3ab1bd88473056b9961de1556aa99873c293d1d5cde1dac00c",
+ "demand_source_count": 100,
+ "lease_id": "od-lease-29f0efd7082c9417",
+ "source_manifest_sha256": "912ebad174e70ffe9f196f97436dee8c6e77b809d3845de2867f2681d677aeae",
+ "prepared": true,
+ "snapshot_sha256": "9becced5df935ac133934510f5f0a0b28c4aa90bf596138783e3169fdbc1eb9a"
+}
+{
+ "ok": true,
+ "nonce": "od-1d395a5075a679341c8b3d78789eb998",
+ "capture_sha256": "a84d8eef5064176dfc5bc35c5fb35d5ebf959b44207bd3b45517e04fd1375188",
+ "decision_available": true,
+ "query_error": null,
+ "stage2_frame_error": null,
+ "response_sha256": "d80638284ec750a74e23f14b1ddad9a81f80aa9689734a91b56ea4a00857cf66",
+ "snapshot_sha256": "9becced5df935ac133934510f5f0a0b28c4aa90bf596138783e3169fdbc1eb9a",
+ "queries": 12,
+ "rejected_queries": 4,
+ "candidates": 32,
+ "decision_parse_problem": null,
+ "http_status": 200
+}
+{
+ "ok": false,
+ "executed": "halted_see_ledger",
+ "error": "Halt",
+ "detail": "pay_outcome_UNKNOWN:GuardRejected",
+ "http_status": 500
+}
+{"state": "UNKNOWN_allstop", "nonce": "od-1d395a5075a679341c8b3d78789eb998", "market_decision": {"catalog_snapshot_sha256": "65f638b688af8276dfa46281eba01c8d3e07d96196dbd487826b24b3cf4917b3", "customer_conditions": {"grade": null, "max_credits": null, "min_life_s": null}, "customer_explicit_qty": null, "demand_kind": "customer_request", "demand_source_id": "22670", "demand_source_sha256": "72c5606c01b67c3ab1bd88473056b9961de1556aa99873c293d1d5cde1dac00c", "lease_id": "od-lease-29f0efd7082c9417", "proposed_purchase_qty": 1, "proposed_purchase_qty_label": "inventory_estimate_not_customer_order", "rationale": "재입고 시 다시 알아보겠다는 원팩마라탕 수요와 일치한다. 수량과 지불의사는 확인되지 않아 1개만 제안하며 예상 판매가는 목록가로 설정했다.", "resale_credits": 15900, "schema": "owner-batch-market-decision-v1", "server_nonce": "od-1d395a5075a679341c8b3d78789eb998", "sku": "Gb008b883"}, "execution": {"ok": false, "executed": "halted_see_ledger", "error": "Halt", "detail": "pay_outcome_UNKNOWN:GuardRejected", "http_status": 500}, "held_receipt_readback": [], "ledger_after": {"committed_wei": 31082820000000000000, "remaining_wei": 68917180000000000000, "unresolved": 1}}

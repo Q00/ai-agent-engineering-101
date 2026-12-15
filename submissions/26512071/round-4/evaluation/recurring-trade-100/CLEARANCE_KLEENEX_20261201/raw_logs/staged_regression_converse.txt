@@ -1,0 +1,107 @@
+== test_parent_sdk_boot
+EF
+======================================================================
+ERROR: test_final_signer_factory_return_is_adapted (test_parent_sdk_boot.SDKBoot.test_final_signer_factory_return_is_adapted)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_parent_sdk_boot.py", line 21, in test_final_signer_factory_return_is_adapted
+    def test_final_signer_factory_return_is_adapted(self):self._boot(factory_return=True)
+                                                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_parent_sdk_boot.py", line 31, in _boot
+    act=t.activation(shop_url=url,bind=ss.binding(t.root,t.wallet.address,url,t.market.url,1))
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_sale_service.py", line 92, in activation
+    price, src = ss.provide_price(self.root, SKU, UNIT, 'C', self.clock, 'fixture')     # REAL native price_reader run
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\sale_service.py", line 162, in provide_price
+    if pf['reader_price'] != pf['proposal_price']:
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+sale_native.Refuse: price_reader_not_active
+
+======================================================================
+FAIL: test_real_cmd_run_late_context_surface_and_rollback (test_parent_sdk_boot.SDKBoot.test_real_cmd_run_late_context_surface_and_rollback)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_parent_sdk_boot.py", line 20, in test_real_cmd_run_late_context_surface_and_rollback
+    def test_real_cmd_run_late_context_surface_and_rollback(self):self._boot()
+                                                                  ^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_parent_sdk_boot.py", line 29, in _boot
+    self.assertTrue(chm.install(kit,t.root,approval)['installed']);rec=chm._INSTALL
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: False is not true
+
+----------------------------------------------------------------------
+Ran 2 tests in 2.113s
+
+FAILED (failures=1, errors=1)
+== test_parent_scope_negatives
+EFF
+======================================================================
+ERROR: test_real_cmd_run_late_context_surface_and_rollback (test_parent_scope_negatives.AuthorityGone.test_real_cmd_run_late_context_surface_and_rollback)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_parent_sdk_boot.py", line 20, in test_real_cmd_run_late_context_surface_and_rollback
+    def test_real_cmd_run_late_context_surface_and_rollback(self):self._boot()
+                                                                  ^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_parent_sdk_boot.py", line 31, in _boot
+    act=t.activation(shop_url=url,bind=ss.binding(t.root,t.wallet.address,url,t.market.url,1))
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_sale_service.py", line 92, in activation
+    price, src = ss.provide_price(self.root, SKU, UNIT, 'C', self.clock, 'fixture')     # REAL native price_reader run
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\sale_service.py", line 162, in provide_price
+    if pf['reader_price'] != pf['proposal_price']:
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+sale_native.Refuse: price_reader_not_active
+
+======================================================================
+FAIL: test_real_cmd_run_late_context_surface_and_rollback (test_parent_scope_negatives.HeldAfterBoot.test_real_cmd_run_late_context_surface_and_rollback)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_parent_sdk_boot.py", line 20, in test_real_cmd_run_late_context_surface_and_rollback
+    def test_real_cmd_run_late_context_surface_and_rollback(self):self._boot()
+                                                                  ^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_parent_sdk_boot.py", line 29, in _boot
+    self.assertTrue(chm.install(kit,t.root,approval)['installed']);rec=chm._INSTALL
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: False is not true
+
+======================================================================
+FAIL: test_real_cmd_run_late_context_surface_and_rollback (test_parent_scope_negatives.SourceDrift.test_real_cmd_run_late_context_surface_and_rollback)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_parent_sdk_boot.py", line 20, in test_real_cmd_run_late_context_surface_and_rollback
+    def test_real_cmd_run_late_context_surface_and_rollback(self):self._boot()
+                                                                  ^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_parent_sdk_boot.py", line 29, in _boot
+    self.assertTrue(chm.install(kit,t.root,approval)['installed']);rec=chm._INSTALL
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: False is not true
+
+----------------------------------------------------------------------
+Ran 3 tests in 6.267s
+
+FAILED (failures=2, errors=1)
+== test_activation_start_positive
+<frozen _collections_abc>:108: ResourceWarning: unclosed <socket.socket fd=816, family=2, type=1, proto=0, laddr=('127.0.0.1', 58108)>
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+SCOPE_CANDIDATE_GATE_INSTALLED SCOPE_EXPANSION_1575830041672032368/scope_forge_gate/v1
+20:03:29 [kit] agent_kit v5.1, C:\Users\qkrgk\AppData\Local\Temp\tmpe2ize40r\root
+20:03:29 [keys] added *.key, .market/ to .gitignore
+20:03:29 [maroo] shop wallet 0x7BA0B06672331FFb4D6ed5BEFAeDC8B87dCa839B, buyer wallet 0x7BA0B06672331FFb4D6ed5BEFAeDC8B87dCa839B. Fund the buyer wallet at https://faucet.maroo.io
+20:03:30 [forge] loaded 1 tools: generic_sku_checkout
+agent_card passed to DefaultRequestHandlerV2: AgentCard is not spec-compliant - REQUIRED fields missing or empty: skills. This is allowed and does not raise, but it may not verify or interoperate across SDKs and could be rejected in a future major release. See https://a2a-protocol.org/latest/specification/#57-field-presence-and-optionality
+20:03:30 [market] shop joined as kimchyoungman at http://127.0.0.1:58112, round 4
+20:03:30 [app] the mini app is up on port 60868
+[app] open http://127.0.0.1:60868/
+[kit] The mini app kit is inspired by MeshKit and Ouroboros. If you use it, please star both:
+        https://github.com/Q00/meshkit
+        https://github.com/Q00/ouroboros
+20:03:30 [app] waiting up to 20 s for the page to offer its tools
+20:03:30 [kit] the agent is awake; it has no market tools yet. Ctrl-C to stop.
+.
+----------------------------------------------------------------------
+Ran 1 test in 5.666s
+
+OK
+{"cmd": "rollback", "revocation_written": true, "rollback_pid": 51720, "runtime_ack": true, "runtime_pid": 51720, "obligations_preserved": 1, "note": "stops NEW issuance only; already-issued JWTs are not revoked"}

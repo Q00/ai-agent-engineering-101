@@ -1,0 +1,109 @@
+{
+  "window_id": "r4_1796198788",
+  "kind": "paid",
+  "reason": "execution_returned_verify_receipts",
+  "runner_state": "execution_returned_verify_receipts",
+  "total": {
+    "paid_units": 4,
+    "hold_receipts": 4,
+    "ready_false": 4
+  },
+  "new": {
+    "paid_units": 1,
+    "hold_receipts": 1,
+    "ready_false": 1
+  },
+  "new_receipts": [
+    [
+      7,
+      "G02f9f99c",
+      "q-33dafa8f60a05a95",
+      "0x075d520d9678fe2c8226a550ed5d5cf46d774c3d5207e4284b9dc428961848de",
+      "held_pending_registration",
+      0
+    ]
+  ],
+  "remaining_wei": 37603180000000000000,
+  "market_decision": {
+    "sku": "G02f9f99c",
+    "proposed_purchase_qty": 1,
+    "expected_resale_credits": null
+  },
+  "runner_out": {
+    "state": "execution_returned_verify_receipts",
+    "nonce": "od-282cb1d8f800f6858618ab2e7459c209",
+    "market_decision": {
+      "catalog_snapshot_sha256": "ecd5434c2fdb4371eae13e6dc5507ff52b11410a94901b6473dab6cea1a627c5",
+      "customer_conditions": {
+        "grade": null,
+        "max_credits": null,
+        "min_life_s": null
+      },
+      "customer_explicit_qty": null,
+      "demand_kind": "customer_request",
+      "demand_source_id": "24440",
+      "demand_source_sha256": "f336fd21a1c16a22dc592765ce14c00bfc45b6dad7ad1c08937f039909996da7",
+      "lease_id": "od-lease-a58b964674f0446e",
+      "proposed_purchase_qty": 1,
+      "proposed_purchase_qty_label": "inventory_estimate_not_customer_order",
+      "rationale": "\uad6c\ub9e4\uc790\uac00 \ucd1d\uac01\uae40\uce58 2kg\uc744 \uacb0\uc81c \uac00\ub2a5 \uc7ac\uace0 \ubd80\uc871\uc73c\ub85c \uad6c\ud558\uc9c0 \ubabb\ud588\uc73c\uba70, \ud574\ub2f9 \uc0c1\ud488\uc740 \uaddc\uaca9\uc774 \uc77c\uce58\ud558\uace0 \uac00\uaca9 \uc900\ube44\uac00 \ud655\uc778\ub428.",
+      "resale_credits": 14500,
+      "schema": "owner-batch-market-decision-v1",
+      "server_nonce": "od-282cb1d8f800f6858618ab2e7459c209",
+      "sku": "G02f9f99c"
+    },
+    "execution": {
+      "ok": true,
+      "executed": true,
+      "receipts": [
+        {
+          "unit_index": 1,
+          "qid": "q-33dafa8f60a05a95",
+          "unit": "u-49aa1da2eade",
+          "tx": "0x075d520d9678fe2c8226a550ed5d5cf46d774c3d5207e4284b9dc428961848de",
+          "cost": 7500,
+          "ready": false,
+          "state": "held_pending_registration",
+          "certificate_verified": true,
+          "facts_sha256": "777309b5dc16c4e3616ed0e4ed55f090ab510619aa7ce65ec51be56a56ad5108"
+        }
+      ],
+      "http_status": 200
+    },
+    "held_receipt_readback": [
+      [
+        "G51cdde1a",
+        "q-b3c3acc1b9888541",
+        "0xe3afdc406adde8894aef7fe8fb8fb728720698d097a045a2e424611e4883e558",
+        "held_pending_registration",
+        0
+      ],
+      [
+        "G2f0cd216",
+        "q-a05245ff9ea91015",
+        "0x5f4d703f52c1f39d9615510401acad85cb55779b52b6ef27634f02bd52e92c80",
+        "held_pending_registration",
+        0
+      ],
+      [
+        "G02f9f99c",
+        "q-e9a6308187dc409e",
+        "0x054253500a645b8b287021076521f609a4470ecb439eb5aa05a3a7453b1afa4d",
+        "held_pending_registration",
+        0
+      ],
+      [
+        "G02f9f99c",
+        "q-33dafa8f60a05a95",
+        "0x075d520d9678fe2c8226a550ed5d5cf46d774c3d5207e4284b9dc428961848de",
+        "held_pending_registration",
+        0
+      ]
+    ],
+    "ledger_after": {
+      "committed_wei": 62396820000000000000,
+      "remaining_wei": 37603180000000000000,
+      "unresolved": 0
+    }
+  }
+}

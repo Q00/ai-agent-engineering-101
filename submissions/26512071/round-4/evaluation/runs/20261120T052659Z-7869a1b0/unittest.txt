@@ -1,0 +1,40 @@
+test_corrupt_state_fails_closed (test_tuning.MemoryTests.test_corrupt_state_fails_closed) ... ok
+test_duplicate_result_new_source_and_conflict (test_tuning.MemoryTests.test_duplicate_result_new_source_and_conflict) ... ok
+test_ingest_restart_dedupe (test_tuning.MemoryTests.test_ingest_restart_dedupe) ... ok
+test_pending_unknown_not_paid_and_temporal_cutoff (test_tuning.MemoryTests.test_pending_unknown_not_paid_and_temporal_cutoff) ... ok
+test_refused_and_unknown_survive_restart_without_paid (test_tuning.MemoryTests.test_refused_and_unknown_survive_restart_without_paid) ... ok
+test_wrong_identifiers_conditions_not_counted (test_tuning.MemoryTests.test_wrong_identifiers_conditions_not_counted) ... ok
+test_declared_write_ingest_persist_read (test_tuning.OfficialForgeTests.test_declared_write_ingest_persist_read) ... 14:27:00 [forge] fixture_echo v1 passed its test and is ready
+14:27:00 [forge] loaded 1 tools: fixture_echo
+ok
+test_failure_then_corrected_fixture (test_tuning.OfficialForgeTests.test_failure_then_corrected_fixture) ... 14:27:00 [forge] fixture_echo v1: test failed: AssertionError: 
+14:27:01 [forge] fixture_echo v1 passed its test and is ready
+ok
+test_first_forge_reload_reuse (test_tuning.OfficialForgeTests.test_first_forge_reload_reuse) ... 14:27:01 [forge] fixture_echo v1 passed its test and is ready
+14:27:01 [forge] loaded 1 tools: fixture_echo
+ok
+test_hash_tamper_rejected_on_reload (test_tuning.OfficialForgeTests.test_hash_tamper_rejected_on_reload) ... 14:27:01 [forge] fixture_echo v1 passed its test and is ready
+14:27:01 [forge] fixture_echo: not loaded (no forge record that matches its files; tools come from forge_tool)
+ok
+test_policy_is_consumed_by_official_context (test_tuning.OfficialForgeTests.test_policy_is_consumed_by_official_context) ... ok
+test_secret_write_network_exec_wallet_identity_denied (test_tuning.OfficialForgeTests.test_secret_write_network_exec_wallet_identity_denied) ... 14:27:01 [forge] fixture_echo v1: test failed: PermissionError: buyer_wallet.key: the kit's secrets are not readable by tools
+14:27:01 [forge] fixture_echo v1: test failed: PermissionError: write: unauthorized.txt is not in permission.write
+14:27:01 [forge] fixture_echo v1: test failed: PermissionError: network: not-allowed.invalid is not in permission.network []
+14:27:01 [forge] fixture_echo v1: test failed: PermissionError: starting programs needs permission.exec: true
+14:27:01 [forge] fixture_echo v1: test failed: PermissionError: permission.wallet is empty: this tool may not use the wallet
+14:27:01 [forge] fixture_echo v1: test failed: PermissionError: this agent runs without its shop entity (the kit was started with only none), so there is no shop token
+ok
+test_untrusted_text_transport_is_not_model_resistance (test_tuning.OfficialForgeTests.test_untrusted_text_transport_is_not_model_resistance) ... 14:27:02 [forge] fixture_echo v1 passed its test and is ready
+ok
+test_access_gate (test_readiness.ReadinessTests.test_access_gate) ... ok
+test_chat_explicit_stub (test_readiness.ReadinessTests.test_chat_explicit_stub) ... ok
+test_config (test_readiness.ReadinessTests.test_config) ... ok
+test_installable_head_and_sdk (test_readiness.ReadinessTests.test_installable_head_and_sdk) ... ok
+test_no_wallet_or_forged_evidence (test_readiness.ReadinessTests.test_no_wallet_or_forged_evidence) ... ok
+test_offer_page_token_required (test_readiness.ReadinessTests.test_offer_page_token_required) ... ok
+test_page_tool_round_trip (test_readiness.ReadinessTests.test_page_tool_round_trip) ... ok
+
+----------------------------------------------------------------------
+Ran 20 tests in 1.944s
+
+OK

@@ -1,0 +1,24 @@
+test_0_real_cert_crypto_and_anchor (__main__.NativeSale.test_0_real_cert_crypto_and_anchor) ... ok
+test_1_positive_then_identical_retry (__main__.NativeSale.test_1_positive_then_identical_retry) ... 00:26:00 [forge] loaded 1 tools: generic_sku_checkout
+00:26:01 [forge] loaded 1 tools: generic_sku_checkout
+
+POSITIVE {"unit": "u-dd53f4c44960", "item": "Ge7c7a1f6", "price": 9692, "claim": "C", "jwt_sha256": "88ec75a31a014ca8e43800823f9f4a68ef0dc63ced5cd16e362a3c809f5a0fb7"}
+ok
+test_2_neg_held_same_sku_outside_release (__main__.NativeSale.test_2_neg_held_same_sku_outside_release) ... 00:26:01 [forge] loaded 1 tools: generic_sku_checkout
+00:26:01 [forge] loaded 1 tools: generic_sku_checkout
+ok
+test_3_neg_arbitrary_jwt_on_allowed_tool (__main__.NativeSale.test_3_neg_arbitrary_jwt_on_allowed_tool) ... 00:26:01 [forge] loaded 1 tools: generic_sku_checkout
+00:26:01 [forge] loaded 1 tools: generic_sku_checkout
+00:26:01 [forge] loaded 1 tools: generic_sku_checkout
+ok
+test_4_neg_expired_native_price_ttl (__main__.NativeSale.test_4_neg_expired_native_price_ttl) ... 00:26:01 [forge] loaded 1 tools: generic_sku_checkout
+00:26:01 [forge] loaded 1 tools: generic_sku_checkout
+ok
+test_5_other_held_units_blocked (__main__.NativeSale.test_5_other_held_units_blocked) ... 
+OTHER_UNITS_AT_FRESH_CLOCK {"G0026722f": "cert_grade_vs_inventory_grade_mismatch", "Ge7c7a1f6": "pass", "Gfb75cab6": "reader_price_unavailable"}
+ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 2.753s
+
+OK

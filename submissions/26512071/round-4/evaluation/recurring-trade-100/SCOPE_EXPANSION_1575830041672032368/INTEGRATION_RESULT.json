@@ -1,0 +1,173 @@
+{
+ "schema": "owned-integration-result-v1",
+ "at": "2026-11-27T21:01:57+0900",
+ "author": "claude-opus-5-5",
+ "stage": "OWNED_RUNTIME_INTEGRATION_CANDIDATE",
+ "status": "CANDIDATE_SAVED_TESTS_GREEN_NOT_INSTALLED",
+ "production_scope_expanded": false,
+ "official_market_tool_success": false,
+ "live_actions": "none: no root install, DB migration, actor stop/start, pay/JWT/reservation, cron, credential change, git commit or memory write",
+ "note": "All positives are fixture-DB plumbing with the official fetchers PATCHED to fixture bytes; not an official market-tool success.",
+ "new_files": {
+  "owned_integration.py": "93d6e9edb6ba68b79026c424e660bb2ca08350b880fd74eb1723f3e043320fb6",
+  "test_owned_integration.py": "2ba6cb563d771cd06b114efbe2fad62b2e761dab4c63128b0a54715bf20b52b9",
+  "OWNED_SOURCE_PINS.json": "2f871ac6cb7f5141b11d02b74d6c43e32165f5d97fb9a2bf7a0ea58773c33fc2",
+  "OWNED_HANDOFF_PACKET.json": "9eddc5883f1a11681f035536a2a7f56d74ec3685b6360a88cff83dbc4bc13bc6",
+  "CHECKPOINT-OWNED-1.json": "54fd5078028e4a4469dcbd4a7003c602435bf3d12d60d28ad647668b583bbbd2",
+  "write_integration_result.py": "3f2a45fd6ed5db54aafa4d7233521f97383cde5be29f8b2fceff8397ff0da526"
+ },
+ "changed_existing_staged_files": {},
+ "changed_root_files": {},
+ "root_files_now": {
+  "recurring_trade_runtime.py": "9133500ebe0621598872f08fe3c9b323218edf10792ba348335b25cdee371764",
+  "market_runtime.py": "8a21dc7a7dc204824bda0ab31ff97ee7c4cc48cb570e4852de79813f8f1ed7ef",
+  "conditional_restock.py": "54f3c228bdb92f76314dd4df91f02bf5fa5b2b786f3e4c70af1cb2b0d1beb97a",
+  "recurring_trade_guard.py": "51ed97fb1b3f83e2beb1a1c333fc83a6eaec5e43c7c4dd32024696f3354e931f"
+ },
+ "runs": {
+  "cwd": "C:/Users/qkrgk/Projects/agent-course-round4/submissions/26512071/round-4",
+  "interpreter": "C:/Users/qkrgk/Projects/agent-course-round4/submissions/26512071/round-4/.venv/Scripts/python.exe",
+  "env": "Git Bash: env -u PYTHONHOME -u PYTHONPATH PYTHONNOUSERSITE=1, interpreter flag -s, cwd ROOT",
+  "items": [
+   {
+    "argv": [
+     "C:/Users/qkrgk/Projects/agent-course-round4/submissions/26512071/round-4/.venv/Scripts/python.exe",
+     "-s",
+     "evaluation/recurring-trade-100/SCOPE_EXPANSION_1575830041672032368/test_owned_integration.py",
+     "-v"
+    ],
+    "exit": 1,
+    "file": "RUN_owned_integration_1.txt",
+    "sha256": "85d8a7615065f73f6d140df5d4c195a81ddcd37422ecdca7d41aa5279effe8c0",
+    "ran": 19,
+    "result": "FAILED (errors=2)",
+    "genuine_failure": "WinError32 unlinking a lease whose fd was still open; runtime.signer() factory class lacks recurring_guard. Fixed: fd closed after write; compose inside __new__"
+   },
+   {
+    "argv": [
+     "C:/Users/qkrgk/Projects/agent-course-round4/submissions/26512071/round-4/.venv/Scripts/python.exe",
+     "-s",
+     "evaluation/recurring-trade-100/SCOPE_EXPANSION_1575830041672032368/test_owned_integration.py",
+     "-v"
+    ],
+    "exit": 0,
+    "file": "RUN_owned_integration_2.txt",
+    "sha256": "1645880a42be04291abc166da421db739130f230b9e4d67c8f0524b09082cfea",
+    "ran": 20,
+    "result": "OK"
+   },
+   {
+    "argv": [
+     "C:/Users/qkrgk/Projects/agent-course-round4/submissions/26512071/round-4/.venv/Scripts/python.exe",
+     "-s",
+     "evaluation/recurring-trade-100/test_recurring_trade_guard.py"
+    ],
+    "exit": 0,
+    "file": "RUN_owned_regress_original27.txt",
+    "sha256": "65f95eda405fc425d3338d855c40101591caadf3d500ba0255d7d9e5e109e5bb",
+    "ran": 27,
+    "result": "OK"
+   },
+   {
+    "argv": [
+     "C:/Users/qkrgk/Projects/agent-course-round4/submissions/26512071/round-4/.venv/Scripts/python.exe",
+     "-s",
+     "evaluation/recurring-trade-100/SCOPE_EXPANSION_1575830041672032368/test_scope_amendment.py"
+    ],
+    "exit": 0,
+    "file": "RUN_owned_regress_scope_amendment.txt",
+    "sha256": "ec89a31e9b253f058b5b5edfe3af9cdc91b29049156ba457d145a1687b15b589",
+    "ran": 31,
+    "result": "OK"
+   },
+   {
+    "argv": [
+     "C:/Users/qkrgk/Projects/agent-course-round4/submissions/26512071/round-4/.venv/Scripts/python.exe",
+     "-s",
+     "evaluation/recurring-trade-100/SCOPE_EXPANSION_1575830041672032368/test_scope_routing.py"
+    ],
+    "exit": 0,
+    "file": "RUN_owned_regress_scope_routing.txt",
+    "sha256": "c2ad042d5739accfc417ae0ec5e597a80e0947c0a6ed25d788df269e584190f3",
+    "ran": 12,
+    "result": "OK"
+   },
+   {
+    "argv": [
+     "C:/Users/qkrgk/Projects/agent-course-round4/submissions/26512071/round-4/.venv/Scripts/python.exe",
+     "-s",
+     "evaluation/recurring-trade-100/SCOPE_EXPANSION_1575830041672032368/test_scope_forge_gate.py"
+    ],
+    "exit": 0,
+    "file": "RUN_owned_regress_scope_forge_gate.txt",
+    "sha256": "bbd5dcc09f8c12e83a57b9b3ad87475c0a336b6b3acdfc68aaf10b597bb6800c",
+    "ran": 6,
+    "result": "OK"
+   },
+   {
+    "argv": [
+     "C:/Users/qkrgk/Projects/agent-course-round4/submissions/26512071/round-4/.venv/Scripts/python.exe",
+     "-s",
+     "evaluation/recurring-trade-100/SCOPE_EXPANSION_1575830041672032368/scope_apply.py",
+     "--check"
+    ],
+    "exit": 0,
+    "file": "RUN_owned_scope_apply_check.json",
+    "ok": true,
+    "problems": [],
+    "ledger_unchanged_since_baseline": true
+   },
+   {
+    "argv": [
+     "C:/Users/qkrgk/Projects/agent-course-round4/submissions/26512071/round-4/.venv/Scripts/python.exe",
+     "-s",
+     "evaluation/recurring-trade-100/SCOPE_EXPANSION_1575830041672032368/parent_boundary_probes.py"
+    ],
+    "exit": 0,
+    "file": "RUN_owned_parent_boundary_probes.json",
+    "sha256": "103afa7c7bb97751270a5dfbffcf117acf3039a6dc63c17217d61b3ff03ccb7a"
+   },
+   {
+    "argv": [
+     "C:/Users/qkrgk/Projects/agent-course-round4/submissions/26512071/round-4/.venv/Scripts/python.exe",
+     "-s",
+     "evaluation/recurring-trade-100/SCOPE_EXPANSION_1575830041672032368/owned_integration.py",
+     "--handoff"
+    ],
+    "exit": 0,
+    "env": "PYTHONPATH=ROOT;scripts/round4",
+    "file": "OWNED_HANDOFF_PACKET.json"
+   }
+  ]
+ },
+ "design": {
+  "ordering": "Two distinct stages in one OwnedReview: decision_stage(final_text) writes the official decision; execute(args) runs only afterwards, only for that decision id/sha, with scope_routing.precheck and condition verification BEFORE base_call; single use. Tested at oi.dispatch (the Toolbox boundary): the executor call list stays empty on every refusal.",
+  "provenance": "OwnedReview.begin creates the fixed-path lease itself (O_EXCL; identity = inode + exact bytes); the session issues the nonce; an opaque non-picklable in-process token is minted per decision and consumed once by OwnedLedger.record_official_decision. Refused: caller flags/objects/forged tokens, customer text, pre-existing or swapped lease, snapshots older than 1800 s, replays. Staged sa.AmendmentLedger.record_official_decision stays INERT (file unchanged).",
+  "db": "Candidate migration 2 (OWNED_BINDING_DDL): immutable owned_invocations (unique nonce/final/decision sha) and trigger market_decisions_owned_binding replacing market_decisions_official_pending. Applied to fixture DBs only.",
+  "constraints": "The model supplies sku/obs/resale/conditions only; snapshot bindings are server-owned; unspecified conditions -> null; extra keys (budget, official, ...) refused; requested grade/life/max_credits and unknown catalog kind must be verifiable from the official catalog row or the call is refused.",
+  "status": "status_global(): remaining/spent from AmendmentLedger.global_snapshot (both routes); error -> HOLD.",
+  "signer": "runtime.signer() returns a factory class without recurring_guard, so runtime_signer_candidate composes sa.amendment_signer over the rg/cr chain inside __new__; with no amendment pins it delegates to the unchanged runtime.signer (tested).",
+  "registration": "stage_registration writes registration_<sku>.json to a staging dir only, cost basis from the accepted quote, native_business_ready=False always."
+ },
+ "known_limits": [
+  "The in-process token defends against caller-supplied values, not against arbitrary code already running in the runtime process with raw DB write access (it could insert both binding and decision rows); the trigger only enforces that a binding row exists and the sha is not duplicated.",
+  "The official catalog fetch and owned demand collector were patched in tests and not exercised live."
+ ],
+ "blockers": [
+  "Root wiring NOT installed: recurring_trade_runtime.review must use OwnedReview.begin instead of its own LEASE os.open (same fixed path), call snapshots()+issue_nonce() before the prompt and decision_stage on the nonce-bound final reply, then route the Mind tool call through dispatch(); call_hook / market_runtime DeskToolbox.call -> oi.dispatch for scope_restock_100a; status -> status_global; signer -> runtime_signer_candidate.",
+  "Migration 2 is not in the scope_apply PLAN (scope_apply.py left byte-identical to avoid staged drift); the parent must add it and re-baseline SOURCE_BASELINE.json + scope_routing.DEPENDENCIES pins in one change.",
+  "Official scope_restock_100a generation has not run (forge gate SCOPE_EXPANSION_1575830041672032368/scope_forge_gate/v1 unused); the two-stage decision prompt contract is not yet in GuardMind/review_context.",
+  "Checkout/price registration stays HOLD (generic_checkout_unregistered) until the official tool and a real SDK fixture are verified and the parent installs the staged registration."
+ ],
+ "next_gate": {
+  "owner": "parent",
+  "step": "independent acceptance of this candidate source",
+  "commands": [
+   "cd C:/Users/qkrgk/Projects/agent-course-round4/submissions/26512071/round-4",
+   "C:/Users/qkrgk/Projects/agent-course-round4/submissions/26512071/round-4/.venv/Scripts/python.exe -s evaluation/recurring-trade-100/SCOPE_EXPANSION_1575830041672032368/test_owned_integration.py -v   (scrubbed env; expect 20 OK)",
+   "C:/Users/qkrgk/Projects/agent-course-round4/submissions/26512071/round-4/.venv/Scripts/python.exe -s evaluation/recurring-trade-100/SCOPE_EXPANSION_1575830041672032368/scope_apply.py --check   (expect ok=true, problems=[])",
+   "PYTHONPATH=ROOT;scripts/round4 C:/Users/qkrgk/Projects/agent-course-round4/submissions/26512071/round-4/.venv/Scripts/python.exe -s evaluation/recurring-trade-100/SCOPE_EXPANSION_1575830041672032368/owned_integration.py --handoff   (compare with OWNED_HANDOFF_PACKET.json)"
+  ],
+  "then": "parent feeds OWNED_HANDOFF_PACKET.json into the scope_launch_gated.py --run source transport (market generation of scope_restock_100a with decision_contract), then installs root wiring + migration 2 as one reviewed change; no production migration before both are accepted."
+ }
+}

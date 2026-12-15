@@ -1,0 +1,23 @@
+E
+======================================================================
+ERROR: test_c2_vertical (unittest.loader._FailedTest.test_c2_vertical)
+----------------------------------------------------------------------
+ImportError: Failed to import test module: test_c2_vertical
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\AppData\Roaming\uv\python\cpython-3.11-windows-x86_64-none\Lib\unittest\loader.py", line 162, in loadTestsFromName
+    module = __import__(module_name)
+             ^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\test_c2_vertical.py", line 11, in <module>
+    import agent_kit as kit, forge_runner, maroo
+  File "C:\Users\qkrgk\Projects\agent-course-round4\scripts\round4\agent_kit.py", line 55, in <module>
+    import maroo  # noqa: E402
+    ^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\scripts\round4\maroo.py", line 15, in <module>
+    from eth_account import Account
+ModuleNotFoundError: No module named 'eth_account'
+
+
+----------------------------------------------------------------------
+Ran 1 test in 0.000s
+
+FAILED (errors=1)

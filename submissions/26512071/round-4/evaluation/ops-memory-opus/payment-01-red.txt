@@ -1,0 +1,15 @@
+........................E..
+======================================================================
+ERROR: test_reported_payment_attempts_survive_restart_reply_and_far_future (evaluation.test_ops_memory.ReviewControls.test_reported_payment_attempts_survive_restart_reply_and_far_future)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\test_ops_memory.py", line 515, in test_reported_payment_attempts_survive_restart_reply_and_far_future
+    self.assertEqual(rows[0]['payload']['reported_payment_attempts_unverified'],
+                     ~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+KeyError: 'reported_payment_attempts_unverified'
+
+----------------------------------------------------------------------
+Ran 27 tests in 3.349s
+
+FAILED (errors=1)
+exit=1

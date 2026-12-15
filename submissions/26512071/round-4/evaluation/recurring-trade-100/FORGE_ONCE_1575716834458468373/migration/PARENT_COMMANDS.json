@@ -1,0 +1,185 @@
+{
+  "cwd": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4",
+  "python": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.venv\\Scripts\\python.exe",
+  "environment_set_or_unset": {
+    "PYTHONPATH": null,
+    "PYTHONHOME": null,
+    "PYTHONUSERBASE": null,
+    "__PYVENV_LAUNCHER__": null,
+    "PYTHONNOUSERSITE": "1",
+    "PYTHONUTF8": "1",
+    "TEMP": "C:/Users/qkrgk/AppData/Local/hermes/cache/scratch",
+    "TMP": "C:/Users/qkrgk/AppData/Local/hermes/cache/scratch"
+  },
+  "sequential_stop_on_any_nonzero": true,
+  "no_subagent_execution_of_parent_only_commands": true,
+  "sequence": [
+    {
+      "gate": "independent_tests",
+      "argv": [
+        "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.venv\\Scripts\\python.exe",
+        "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\FORGE_ONCE_1575716834458468373\\parent_migration_final_verify.py"
+      ],
+      "parent_only_state_change": false
+    },
+    {
+      "gate": "release_check_only",
+      "argv": [
+        "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.venv\\Scripts\\python.exe",
+        "-I",
+        "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\FORGE_ONCE_1575716834458468373\\apply_release.py",
+        "--check-only"
+      ],
+      "parent_only_state_change": false
+    },
+    {
+      "gate": "PARENT_generate_release_approval",
+      "argv": [
+        "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.venv\\Scripts\\python.exe",
+        "-I",
+        "-c",
+        "import sys,json;from pathlib import Path;sys.path.insert(0,'C:\\\\Users\\\\qkrgk\\\\Projects\\\\agent-course-round4\\\\submissions\\\\26512071\\\\round-4\\\\evaluation\\\\recurring-trade-100\\\\FORGE_ONCE_1575716834458468373');import apply_release as a;r=a.check();assert not r['blockers'],r;v={'accepted':True,'manifest_sha256':r['manifest_sha256'],'accepted_wrapper_logic_sha256':r['wrapper_installed_sha256']};p=Path('C:\\\\Users\\\\qkrgk\\\\Projects\\\\agent-course-round4\\\\submissions\\\\26512071\\\\round-4\\\\evaluation\\\\recurring-trade-100\\\\FORGE_ONCE_1575716834458468373\\\\PARENT_APPROVAL.json');f=p.open('x',encoding='utf-8');json.dump(v,f,indent=2);f.close();print(p)"
+      ],
+      "parent_only_state_change": true
+    },
+    {
+      "gate": "PARENT_release_apply",
+      "argv": [
+        "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.venv\\Scripts\\python.exe",
+        "-I",
+        "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\FORGE_ONCE_1575716834458468373\\migration\\migrate_activation.py",
+        "release-apply",
+        "--approval",
+        "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\FORGE_ONCE_1575716834458468373\\PARENT_APPROVAL.json"
+      ],
+      "parent_only_state_change": true
+    },
+    {
+      "gate": "migration_check_only",
+      "argv": [
+        "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.venv\\Scripts\\python.exe",
+        "-I",
+        "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\FORGE_ONCE_1575716834458468373\\migration\\migrate_activation.py",
+        "--check-only"
+      ],
+      "parent_only_state_change": false
+    },
+    {
+      "gate": "PARENT_generate_migration_approval",
+      "argv": [
+        "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.venv\\Scripts\\python.exe",
+        "-I",
+        "-c",
+        "import sys,json;from pathlib import Path;sys.path.insert(0,'C:\\\\Users\\\\qkrgk\\\\Projects\\\\agent-course-round4\\\\submissions\\\\26512071\\\\round-4\\\\evaluation\\\\recurring-trade-100\\\\FORGE_ONCE_1575716834458468373\\\\migration');import migrate_activation as m;r=m.check();assert not r['blockers'],r;sys.exit(m.main(['approve','--confirm',r['binding_sha256'],'--out','C:\\\\Users\\\\qkrgk\\\\Projects\\\\agent-course-round4\\\\submissions\\\\26512071\\\\round-4\\\\evaluation\\\\recurring-trade-100\\\\FORGE_ONCE_1575716834458468373\\\\migration\\\\PARENT_MIGRATION_APPROVAL.json']))"
+      ],
+      "parent_only_state_change": true
+    },
+    {
+      "gate": "reload_drycheck",
+      "argv": [
+        "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.venv\\Scripts\\python.exe",
+        "-I",
+        "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\FORGE_ONCE_1575716834458468373\\migration\\parent_reload.py",
+        "drycheck"
+      ],
+      "parent_only_state_change": false
+    },
+    {
+      "gate": "PARENT_generate_reload_approval",
+      "argv": [
+        "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.venv\\Scripts\\python.exe",
+        "-I",
+        "-c",
+        "import sys,json;from pathlib import Path;sys.path.insert(0,'C:\\\\Users\\\\qkrgk\\\\Projects\\\\agent-course-round4\\\\submissions\\\\26512071\\\\round-4\\\\evaluation\\\\recurring-trade-100\\\\FORGE_ONCE_1575716834458468373\\\\migration');import migrate_activation as m;import parent_reload as p;r=p.drycheck(m.DEFAULT_ROOT,p.Deps());assert not r['blockers'],r;sys.exit(p.main(['approve','--confirm',r['binding_sha256'],'--out','C:\\\\Users\\\\qkrgk\\\\Projects\\\\agent-course-round4\\\\submissions\\\\26512071\\\\round-4\\\\evaluation\\\\recurring-trade-100\\\\FORGE_ONCE_1575716834458468373\\\\migration\\\\PARENT_RELOAD_APPROVAL.json']))"
+      ],
+      "parent_only_state_change": true
+    },
+    {
+      "gate": "PARENT_stop_migrate_one_start",
+      "argv": [
+        "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.venv\\Scripts\\python.exe",
+        "-I",
+        "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\FORGE_ONCE_1575716834458468373\\migration\\parent_reload.py",
+        "apply",
+        "--approval",
+        "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\FORGE_ONCE_1575716834458468373\\migration\\PARENT_RELOAD_APPROVAL.json",
+        "--migration-approval",
+        "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\FORGE_ONCE_1575716834458468373\\migration\\PARENT_MIGRATION_APPROVAL.json"
+      ],
+      "parent_only_state_change": true
+    },
+    {
+      "gate": "postapply_status",
+      "argv": [
+        "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.venv\\Scripts\\python.exe",
+        "-I",
+        "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\FORGE_ONCE_1575716834458468373\\migration\\migrate_activation.py",
+        "status"
+      ],
+      "parent_only_state_change": false
+    },
+    {
+      "gate": "PARENT_FINAL_generate_run_acceptance",
+      "argv": [
+        "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.venv\\Scripts\\python.exe",
+        "-I",
+        "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\FORGE_ONCE_1575716834458468373\\migration\\migrate_activation.py",
+        "run-pin-approve",
+        "--confirm",
+        "c6f3e58c7044668d6792ca376cbe2a3373a616d2863434463b899397dad98976"
+      ],
+      "parent_only_state_change": true
+    },
+    {
+      "gate": "gate_readonly",
+      "argv": [
+        "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.venv\\Scripts\\python.exe",
+        "-I",
+        "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\FORGE_ONCE_1575716834458468373\\verify_gate_state.py"
+      ],
+      "parent_only_state_change": false
+    },
+    {
+      "gate": "runtime_readback",
+      "argv": [
+        "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.venv\\Scripts\\python.exe",
+        "-I",
+        "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\FORGE_ONCE_1575716834458468373\\parent_restart.py",
+        "readback"
+      ],
+      "parent_only_state_change": false
+    }
+  ],
+  "approval_meaning": "Source release and activation migration only; no new financial owner mandate/budget/expiry/init. Parent final run approval separate.",
+  "correct_order": "release -> STOP current actor -> migrate existing activation -> ONE START same run_gated.cmd -> readback -> parent runpin",
+  "prohibited": [
+    "new generation/install/forge/model call",
+    "cap reset",
+    "auth rotation",
+    "live diagnostics/payments",
+    "cron restoration by subagent",
+    "repeat parent_restart replace"
+  ],
+  "standalone_migration_apply_syntax_NOT_FOR_LIVE_ACTOR": [
+    "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.venv\\Scripts\\python.exe",
+    "-I",
+    "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\FORGE_ONCE_1575716834458468373\\migration\\migrate_activation.py",
+    "--apply",
+    "--approval",
+    "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\FORGE_ONCE_1575716834458468373\\migration\\PARENT_MIGRATION_APPROVAL.json",
+    "--attest-no-live-actor"
+  ],
+  "standalone_warning": "Only after actual actor absence verified; live parent uses parent_reload bridge instead.",
+  "reload_offline_test_boundary": "Injected OS tests + actual candidate signer construction fixture; production process acceptance parent pending.",
+  "postapply_required": [
+    "loader_ok==true",
+    "activated==true",
+    "init_id unchanged",
+    "remaining_wei=82911180000000000000",
+    "unresolved=[]",
+    "fresh actor PID/birth marker checks",
+    "same tunnel51876 and URL",
+    "gate COMPLETED admitted1 cap consumed",
+    "run_pin contract exact after parent final approval"
+  ]
+}

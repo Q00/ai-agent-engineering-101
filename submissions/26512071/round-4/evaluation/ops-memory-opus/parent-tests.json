@@ -1,0 +1,62 @@
+{
+  "suites": [
+    {
+      "suite": "evaluation74",
+      "command": [
+        "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.venv\\Scripts\\python.exe",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "evaluation",
+        "-p",
+        "test_*.py"
+      ],
+      "exit_code": 0,
+      "tests": 74
+    },
+    {
+      "suite": "readiness7",
+      "command": [
+        "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.venv\\Scripts\\python.exe",
+        "-m",
+        "unittest",
+        "test_readiness"
+      ],
+      "exit_code": 0,
+      "tests": 7
+    },
+    {
+      "suite": "strategy35",
+      "command": [
+        "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.venv\\Scripts\\python.exe",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "strategy_candidate",
+        "-p",
+        "test_*.py"
+      ],
+      "exit_code": 0,
+      "tests": 35
+    },
+    {
+      "suite": "refund13",
+      "command": [
+        "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.venv\\Scripts\\python.exe",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "strategy_candidate/refunds",
+        "-p",
+        "test_*.py"
+      ],
+      "exit_code": 0,
+      "tests": 13
+    }
+  ],
+  "total_tests": 129,
+  "all_passed": true
+}

@@ -1,0 +1,136 @@
+{
+  "status": "OFFLINE_CORRECTION_TESTED_NOT_ACTIVATED",
+  "author": {
+    "model": "claude-opus-5-5",
+    "cli_max_turns": 12,
+    "runtime_num_turns": 13,
+    "cost_usd": 1.3807198,
+    "exit_code": 1,
+    "subtype": "error_max_turns",
+    "session_id": "836f5a1a-1187-4525-81fb-571656a98108",
+    "fallback": false,
+    "resume": false
+  },
+  "modified_production_sources": [
+    "READONLY_PRICES_OPUS_20261201/readonly_prices.py",
+    "decision_transport_launch.py"
+  ],
+  "modified_tests": [
+    "READONLY_PRICES_OPUS_20261201/test_readonly_prices.py"
+  ],
+  "decision_transport_changed_by_this_correction": true,
+  "tests": [
+    {
+      "argv": [
+        "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.venv\\Scripts\\python.exe",
+        "-I",
+        "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565\\READONLY_PRICES_OPUS_20261201\\test_readonly_prices.py",
+        "-v"
+      ],
+      "cwd": "C:/Users/qkrgk/Projects/agent-course-round4/submissions/26512071/round-4/evaluation/recurring-trade-100/OWNER_BATCH_1575881874717548565",
+      "exit_code": 0,
+      "log": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565\\READONLY_PRICES_OPUS_20261201\\HERMES_CORRECTION_prices.txt",
+      "tail": [
+        "",
+        "----------------------------------------------------------------------",
+        "Ran 27 tests in 6.356s",
+        "",
+        "OK"
+      ]
+    },
+    {
+      "argv": [
+        "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.venv\\Scripts\\python.exe",
+        "-I",
+        "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565\\test_decision_transport.py",
+        "-v"
+      ],
+      "cwd": "C:/Users/qkrgk/Projects/agent-course-round4/submissions/26512071/round-4/evaluation/recurring-trade-100/OWNER_BATCH_1575881874717548565",
+      "exit_code": 0,
+      "log": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565\\READONLY_PRICES_OPUS_20261201\\HERMES_CORRECTION_transport.txt",
+      "tail": [
+        "",
+        "----------------------------------------------------------------------",
+        "Ran 37 tests in 1.318s",
+        "",
+        "OK"
+      ]
+    }
+  ],
+  "first_two_red": {
+    "file": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565\\READONLY_PRICES_OPUS_20261201\\RED_CORRECTION.txt",
+    "sha256": "9c8c615799e50cee1b81cf51eb1945e69bb71d8c55557d68ca71a5839b3ad448",
+    "failures": 2
+  },
+  "four_fixes": {
+    "1_cost": "로컬 floor 계산/reader 호출 제거. 독립 unit+SKU+tx+amount+fee 검증원이 없으므로 모든 비용 unknown/숫자 null. bounds는 private untrusted evidence. 각 후보 row blocked_unknown_cost + publication/releasable/sale_ready=false.",
+    "2_reply": "issued nonce=outer to=inner nonce 및 input digest 검증. explicit completed required; forge/move/missing/foreign/duplicates 거절. raw reply 보존.",
+    "3_inventory": "실제 3 SKU/단위 형태 및 SDK EIP191 nested cert fixture. goods None expiry 허용, food 미래 expiry 필수. current/issued grade 별도 보존. 모델 완료 1회 도달. grade mismatch는 별도 blocked 이유.",
+    "4_snapshots": "성공 proposal에 원본 inventory/catalog/forum/bounds BODY bytes + selected ledger rows + untrusted cost entries/hash 저장. 기본 위치는 Hermes scratch 외부 repo. native shape-only/notproductionverified 명시."
+  },
+  "limitations": [
+    "독립 원가 증거 검증원 없음. factual unknown이며 판매 준비/활성화 아님.",
+    "원본 acquisition receipt 전문을 별도로 발견/수집하지 않음: bounds body와 ledger SKU/quote/tx 선택 열만 보존. 전체 receipt availability는 미검증.",
+    "원본 source snapshots는 성공 파싱/검증 후 저장: 모델 오류/거절에는 완전한 입력 snapshot이 저장되지 않는 잔여 gap.",
+    "private 경로는 기본값만 외부 repo 고정이며 Config override 자체의 외부경로 강제 검증은 없음.",
+    "credential filter는 HTTP response bodies에 현재 actor token 및 JWT/Bearer 패턴 적용; bounds/ledger/model raw의 일반 secret 탐지는 검증 안 됨.",
+    "native consumer validator는 실행하지 않음. shape-only 및 activation false가 명확함.",
+    "Claude reporting script가 Temp에 생성되었고 syntaxerror로 실패; author 보고서/commit 없음. Hermes가 독립 검증과 이 보고서만 작성.",
+    "독립 첫 transport 명령 -I -m unittest는 cwd import 제외로 ModuleNotFoundError; 직접 파일 argv로 재실행.",
+    "보고/검증 외 추가 Hermes 소스 변경은 부모가 요청한 dt K.address 4행뿐. 승인/UNKNOWN/cron/live actor/sign/pay/live Model 호출은 수정/실행하지 않음."
+  ],
+  "source_closure": {
+    "file": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565\\READONLY_PRICES_OPUS_20261201\\HERMES_CORRECTION_SOURCE_CLOSURE.json",
+    "sha256": "14871858cd2587e2f5e966a20e061c55caac0140151ac61319032696f2906f55",
+    "project_source_count": 43,
+    "all_loaded_python_count": 574,
+    "note": "all recorded source paths raw sha256; static resolvable imports recursive plus observed runtime imports; no claim dynamic service composition production verified"
+  },
+  "parent_only_NOT_EXECUTED": {
+    "cwd": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565",
+    "sourceapproval_commands_verbatim_from_READONLY_INVENTORY_BRIDGE_REPORT": [
+      "'C:/Users/qkrgk/Projects/agent-course-round4/submissions/26512071/round-4/.venv/Scripts/python.exe' -c 'import json,sys; from pathlib import Path; import hold_maintenance as hm, decision_transport_launch as dt; a=hm.make_approval(dt.ROOT); a[\"parent_accepted\"]=True; r=dt.route_template(); r.update(decision_route_accepted=True, activate_actor=True, source_manifest_sha256=dt.source_manifest_sha()); assert all(r[k] is False for k in (\"forge_authority\",\"quote_accepted\",\"pay_accepted\")); Path(sys.argv[1]).write_text(json.dumps(a,indent=2)+\"\\n\",encoding=\"utf-8\"); Path(sys.argv[2]).write_text(json.dumps(r,indent=2)+\"\\n\",encoding=\"utf-8\"); dt.write_manifest(); assert hm.approval_problems(dt.ROOT,Path(sys.argv[1]),a)==[]; assert dt.route_problems(sys.argv[2])==[]' 'C:/Users/qkrgk/AppData/Local/hermes/cache/scratch/round4_hold_1575912758547845241/maintenance_certphase_approved.json' 'C:/Users/qkrgk/AppData/Local/hermes/cache/scratch/round4_hold_1575912758547845241/route_certphase_approved.json'",
+      "'C:/Users/qkrgk/Projects/agent-course-round4/submissions/26512071/round-4/.venv/Scripts/python.exe' READONLY_INVENTORY_BRIDGE/inventory_client.py"
+    ],
+    "RootHOLD_restart_argv": [
+      "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.venv\\Scripts\\python.exe",
+      "-s",
+      "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565\\PARENT_HOLD_LAUNCH.py",
+      "C:\\Users\\qkrgk\\AppData\\Local\\hermes\\cache\\scratch\\round4_hold_1575912758547845241\\maintenance_certphase_approved.json",
+      "C:\\Users\\qkrgk\\AppData\\Local\\hermes\\cache\\scratch\\round4_hold_1575912758547845241\\route_certphase_approved.json",
+      "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\SCOPE_EXPANSION_1575830041672032368\\selftest_fix\\correction_v1\\PARENT_ACCEPTED.json"
+    ],
+    "paths_exist": {
+      "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.venv\\Scripts\\python.exe": true,
+      "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565\\PARENT_HOLD_LAUNCH.py": true,
+      "C:\\Users\\qkrgk\\AppData\\Local\\hermes\\cache\\scratch\\round4_hold_1575912758547845241\\maintenance_certphase_approved.json": true,
+      "C:\\Users\\qkrgk\\AppData\\Local\\hermes\\cache\\scratch\\round4_hold_1575912758547845241\\route_certphase_approved.json": true,
+      "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\SCOPE_EXPANSION_1575830041672032368\\selftest_fix\\correction_v1\\PARENT_ACCEPTED.json": true
+    },
+    "client_argv": [
+      "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.venv\\Scripts\\python.exe",
+      "-I",
+      "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565\\READONLY_PRICES_OPUS_20261201\\prices_client.py"
+    ],
+    "requires": "부모가 전체 closure 및 잔여 gap 검토/수용 후 source 재승인. child 재기동/활성화하지 않음."
+  },
+  "parent_requested_address_adapter": {
+    "author": "Hermes, explicit mid-turn parent instruction (not Claude authorship)",
+    "reason": "SDK preflight requires K.address(role); returns existing wallet address only after existing ctx/wallet identity check. No query/sign/pay/new authority.",
+    "before_sha256": "b4ced1b37d34bdc942afa224aa822eea2e5dcbe14938ac59c341a5b5cd22b458",
+    "after_sha256": "5995bcc26da081e8b16f17c9be3dfa386bc1bd5847c3d9fbfb822e0815ae7781",
+    "diff_file": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565\\READONLY_PRICES_OPUS_20261201\\HERMES_DT_ADDRESS.diff",
+    "added_lines": 4,
+    "removed_lines": 0,
+    "contract_test_argv": [
+      "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.venv\\Scripts\\python.exe",
+      "-I",
+      "C:\\Users\\qkrgk\\AppData\\Local\\hermes\\cache\\scratch\\test_readonly_price_dt_address_contract.py",
+      "-v"
+    ],
+    "red_log": "C:/Users/qkrgk/AppData/Local/hermes/cache/scratch/dt_address_contract_RED.txt",
+    "green_exit": 0,
+    "green_log": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565\\READONLY_PRICES_OPUS_20261201\\HERMES_DT_ADDRESS_GREEN.txt",
+    "scope": "AST-isolated exact class K, shop positive + six invalid role cases; no integrated financial preflight exercised; all actual finance UNKNOWN/allstop"
+  }
+}

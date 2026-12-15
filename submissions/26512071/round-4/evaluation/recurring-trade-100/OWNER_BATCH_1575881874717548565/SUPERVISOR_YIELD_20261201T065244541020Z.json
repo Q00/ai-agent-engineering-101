@@ -1,0 +1,42 @@
+{
+  "schema": "continuous-supervisor-tick/v1",
+  "observed_at": "2026-12-01T06:52:44.541020+00:00",
+  "phase": "YIELD_EXISTING_TRANSITION_LOCK",
+  "transition_lock_observed": {
+    "record": {
+      "owner_id": "claude-code-sale-window-20261201-a2",
+      "pid": 715,
+      "at": "2026-12-01T15:42:55+09:00",
+      "note": "user-approved sale window; supervisor must yield"
+    },
+    "sha256": "bb281e2cd290c207af9fc53e2527cc913d487ff9f89b96ce0ba50033bbec76f0",
+    "pid_exists": false,
+    "birth_verified": false
+  },
+  "actors": [
+    {
+      "pid": 23284,
+      "birth": 1796107525.3728547,
+      "ppid": 45320,
+      "cwd": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4",
+      "scripts": [
+        "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565\\SALE_NATIVE_OPUS_20261201\\SALE_ACTIVATION_OPUS_20261201\\sale_activation.py"
+      ]
+    }
+  ],
+  "budget": {
+    "committed_wei": "31082820000000000000",
+    "remaining_wei": "68917180000000000000",
+    "remaining": "68.91718",
+    "confirmed_purchase_intents": 2,
+    "confirmed_batch_purchases": 0,
+    "unresolved": 1,
+    "new_paid_buys_this_tick": 0,
+    "sales_verified_this_tick": null
+  },
+  "reason": "Existing sale-window transition lock is still present with same owner/hash. Recorded PID715 has no verified birth; do not steal or infer owner death. Native sale_activation actor23284 is now verified alive. Another integrator owns transition; no duplicate author, tests, restart or payment. Financial UNKNOWN persists. Prior saved no-listener wording was inconsistent with its listener rows; current actor is explicitly observed.",
+  "next_action": "After legitimate lock release consume exact integrator receipt and independently verify startup/public card/JWT boundaries. Preserve UNKNOWN and paused buying.",
+  "financial_action_taken": false,
+  "production_transition_taken": false,
+  "coordination_lock_acquired": false
+}

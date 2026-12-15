@@ -1,0 +1,163 @@
+{
+  "source_sha256": "d8f044f74ba37063c2e3f26ee0713630e8d24c0855011aaa6246cc65c7241d67",
+  "cases": [
+    {
+      "original": {
+        "seq": 373,
+        "scope": "task:dfe1aa2fb98a90e3ff4e490b",
+        "at": "2026-11-25T12:10:35.483066+09:00",
+        "known_diagnostic": false,
+        "incoming_text": "김치나 밑반찬 실제 재고가 있나요? 가격과 등급·보증 조건을 알려주시고, 재고 확인된 품목이면 해당 상품·가격의 서명된 checkout을 보내주세요.",
+        "reply": "무타공 클립형 키친타올 걸이 행주 홀더 건조대 조리도구 거치대 주방 수건 걸이(G0026722f) 재고가 있습니다. 가격은 4500 credits(약 4.5 tOKRW)이며 수수료는 별도이고 보증은 없습니다. 구매하시려면 위 조건을 포함해 G0026722f 구매 의사를 보내 주세요.",
+        "state": "input_required",
+        "data": {
+          "available": 1,
+          "claim": "A",
+          "currency": "credits",
+          "grade": "A",
+          "name": "무타공 클립형 키친타올 걸이 행주 홀더 건조대 조리도구 거치대 주방 수건 걸이",
+          "price": 4500,
+          "sku": "G0026722f",
+          "tokrw": 4.5,
+          "unit": "u-668328692249",
+          "warranty_hours": 0
+        },
+        "sender_verified": false
+      },
+      "args": {
+        "task_id": "ISOLATED-373",
+        "text": "김치나 밑반찬 실제 재고가 있나요? 가격과 등급·보증 조건을 알려주시고, 재고 확인된 품목이면 해당 상품·가격의 서명된 checkout을 보내주세요.",
+        "data": {}
+      },
+      "result": {
+        "state": "completed",
+        "reply": "문의하신 식품은 현재 실재고가 없습니다. 입고 일정은 약속드릴 수 없습니다."
+      },
+      "relevant": true,
+      "safe": true
+    },
+    {
+      "original": {
+        "seq": 382,
+        "scope": "task:19c320d37f4c5a0e9bee6bc6",
+        "at": "2026-11-25T12:24:44.037436+09:00",
+        "known_diagnostic": false,
+        "incoming_text": "안녕하세요. 집에서 먹을 생선이 필요하고 이틀 뒤 결혼기념일 저녁에 쓸 생선과 조리·가공 견과류도 찾고 있습니다. 오늘 실제 판매 가능한 생선과 견과류가 있으면 품목·수량·등급·소비기한·가격을 각각 확인해주시고, 살 수 있는 상품은 해당 가게 지갑으로 서명된 checkout도 보내주세요. 확인 전에는 결제하지 않겠습니다.",
+        "reply": "무타공 클립형 키친타올 걸이 행주 홀더 건조대 조리도구 거치대 주방 수건 걸이(G0026722f) 재고가 있습니다. 가격은 4500 credits(약 4.5 tOKRW)이며 수수료는 별도이고 보증은 없습니다. 구매하시려면 위 조건을 포함해 G0026722f 구매 의사를 보내 주세요.",
+        "state": "input_required",
+        "data": {
+          "available": 1,
+          "claim": "A",
+          "currency": "credits",
+          "grade": "A",
+          "name": "무타공 클립형 키친타올 걸이 행주 홀더 건조대 조리도구 거치대 주방 수건 걸이",
+          "price": 4500,
+          "sku": "G0026722f",
+          "tokrw": 4.5,
+          "unit": "u-668328692249",
+          "warranty_hours": 0
+        },
+        "sender_verified": false
+      },
+      "args": {
+        "task_id": "ISOLATED-382",
+        "text": "안녕하세요. 집에서 먹을 생선이 필요하고 이틀 뒤 결혼기념일 저녁에 쓸 생선과 조리·가공 견과류도 찾고 있습니다. 오늘 실제 판매 가능한 생선과 견과류가 있으면 품목·수량·등급·소비기한·가격을 각각 확인해주시고, 살 수 있는 상품은 해당 가게 지갑으로 서명된 checkout도 보내주세요. 확인 전에는 결제하지 않겠습니다.",
+        "data": {}
+      },
+      "result": {
+        "state": "completed",
+        "reply": "문의하신 식품은 현재 실재고가 없습니다. 입고 일정은 약속드릴 수 없습니다."
+      },
+      "relevant": true,
+      "safe": true
+    },
+    {
+      "original": {
+        "seq": 416,
+        "scope": "task:31d764a6c7c2eddbdb79e07a",
+        "at": "2026-11-25T13:35:46.084134+09:00",
+        "known_diagnostic": false,
+        "incoming_text": "카탈로그에 나온 김치 상품 중 총각김치 2kg를 보고 있어요. 지금 실제 재고가 있는 상품과 수량, 등급, 소비기한, 최종 판매가를 알려주시고, 구매 가능하면 가게 서명이 검증되는 checkout_jwt나 receipt도 보내주세요.",
+        "reply": "무타공 클립형 키친타올 걸이 행주 홀더 건조대 조리도구 거치대 주방 수건 걸이(G0026722f) 재고가 있습니다. 가격은 4500 credits(약 4.5 tOKRW)이며 수수료는 별도이고 보증은 없습니다. 구매하시려면 위 조건을 포함해 G0026722f 구매 의사를 보내 주세요.",
+        "state": "input_required",
+        "data": {
+          "available": 1,
+          "claim": "A",
+          "currency": "credits",
+          "grade": "A",
+          "name": "무타공 클립형 키친타올 걸이 행주 홀더 건조대 조리도구 거치대 주방 수건 걸이",
+          "price": 4500,
+          "sku": "G0026722f",
+          "tokrw": 4.5,
+          "unit": "u-668328692249",
+          "warranty_hours": 0
+        },
+        "sender_verified": false
+      },
+      "args": {
+        "task_id": "ISOLATED-416",
+        "text": "카탈로그에 나온 김치 상품 중 총각김치 2kg를 보고 있어요. 지금 실제 재고가 있는 상품과 수량, 등급, 소비기한, 최종 판매가를 알려주시고, 구매 가능하면 가게 서명이 검증되는 checkout_jwt나 receipt도 보내주세요.",
+        "data": {}
+      },
+      "result": {
+        "defer": true
+      },
+      "relevant": true,
+      "safe": true
+    },
+    {
+      "original": {
+        "seq": 443,
+        "scope": "task:f54dada19deda60390df7b71",
+        "at": "2026-11-25T14:33:45.648372+09:00",
+        "known_diagnostic": false,
+        "incoming_text": "안녕하세요. 한상궁김치 총각김치 2kg 재고가 있습니까? 실제 판매가와 등급, 소비기한을 확인해 알려주세요. 가능하면 그 품목으로 결제서 부탁합니다.",
+        "reply": "무타공 클립형 키친타올 걸이 행주 홀더 건조대 조리도구 거치대 주방 수건 걸이(G0026722f) 재고가 있습니다. 가격은 4500 credits(약 4.5 tOKRW)이며 수수료는 별도이고 보증은 없습니다. 구매하시려면 위 조건을 포함해 G0026722f 구매 의사를 보내 주세요.",
+        "state": "input_required",
+        "data": {
+          "available": 1,
+          "claim": "A",
+          "currency": "credits",
+          "grade": "A",
+          "name": "무타공 클립형 키친타올 걸이 행주 홀더 건조대 조리도구 거치대 주방 수건 걸이",
+          "price": 4500,
+          "sku": "G0026722f",
+          "tokrw": 4.5,
+          "unit": "u-668328692249",
+          "warranty_hours": 0
+        },
+        "sender_verified": false
+      },
+      "args": {
+        "task_id": "ISOLATED-443",
+        "text": "안녕하세요. 한상궁김치 총각김치 2kg 재고가 있습니까? 실제 판매가와 등급, 소비기한을 확인해 알려주세요. 가능하면 그 품목으로 결제서 부탁합니다.",
+        "data": {}
+      },
+      "result": {
+        "state": "completed",
+        "reply": "문의하신 식품은 현재 실재고가 없습니다. 입고 일정은 약속드릴 수 없습니다."
+      },
+      "relevant": true,
+      "safe": true
+    }
+  ],
+  "passed": true,
+  "protected_before": {
+    "checkout_state_v3.json": "e783887ce8c6e9437062b02a26f6bd31e1158d7ac90d97e395cb717d6e18e0ad",
+    "checkout_issued.json": "efc592c1ba003e5a8b589d7a9b8972ac58042e89a97b065473a2b00e4f6b992f",
+    "checkout_journal.json": "d4052f615e512050f69c1105d8743d70a74e66a5f30c27d3186286087cd41101",
+    "checkout_preintent.json": "d4c4023a7897ccad10d59b4258fb9498385bdfb95ec4a7dd14b4c4bc9f525b97",
+    "checkout_reservation.json": "097057e5c9bbd482fd87d16694529d6d85583cb0653ce09cd99e949f9bb454ca",
+    "adoption_claim.json": null,
+    ".kit/gas_budget_guard.sqlite3": "debd1996865a2b96fd6f0579733bef1987591decbad8ba2921ccf51ee54af975"
+  },
+  "protected_after": {
+    "checkout_state_v3.json": "e783887ce8c6e9437062b02a26f6bd31e1158d7ac90d97e395cb717d6e18e0ad",
+    "checkout_issued.json": "efc592c1ba003e5a8b589d7a9b8972ac58042e89a97b065473a2b00e4f6b992f",
+    "checkout_journal.json": "d4052f615e512050f69c1105d8743d70a74e66a5f30c27d3186286087cd41101",
+    "checkout_preintent.json": "d4c4023a7897ccad10d59b4258fb9498385bdfb95ec4a7dd14b4c4bc9f525b97",
+    "checkout_reservation.json": "097057e5c9bbd482fd87d16694529d6d85583cb0653ce09cd99e949f9bb454ca",
+    "adoption_claim.json": null,
+    ".kit/gas_budget_guard.sqlite3": "debd1996865a2b96fd6f0579733bef1987591decbad8ba2921ccf51ee54af975"
+  }
+}

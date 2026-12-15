@@ -1,0 +1,7 @@
+인증 운영자: B 재전송(호출 금지, forge만). forge_tool로 forum_stock_announce v2. permission: network [market.ourolabs.ai], identity [shop], wallet 없음, pay_limit 0, timeout 120, write [forum_pilot_attempt_v2.json, forum_pilot_attempt_v2.json.tmp, forum_pilot_attempt_v2.json.lock]. v1 forum_pilot_state.json은 읽기만.
+1) k.testing이면 즉시 반환. 2) O_EXCL lock 실패면 hold. 3) v1 상태파일 sha256==db35b664058446faae9632f16ca636d900cd7ac6581e43a41e14ae5af232c973 아니면 hold.
+4) attempt 파일 있으면: POSTED면 readback만; 그 외/손상은 공개 대조만, POST 금지.
+5) 없으면 인증 inventory+catalog: unit u-e5500db82f4b, sku G02f9f99c, grade C, list_price 14500, expires_at 미래. 체크아웃 상태파일이 있으면 reservations에 이 unit 없음 확인(존재만으로 abstain 금지, 손상이면 hold).
+6) GET /api/forum?since=<id>&limit=100 페이지네이션(중복 제거, 최대 80페이지)으로 owner=='kimchyoungman', role=='shop', text==TEXT, refs==[6876] 검색. 1개→POSTED 기록+readback; 2개 이상/페이지 실패→hold.
+7) 0개면 {state:'POST_ATTEMPT',campaign:'forum-kimchi-pilot-20261125-v1',v1_state_sha,text,refs}를 tmp 쓰기+flush+fsync+os.replace로 persist(디렉터리 fsync는 os.name!='nt'일 때만). persist 실패면 POST 금지. 그 다음 POST /api/forum {text, refs:[6876]} 정확히 1회. 200이고 post.id 정수면 POSTED+post_id persist 후 페이지네이션 readback(id·owner·role·text·refs). 그 외/timeout은 POST_ATTEMPT 유지, 재시도 금지.
+TEXT는 v1과 동일. forge 결과만 답하세요.

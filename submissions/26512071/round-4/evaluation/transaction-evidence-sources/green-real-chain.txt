@@ -1,0 +1,26 @@
+test_chain_negative_controls (test_transaction_evidence.EvidenceTest.test_chain_negative_controls) ... ok
+test_chain_signature_vector_is_not_a_contract_payment (test_transaction_evidence.EvidenceTest.test_chain_signature_vector_is_not_a_contract_payment) ... ok
+test_exact_source_bytes_replay (test_transaction_evidence.EvidenceTest.test_exact_source_bytes_replay) ... ok
+test_hmac_is_optional_shared_auth_only (test_transaction_evidence.EvidenceTest.test_hmac_is_optional_shared_auth_only) ... ok
+test_model_context_is_compact_provenance_not_payment_permission (test_transaction_evidence.EvidenceTest.test_model_context_is_compact_provenance_not_payment_permission) ... ok
+test_negative_bindings_and_append_immutability (test_transaction_evidence.EvidenceTest.test_negative_bindings_and_append_immutability) ... ok
+test_readonly_cli_replays_in_new_process (test_transaction_evidence.EvidenceTest.test_readonly_cli_replays_in_new_process) ... ok
+test_replay_detects_raw_tamper_reorder_and_rollback (test_transaction_evidence.EvidenceTest.test_replay_detects_raw_tamper_reorder_and_rollback) ... ok
+test_saved_real_chain_payment_matches_public_checkout_not_contract (test_transaction_evidence.EvidenceTest.test_saved_real_chain_payment_matches_public_checkout_not_contract) ... FAIL
+test_unknown_and_occurrence_time_do_not_reorder_history (test_transaction_evidence.EvidenceTest.test_unknown_and_occurrence_time_do_not_reorder_history) ... ok
+
+======================================================================
+FAIL: test_saved_real_chain_payment_matches_public_checkout_not_contract (test_transaction_evidence.EvidenceTest.test_saved_real_chain_payment_matches_public_checkout_not_contract)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\strategy_candidate\test_transaction_evidence.py", line 197, in test_saved_real_chain_payment_matches_public_checkout_not_contract
+    self.assertEqual(verified['status'],'VERIFIED_NATIVE_TRANSFER_CHECKOUT_ANCHOR',verified)
+AssertionError: 'UNKNOWN' != 'VERIFIED_NATIVE_TRANSFER_CHECKOUT_ANCHOR'
+- UNKNOWN
++ VERIFIED_NATIVE_TRANSFER_CHECKOUT_ANCHOR
+ : {'status': 'UNKNOWN', 'settlement_verified': False, 'signature_authority_verified': True, 'missing': ['value_wei'], 'assurance': 'SIGNED_TRANSACTION_PLUS_TRUSTED_RPC_SNAPSHOT_NOT_CONSENSUS_PROOF', 'proves_human_identity_or_delivery': False, 'predicates': {'chain_id': True, 'transaction_hash': True, 'recipient': True, 'value_wei': False, 'data': True, 'trusted_rpc_source': True, 'fresh_snapshot': True, 'receipt_transaction': True, 'receipt_success': True, 'receipt_sender': True, 'receipt_recipient': True, 'canonical_block': True, 'confirmations': True, 'finality': True, 'checkout_anchor': True}, 'transaction_hash': '0x55b049eceaa57779eac6def0332ca8d1791eaed053ab1d249e42bc18566bd808', 'signer': '0xC6DF24A584DA848Bb90B32Ac6b64f5E3F718EB57', 'evidence_digest': '16a82b4a4ba38742a2fd1b7db18b50a48fc2c0dd54ac65dd374cc3877666b27c'}
+
+----------------------------------------------------------------------
+Ran 10 tests in 0.806s
+
+FAILED (failures=1)

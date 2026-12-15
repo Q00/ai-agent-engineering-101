@@ -1,0 +1,84 @@
+.E.EEFE
+======================================================================
+ERROR: test_1_positive_then_identical_retry (test_hermes_correction.CorrectedComposition.test_1_positive_then_identical_retry)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_sale_native.py", line 140, in test_1_positive_then_identical_retry
+    r1 = self.sale('sandbox-task-0001', clock=self.clock)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_sale_native.py", line 124, in sale
+    return self.run_tool(lambda: sn.native_sale(tb, self.root, {'units': self.market.units}, released or {SKU: UNIT},
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_sale_native.py", line 119, in run_tool
+    return fn()
+           ^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_sale_native.py", line 124, in <lambda>
+    return self.run_tool(lambda: sn.native_sale(tb, self.root, {'units': self.market.units}, released or {SKU: UNIT},
+                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\sale_native.py", line 390, in native_sale
+    g = gate(root, inv, released, args, shop, now, clearance=clearance, held=held)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\sale_native.py", line 254, in gate
+    raise Refuse('reader_price_unavailable')
+sale_native.Refuse: reader_price_unavailable
+
+======================================================================
+ERROR: test_3_neg_arbitrary_jwt_on_allowed_tool (test_hermes_correction.CorrectedComposition.test_3_neg_arbitrary_jwt_on_allowed_tool)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_sale_native.py", line 169, in test_3_neg_arbitrary_jwt_on_allowed_tool
+    out = self.run_tool(lambda: tb.call(sn.TOOL, {'task_id': 'sandbox-task-0006', 'data': {'sku': SKU}}), self.clock)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_sale_native.py", line 119, in run_tool
+    return fn()
+           ^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_sale_native.py", line 169, in <lambda>
+    out = self.run_tool(lambda: tb.call(sn.TOOL, {'task_id': 'sandbox-task-0006', 'data': {'sku': SKU}}), self.clock)
+                                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\candidate_hold_maintenance.py", line 122, in denied
+    raise MaintenanceClosed(f"Toolbox.{name} denied: maintenance hold active")
+candidate_hold_maintenance.MaintenanceClosed: Toolbox.call denied: maintenance hold active
+
+======================================================================
+ERROR: test_4_neg_expired_native_price_ttl (test_hermes_correction.CorrectedComposition.test_4_neg_expired_native_price_ttl)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_sale_native.py", line 178, in test_4_neg_expired_native_price_ttl
+    out = self.run_tool(lambda: tb.call(sn.TOOL, {'task_id': 'sandbox-task-0008', 'data': {'sku': SKU}}))
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_sale_native.py", line 119, in run_tool
+    return fn()
+           ^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_sale_native.py", line 178, in <lambda>
+    out = self.run_tool(lambda: tb.call(sn.TOOL, {'task_id': 'sandbox-task-0008', 'data': {'sku': SKU}}))
+                                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\candidate_hold_maintenance.py", line 122, in denied
+    raise MaintenanceClosed(f"Toolbox.{name} denied: maintenance hold active")
+candidate_hold_maintenance.MaintenanceClosed: Toolbox.call denied: maintenance hold active
+
+======================================================================
+ERROR: test_6_exact_signer_negatives (test_hermes_correction.CorrectedComposition.test_6_exact_signer_negatives)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_hermes_correction.py", line 18, in test_6_exact_signer_negatives
+    g=sn.gate(self.root,{'units':[original.real_unit()]},{original.SKU:original.UNIT},{'task_id':'direct-test-001','data':{'sku':original.SKU}},original.SHOP,self.clock)
+      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\sale_native.py", line 254, in gate
+    raise Refuse('reader_price_unavailable')
+sale_native.Refuse: reader_price_unavailable
+
+======================================================================
+FAIL: test_5_other_held_units_blocked (test_hermes_correction.CorrectedComposition.test_5_other_held_units_blocked)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_sale_native.py", line 196, in test_5_other_held_units_blocked
+    self.assertEqual(res[SKU], 'pass')
+AssertionError: 'held_unit_outside_release' != 'pass'
+- held_unit_outside_release
++ pass
+
+
+----------------------------------------------------------------------
+Ran 7 tests in 1.126s
+
+FAILED (failures=1, errors=4)

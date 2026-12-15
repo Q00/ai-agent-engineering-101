@@ -1,0 +1,23 @@
+{
+  "elapsed_spacing": {
+    "first_at": 1800001799,
+    "second_at": 1800001801,
+    "elapsed_s": 2,
+    "second_admitted": true,
+    "violates_review_minimum_1800": true
+  },
+  "caller_substitutes_other_valid_catalog_sku": {
+    "demand_selected_sku": "Gx0000001",
+    "caller_sku": "Gy0000002",
+    "admitted": true,
+    "selection_binding": "absent; citation existence alone is insufficient"
+  },
+  "explicit_life_on_goods": {
+    "expected": "HOLD: explicit life cannot be verified from null expiry",
+    "actual": null
+  },
+  "unknown_kind": {
+    "expected": "HOLD: catalog/unit kind not goods or food",
+    "actual": null
+  }
+}

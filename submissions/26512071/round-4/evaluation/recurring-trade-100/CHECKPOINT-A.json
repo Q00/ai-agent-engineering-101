@@ -1,0 +1,12 @@
+{
+  "schema": "recurring-trade-stage-a-checkpoint-v1",
+  "stage": "A",
+  "status": "COMPLETE_SEE_RESULT-A",
+  "inspected": ["demand_pilot_guard.py (DemandLedger.sign/_admit/connect/initialize, demand_signer, read_intent)",
+                "gas_budget_guard.py (normalize, TxIntent.total_wei/preimage, guarded_signer)",
+                "demand_pilot.py (signer factory; not edited)",
+                "evaluation/demand-pilot-50-claude/test_demand_guard.py (real SDK forge_runner.Kit -> kit.Signer -> maroo.pay + FakeRpc harness)"],
+  "approach": "new module recurring_trade_guard.py wraps any gas-guarded Signer class (old 20/50 routes delegated unchanged); route only when server cap tool == safe_restock_100 and grant-time logic.py sha in parent-frozen set; ledger .kit/recurring_trade_100_v1.sqlite3 + independent init marker; immutable per-cycle preintent files restock_records/restock_intent_<SKU>.c<seq>.json",
+  "live_actions": "none (no provisioning, activation, payment, restart)",
+  "red": "red-a.txt (ModuleNotFoundError before module existed)", "green": "green-a.txt (27 tests OK)", "next": "mutation proof + RESULT-A.json"
+}

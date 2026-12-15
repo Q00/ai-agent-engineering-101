@@ -1,0 +1,40 @@
+{
+ "schema": "owned-decision-snapshot-v1",
+ "prepared_at": 1796268225.3641005,
+ "files": {
+  "facts.json": "f7283a377f6e304e9c82dea545c0e95cb353e9b461a20597b1b3954277f3e3a4",
+  "catalog_raw.json": "dedf911545ee3e900841fc2b8f2ca0f6fa48574fa81643f7196314c52b68a5a1",
+  "demand_observations.json": "a55fa07565e6237dabb6e5440d73fdc0ad9582585265ed33a9baf94d49a76f4c"
+ },
+ "catalog_snapshot_sha256": "dedf911545ee3e900841fc2b8f2ca0f6fa48574fa81643f7196314c52b68a5a1",
+ "catalog_count": 5629,
+ "demand_source_sha256": "a55fa07565e6237dabb6e5440d73fdc0ad9582585265ed33a9baf94d49a76f4c",
+ "demand_source_count": 100,
+ "lease_id": "od-lease-b0a8ee70bf6df94e",
+ "source_manifest_sha256": "c6e3da2201ae11cc36aa06789f59de5697449add3dd85b1be4ce15a749956428",
+ "prepared": true,
+ "snapshot_sha256": "d281c2efee5b5109bd7752994ef8742c985a6b48e572f22c7a94e4ae63bccfe5"
+}
+{
+ "ok": true,
+ "nonce": "od-78cbdeb5bb4a6e4df7072f508cdb47cf",
+ "capture_sha256": "8702098f2e19271114a68c8963a252f4535fcd2699337dba9f58cc4ac82b266f",
+ "decision_available": true,
+ "query_error": null,
+ "stage2_frame_error": null,
+ "response_sha256": "2b5ec32f7e3426e88fd95c900c8a1fff7cfa2622f47d52c83fadf106caa7d261",
+ "snapshot_sha256": "d281c2efee5b5109bd7752994ef8742c985a6b48e572f22c7a94e4ae63bccfe5",
+ "queries": 12,
+ "rejected_queries": 2,
+ "candidates": 18,
+ "decision_parse_problem": null,
+ "http_status": 200
+}
+{
+ "ok": false,
+ "executed": "halted_see_ledger",
+ "error": "Halt",
+ "detail": "quote_gate:grade_mismatch",
+ "http_status": 500
+}
+{"state": "execution_returned_verify_receipts", "nonce": "od-78cbdeb5bb4a6e4df7072f508cdb47cf", "market_decision": {"catalog_snapshot_sha256": "dedf911545ee3e900841fc2b8f2ca0f6fa48574fa81643f7196314c52b68a5a1", "customer_conditions": {"grade": "B", "max_credits": 12800, "min_life_s": null}, "customer_explicit_qty": null, "demand_kind": "customer_request", "demand_source_id": "28908", "demand_source_sha256": "a55fa07565e6237dabb6e5440d73fdc0ad9582585265ed33a9baf94d49a76f4c", "lease_id": "od-lease-b0a8ee70bf6df94e", "proposed_purchase_qty": 1, "proposed_purchase_qty_label": "inventory_estimate_not_customer_order", "rationale": "크리넥스 3겹 와이드 24롤을 찾은 구매자가 B등급 12,800원 안내를 긍정적으로 검토했으며 다른 후보보다 구매 수요가 명확하다.", "resale_credits": 12800, "schema": "owner-batch-market-decision-v1", "server_nonce": "od-78cbdeb5bb4a6e4df7072f508cdb47cf", "sku": "Ge7c7a1f6"}, "execution": {"ok": false, "executed": "halted_see_ledger", "error": "Halt", "detail": "quote_gate:grade_mismatch", "http_status": 500}, "held_receipt_readback": [["G51cdde1a", "q-b3c3acc1b9888541", "0xe3afdc406adde8894aef7fe8fb8fb728720698d097a045a2e424611e4883e558", "held_pending_registration", 0], ["G2f0cd216", "q-a05245ff9ea91015", "0x5f4d703f52c1f39d9615510401acad85cb55779b52b6ef27634f02bd52e92c80", "held_pending_registration", 0], ["G02f9f99c", "q-e9a6308187dc409e", "0x054253500a645b8b287021076521f609a4470ecb439eb5aa05a3a7453b1afa4d", "held_pending_registration", 0], ["G02f9f99c", "q-33dafa8f60a05a95", "0x075d520d9678fe2c8226a550ed5d5cf46d774c3d5207e4284b9dc428961848de", "held_pending_registration", 0], ["G180066f2", "q-f1660eb5e5b70e33", "0x8e4cf560c1d6db51f1a15226a594bfcfe147d957fac6023fb4659cf2faf36ecb", "held_pending_registration", 0], ["Ge7c7a1f6", "q-3c74a8b6c9d2608b", "0xa42c16e7f8fe0a342315565abf4ff9d65211ce480aaf116349003d7ada2e1306", "held_pending_registration", 0], ["Ge7c7a1f6", "q-f49d58631ec60483", "0xba1c064c4309bfc2a95efa6738a96abc24b0acb3f517e412ac254d11f61ebac7", "held_pending_registration", 0], ["G02a83f63", "q-5312cc9ff15c4e21", "0xa2635dbbdec7c2b32a17c494fe7a01fa4c3a73df752b9fa6b8f5b7daaa3d750a", "held_pending_registration", 0], ["G9cb0dff4", "q-081dff7617dc9542", "0x505af77d79b414d8c00b0affd3cc2b24ca6bcabea81e352359e52f53f331bd19", "held_pending_registration", 0], ["Ge4f2abc0", "q-03fbed0a69f01125", "0xa3788df160743e21da379fa5ae2d1fb8483f15cc14fc7ff4813439efc88ec53f", "held_pending_registration", 0]], "ledger_after": {"committed_wei": 150096820000000000000, "remaining_wei": 49903180000000000000, "unresolved": 0}}

@@ -1,0 +1,13 @@
+name: generic_sku_checkout
+description: 부모 활성화 등록부와 사전 초기화 SKU 원장을 검사하는 신규 SKU checkout. 부모 활성화 전 실제 실행 금지.
+permission:
+  network: [market.ourolabs.ai]
+  write: [demand_checkout_records]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 6
+replaces: generic_sku_checkout@5

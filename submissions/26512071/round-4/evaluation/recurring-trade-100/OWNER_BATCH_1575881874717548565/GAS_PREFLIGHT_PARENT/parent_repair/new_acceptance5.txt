@@ -1,0 +1,40 @@
+
+C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\test_decision_transport.py:22: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+  from starlette.testclient import TestClient  # noqa: E402
+test_historical_gas_rejects_cross_module_before_admission (__main__.NativeIntegration.test_historical_gas_rejects_cross_module_before_admission) ... ERROR
+test_real_sdk_two_units_and_shop_address_adapter (__main__.NativeIntegration.test_real_sdk_two_units_and_shop_address_adapter) ... ERROR
+test_partial_receipt_is_not_repaired (__main__.ReceiptTests.test_partial_receipt_is_not_repaired) ... ok
+test_same_clock_identical_receipt_is_idempotent (__main__.ReceiptTests.test_same_clock_identical_receipt_is_idempotent) ... ok
+test_tampered_body_is_not_overwritten (__main__.ReceiptTests.test_tampered_body_is_not_overwritten) ... ok
+
+======================================================================
+ERROR: test_historical_gas_rejects_cross_module_before_admission (__main__.NativeIntegration.test_historical_gas_rejects_cross_module_before_admission)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\GAS_PREFLIGHT_PARENT\parent_repair\test_parent_gas_acceptance.py", line 46, in test_historical_gas_rejects_cross_module_before_admission
+    self.assertIsNot(dt.nt,ob.nt)
+                     ^^^^^
+AttributeError: module 'decision_transport_launch' has no attribute 'nt'
+
+======================================================================
+ERROR: test_real_sdk_two_units_and_shop_address_adapter (__main__.NativeIntegration.test_real_sdk_two_units_and_shop_address_adapter)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\GAS_PREFLIGHT_PARENT\parent_repair\test_parent_gas_acceptance.py", line 63, in test_real_sdk_two_units_and_shop_address_adapter
+    receipts,market=self.run_hold(nonce,maint='real')
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\test_hold_run_approved_sdk.py", line 184, in run_hold
+    return dt.run_approved(nonce, ctx, lambda: self.now + 1), market
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\decision_transport_launch.py", line 942, in run_approved
+    v = maint.verify_hold_install(con, ROOT)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\test_hold_run_approved_sdk.py", line 180, in spy
+    self.real_verified.append(v)
+    ^^^^^^^^^^^^^^^^^^
+AttributeError: 'NativeIntegration' object has no attribute 'real_verified'
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.179s
+
+FAILED (errors=2)

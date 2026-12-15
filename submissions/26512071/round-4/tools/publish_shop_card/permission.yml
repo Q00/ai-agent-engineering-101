@@ -1,0 +1,12 @@
+name: publish_shop_card
+description: 고정된 publish_shop_card v26 소스를 검증하고 최신 인증 재고 등급 기반 가격을 적용한 뒤 원자 게시합니다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [card.json, card.json.tmp]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 28
+replaces: publish_shop_card@27

@@ -1,0 +1,174 @@
+{
+  "fixture_only": true,
+  "source_sha256": "9b41ba19717148e169d8a5d2f2f7e12846a47e77e64c89b99f9f6ff6f3f1f281",
+  "cases": {
+    "normal": {
+      "passed": true,
+      "state": "completed",
+      "reason": null,
+      "sign_count": 1,
+      "crypto_verified": true,
+      "retry_same_jwt": true,
+      "competing_state": "rejected",
+      "calls": [
+        "https://fixture.invalid/api/inventory",
+        "https://fixture.invalid/api/catalog",
+        "https://fixture.invalid/api/inventory",
+        "https://fixture.invalid/api/catalog"
+      ]
+    },
+    "empty": {
+      "passed": true,
+      "state": "rejected",
+      "reason": "no_eligible_inventory",
+      "sign_count": 0,
+      "crypto_verified": false,
+      "retry_same_jwt": false,
+      "competing_state": null,
+      "calls": [
+        "https://fixture.invalid/api/inventory",
+        "https://fixture.invalid/api/catalog"
+      ]
+    },
+    "bad_grade": {
+      "passed": true,
+      "state": "rejected",
+      "reason": "no_eligible_inventory",
+      "sign_count": 0,
+      "crypto_verified": false,
+      "retry_same_jwt": false,
+      "competing_state": null,
+      "calls": [
+        "https://fixture.invalid/api/inventory",
+        "https://fixture.invalid/api/catalog"
+      ]
+    },
+    "expired": {
+      "passed": true,
+      "state": "rejected",
+      "reason": "no_eligible_inventory",
+      "sign_count": 0,
+      "crypto_verified": false,
+      "retry_same_jwt": false,
+      "competing_state": null,
+      "calls": [
+        "https://fixture.invalid/api/inventory",
+        "https://fixture.invalid/api/catalog"
+      ]
+    },
+    "no_cert": {
+      "passed": true,
+      "state": "rejected",
+      "reason": "no_eligible_inventory",
+      "sign_count": 0,
+      "crypto_verified": false,
+      "retry_same_jwt": false,
+      "competing_state": null,
+      "calls": [
+        "https://fixture.invalid/api/inventory",
+        "https://fixture.invalid/api/catalog"
+      ]
+    },
+    "bad_price": {
+      "passed": true,
+      "state": "rejected",
+      "reason": "no_eligible_inventory",
+      "sign_count": 0,
+      "crypto_verified": false,
+      "retry_same_jwt": false,
+      "competing_state": null,
+      "calls": [
+        "https://fixture.invalid/api/inventory",
+        "https://fixture.invalid/api/catalog"
+      ]
+    },
+    "negative_price": {
+      "passed": true,
+      "state": "rejected",
+      "reason": "no_eligible_inventory",
+      "sign_count": 0,
+      "crypto_verified": false,
+      "retry_same_jwt": false,
+      "competing_state": null,
+      "calls": [
+        "https://fixture.invalid/api/inventory",
+        "https://fixture.invalid/api/catalog"
+      ]
+    },
+    "disk_fail": {
+      "passed": true,
+      "state": "rejected",
+      "reason": "inventory_or_catalog_unavailable",
+      "sign_count": 0,
+      "crypto_verified": false,
+      "retry_same_jwt": false,
+      "competing_state": null,
+      "calls": [
+        "https://fixture.invalid/api/inventory",
+        "https://fixture.invalid/api/catalog"
+      ]
+    },
+    "missing_sku": {
+      "passed": true,
+      "state": "input_required",
+      "reason": null,
+      "sign_count": 0,
+      "crypto_verified": false,
+      "retry_same_jwt": false,
+      "competing_state": null,
+      "calls": []
+    },
+    "offered_bad_price": {
+      "passed": true,
+      "state": "rejected",
+      "reason": "invalid_price",
+      "sign_count": 0,
+      "crypto_verified": false,
+      "retry_same_jwt": false,
+      "competing_state": null,
+      "calls": []
+    },
+    "text_sku": {
+      "passed": true,
+      "state": "completed",
+      "reason": null,
+      "sign_count": 1,
+      "crypto_verified": true,
+      "retry_same_jwt": true,
+      "competing_state": "rejected",
+      "calls": [
+        "https://fixture.invalid/api/inventory",
+        "https://fixture.invalid/api/catalog",
+        "https://fixture.invalid/api/inventory",
+        "https://fixture.invalid/api/catalog"
+      ]
+    },
+    "claim_mismatch": {
+      "passed": true,
+      "state": "rejected",
+      "reason": "claim_mismatch",
+      "sign_count": 0,
+      "crypto_verified": false,
+      "retry_same_jwt": false,
+      "competing_state": null,
+      "calls": [
+        "https://fixture.invalid/api/inventory",
+        "https://fixture.invalid/api/catalog"
+      ]
+    },
+    "grade_mismatch": {
+      "passed": true,
+      "state": "rejected",
+      "reason": "grade_mismatch",
+      "sign_count": 0,
+      "crypto_verified": false,
+      "retry_same_jwt": false,
+      "competing_state": null,
+      "calls": [
+        "https://fixture.invalid/api/inventory",
+        "https://fixture.invalid/api/catalog"
+      ]
+    }
+  },
+  "all_passed": true
+}

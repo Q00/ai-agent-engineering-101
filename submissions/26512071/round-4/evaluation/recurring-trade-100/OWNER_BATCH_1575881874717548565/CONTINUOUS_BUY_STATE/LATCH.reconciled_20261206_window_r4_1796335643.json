@@ -1,0 +1,16 @@
+{
+ "reason": "uncertain_outcome:halted_no_automatic_retry",
+ "created": 1796335654.1665788,
+ "window_id": "r4_1796335643",
+ "reconciled": {
+  "at": 1796483264.5320835,
+  "by": "claude side session",
+  "owner_chat": "2026-12-06 \"풀고 예산 올려\"",
+  "evidence": [
+   "windows/r4_1796335643/WINDOW_RESULT.json new paid_units 0, hold_receipts 0, new_receipts []",
+   "owner_batch ledger_status committed 295.11182 tOKRW, unresolved 0",
+   "public ledger: no supply event for kimchyoungman between 12/04 05:13 and 09:56"
+  ],
+  "conclusion": "no purchase happened in the latched window; latch archived, not deleted"
+ }
+}

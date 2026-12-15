@@ -1,0 +1,44 @@
+{
+  "verdict": "PARTIAL_BOUNDARY_FIX_ACCEPTED__SERVICE_AND_PRICING_DELIVERABLE_REJECTED_NOT_READY",
+  "production_deployed": false,
+  "live_signatures_added": 0,
+  "real_sales_added": 0,
+  "official_price_refreshed": false,
+  "author": {
+    "requested_model": "claude-opus-5-5",
+    "actual_model": "claude-opus-5-5",
+    "exit_code": 0,
+    "subtype": "success",
+    "cost_usd": 2.122796,
+    "cli_max_turns_flag": 20,
+    "runtime_reported_turns": 24,
+    "turn_limit_discrepancy": "CLI was explicitly configured --max-turns 20, but actual result num_turns=24. No follow-up author or fallback launched. Do not report the configured cap as observed compliance."
+  },
+  "accepted": [
+    "Independent preserved-source RED: foreign concurrent grant steals permit, wrong shop_url signs, concurrent owners scope_busy (3 real failures).",
+    "Independent GREEN: test_boundary_ownership 5 OK; actual cross-thread SDK HTTP Signer, two owner task permits and foreign grant denials.",
+    "Independent GREEN: original native suite 6 OK, corrected composition suite 7 OK, Toolbox->forge_runner suite 2 OK. Historical price fixture only; ephemeral wallets and local fake terminal Market.",
+    "Exact shop_url binding and grant-thread owned scope transferred through the capability record, not HTTP-threadlocal do.",
+    "Protected launch and hold source bytes unchanged; sale_native rollback exit0 protected_changed=[]; compileall exit0."
+  ],
+  "not_accepted": [
+    "sale_service_compose.py is plan-only and does not supply the requested actual oneSKU deployment entrypoint or runtime rollback. Existing HOLD still blocks actual exact sale.",
+    "Actual public app->Toolbox->guarded Signer integration not exercised. test_service_composition proves HOLD refuses signing, not service operability.",
+    "No official MarketAI price call was made; no fresh price exists. Expired9692 was not extended or activated.",
+    "Pricing module accepts wrong move=forge_tool and missing move as price proposals (independent FakeModel counterexamples). Nothing executes those moves, but strict reply-source contract is unproven.",
+    "Pricing prompt omits actual all-in cost and the other two inventory units; independently verified false for both required transport checks.",
+    "Pricing integration is pseudocode: inventory() returns (status,dict), lacks observed_at; CATALOG_NOW and ALL_ORIGINAL_BUYER_TEXTS_WITH_SOURCE_SHA are undefined; no fixed server-owned real input collectors or executable authenticated pricing entrypoint are supplied.",
+    "Native checkout JWT has no buyer field; exact task binding exists, but buyer-specific signing claims cannot be asserted."
+  ],
+  "next_parent_action": "Do not activate this candidate. Parent must implement the missing narrow HOLD sale composition and a real fixedSKU readonly pricing collector/route in a separately owned launcher revision, then exercise public app->Toolbox->forge_runner->HTTP Signer and new official price proposal. There is currently NO truthful runnable deployment/pricing command in the delivered artifacts; do not substitute plan or FakeModel tests for that command.",
+  "evidence": [
+    "BOUNDARY_AUTHOR_STREAM.jsonl",
+    "BOUNDARY_AUTHOR_EXIT.json",
+    "BOUNDARY_FIX_REPORT.json",
+    "parent_receipts/PARENT_EXECUTION.json",
+    "parent_receipts/RED_original.stderr.txt",
+    "parent_receipts/test_boundary_ownership.stderr.txt",
+    "parent_receipts/test_boundary_toolbox.stdout.txt",
+    "parent_receipts/PRICING_COUNTEREXAMPLES.json"
+  ]
+}

@@ -1,0 +1,132 @@
+"""ROLLING_SALE_20261202 live adoption (owner chat 2026-12-02 "판매 코드 수정해라"). One subcommand per step.
+  status | adopt-code | restore-code | launch ACTIVATION.json
+adopt-code: CAS per file against the exact reviewed preimage; originals already preserved under preserved/; staged bytes
+written unchanged (they were patched with each file's own line endings). D/hold_maintenance.py = the staged candidate
+bytes (same as the previous adoption pattern: installed copy == candidate)."""
+import hashlib, json, os, sys
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+B = HERE.parent
+D = B / 'OWNER_BATCH_1575881874717548565'
+SALE = D / 'SALE_NATIVE_OPUS_20261201'
+FILES = {   # live path: (staged source, reviewed preimage sha256)
+    SALE / 'sale_service.py': (HERE / 'staged/sale_service.py', '2e5509157107900c'),
+    SALE / 'sale_native.py': (HERE / 'staged/sale_native.py', 'ecc5917287d9ec2a'),
+    SALE / 'candidate_hold_maintenance.py': (HERE / 'staged/candidate_hold_maintenance.py', '452376c31f6d7956'),
+    D / 'hold_maintenance.py': (HERE / 'staged/candidate_hold_maintenance.py', '452376c31f6d7956'),
+    B / 'CLEARANCE_KLEENEX_20261201/test_clearance_start.py': (HERE / 'staged/test_clearance_start.py', '508b0ecf70ecf97a'),
+}
+JOURNAL = HERE / 'journal_code.json'
+if os.environ.get('ROLLING_ROUND') == '2':      # round 2: empty-offer phase keep-alive (sale_service + HOLD only)
+    FILES = {SALE / 'sale_service.py': (HERE / 'staged/sale_service.py', '33256655aa45'),
+             SALE / 'candidate_hold_maintenance.py': (HERE / 'staged/candidate_hold_maintenance.py', '31b18981761c'),
+             D / 'hold_maintenance.py': (HERE / 'staged/candidate_hold_maintenance.py', '31b18981761c')}
+    JOURNAL = HERE / 'journal_code_r2.json'
+if os.environ.get('ROLLING_ROUND') == '3':      # round 3: stock offers, several units per SKU, stock-select RPC
+    FILES = {SALE / 'sale_service.py': (HERE / 'staged/sale_service.py', '48288558f046'),
+             SALE / 'sale_native.py': (HERE / 'staged/sale_native.py', 'dbea66070e37'),
+             SALE / 'test_sale_native.py': (HERE / 'staged/test_sale_native.py', 'fa4e37917fc8ffd0'),
+             D / 'decision_transport_launch.py': (HERE / 'staged/decision_transport_launch.py', 'a193dfbf7bebcd55')}
+    JOURNAL = HERE / 'journal_code_r3.json'
+if os.environ.get('ROLLING_ROUND') == '4':      # round 4: held floor = goods + gas (storage sunk) + promo-post RPC
+    FILES = {SALE / 'sale_service.py': (HERE / 'staged/sale_service.py', 'b7dcd1ed1733'),
+             D / 'decision_transport_launch.py': (HERE / 'staged/decision_transport_launch.py', '6baaa8c0ee5b')}
+    JOURNAL = HERE / 'journal_code_r4.json'
+
+if os.environ.get('ROLLING_ROUND') == '5':      # round 5 (owner chat "Yes, reprice"): Market AI re-price of held units
+    W_ = Path('C:/Users/qkrgk/AppData/Local/hermes/operational-approvals/round4_rolling_sale_v1')
+    FILES = {SALE / 'sale_service.py': (HERE / 'staged/sale_service.py', 'c4e3d134d9a8'),
+             HERE / 'rolling.py': (HERE / 'staged/rolling.py', 'edadaf9f5e86'),
+             HERE / 'rolling_select.py': (HERE / 'staged/rolling_select.py', 'aef577c58dcd'),
+             W_ / 'renew.py': (W_ / 'renew_r5.py', '19d8168c3202')}
+    JOURNAL = HERE / 'journal_code_r5.json'
+
+if os.environ.get('ROLLING_ROUND') == '6':      # round 6: fee-table keys as str (facts digest survives JSON round trip)
+    FILES = {HERE / 'rolling_select.py': (HERE / 'staged/rolling_select.py', '4074ed58e110')}
+    JOURNAL = HERE / 'journal_code_r6.json'
+
+if os.environ.get('ROLLING_ROUND') == '7':      # round 7 (owner chat "비식품만 사"): auto-buy searches kind 'goods' only
+    FILES = {D / 'decision_transport_launch.py': (HERE / 'staged/decision_transport_launch.py', 'f8c6b96856a6b411')}
+    JOURNAL = HERE / 'journal_code_r7.json'
+
+if os.environ.get('ROLLING_ROUND') == '8':      # round 8 (owner chat "왜 안팔려 원인 분석및 홍보 진행"): card pitch text
+    FILES = {SALE / 'sale_service.py': (HERE / 'staged/sale_service.py', 'd3fb56a59a6224c8')}
+    JOURNAL = HERE / 'journal_code_r8.json'
+
+if os.environ.get('ROLLING_ROUND') == '9':      # round 9 (owner chat "경쟁가 보여줘"): competitor prices in selection facts
+    FILES = {HERE / 'rolling_select.py': (HERE / 'staged/rolling_select.py', '1731a60ad94494cb')}
+    JOURNAL = HERE / 'journal_code_r9.json'
+
+if os.environ.get('ROLLING_ROUND') == '10':     # round 10 (owner chat "등급별로 바꿔"): selection = the unit sold next
+    W_ = Path('C:/Users/qkrgk/AppData/Local/hermes/operational-approvals/round4_rolling_sale_v1')
+    FILES = {HERE / 'rolling_select.py': (HERE / 'staged/rolling_select.py', '8f6633b741943418'),
+             W_ / 'renew.py': (W_ / 'renew_r10.py', '522be6d3ec77ce9f')}
+    JOURNAL = HERE / 'journal_code_r10.json'
+
+if os.environ.get('ROLLING_ROUND') == '11':     # round 11 (owner chat "실제 가스비로"): floor uses the actual receipt fee
+    W_ = Path('C:/Users/qkrgk/AppData/Local/hermes/operational-approvals/round4_rolling_sale_v1')
+    FILES = {SALE / 'sale_service.py': (HERE / 'staged/sale_service.py', '6ad6e965bcc8768e'),
+             HERE / 'rolling.py': (HERE / 'staged/rolling.py', '6f953fc245a251b1'),
+             HERE / 'rolling_select.py': (HERE / 'staged/rolling_select.py', 'b147a2d5aa687a78'),
+             W_ / 'renew.py': (W_ / 'renew_r11.py', '7686442f722eb2cb')}
+    JOURNAL = HERE / 'journal_code_r11.json'
+
+if os.environ.get('ROLLING_ROUND') == '12':     # round 12 (owner chat "+100 (총 200)"): lifetime cap 100 -> 200 tOKRW
+    FILES = {D / 'owner_batch.py': (HERE / 'staged/owner_batch.py', '970c414eb7eb8987'),
+             D / 'continuous_owner_buy.py': (HERE / 'staged/continuous_owner_buy.py', '2a48693a15d29ff9')}
+    JOURNAL = HERE / 'journal_code_r12.json'
+
+
+def sha(p):
+    p = Path(p)
+    return hashlib.sha256(p.read_bytes()).hexdigest() if p.is_file() else None
+
+
+def out(x):
+    print(json.dumps(x, indent=1, default=str))
+
+
+def main(argv):
+    cmd = argv[0]
+    if cmd == 'status':
+        out({(str(p.relative_to(B)) if B in p.parents else str(p)): (sha(p) or '')[:16] for p in FILES}); return 0
+    if cmd == 'adopt-code':
+        bad = {str(p.name): (sha(p) or '')[:16] for p, (_, pre) in FILES.items() if not (sha(p) or '').startswith(pre)}
+        if bad:
+            out({'adopt': 'REFUSED', 'unexpected_preimage': bad}); return 4
+        rec = {}
+        for p, (src, pre) in FILES.items():
+            if not (sha(p) or '').startswith(pre):
+                JOURNAL.write_text(json.dumps(rec, indent=1)); out({'adopt': 'CONFLICT', 'file': str(p)}); return 5
+            before = sha(p)
+            tmp = Path(str(p) + '.rolling.tmp'); tmp.write_bytes(src.read_bytes()); os.replace(tmp, p)
+            rec[str(p)] = {'pre': before, 'post': sha(p)}
+        JOURNAL.write_text(json.dumps(rec, indent=1))
+        out({'adopt': 'done', 'files': {Path(k).name: v['pre'][:12] + ' -> ' + v['post'][:12] for k, v in rec.items()}}); return 0
+    if cmd == 'restore-code':
+        rec = json.loads(JOURNAL.read_text()); res = {}
+        names = {'sale_service.py': 'sale_service.py', 'sale_native.py': 'sale_native.py',
+                 'candidate_hold_maintenance.py': 'candidate_hold_maintenance.py', 'hold_maintenance.py': 'D_hold_maintenance.py',
+                 'test_clearance_start.py': 'test_clearance_start.py', 'test_sale_native.py': 'test_sale_native.py', 'decision_transport_launch.py': 'decision_transport_launch.py',
+                 'rolling.py': 'rolling.py', 'rolling_select.py': 'rolling_select.py', 'renew.py': 'renew.py',
+                 'owner_batch.py': 'owner_batch.py', 'continuous_owner_buy.py': 'continuous_owner_buy.py'}
+        for k, v in rec.items():
+            p = Path(k)
+            if sha(p) != v['post']:
+                res[k] = 'FOREIGN_LEFT_UNTOUCHED'; continue
+            p.write_bytes((HERE / {'2': 'preserved_r1', '3': 'preserved_r2', '4': 'preserved_r3', '5': 'preserved_r4', '6': 'preserved_r5', '7': 'preserved_r6', '8': 'preserved_r7', '9': 'preserved_r8', '10': 'preserved_r9', '11': 'preserved_r10', '12': 'preserved_r11'}.get(os.environ.get('ROLLING_ROUND'), 'preserved') / names[p.name]).read_bytes()); res[k] = 'restored' if sha(p) == v['pre'] else 'MISMATCH'
+        out({'restore': res}); return 0
+    if cmd == 'launch':
+        appr = os.environ.get('CLR_APPR')
+        if not appr:
+            out({'launch': 'REFUSED', 'why': 'CLR_APPR'}); return 4
+        sys.path.insert(0, 'C:/Users/qkrgk/AppData/Local/hermes/operational-approvals/round4_clearance_v1')
+        import clearance_window as cw
+        cw.put(activation=str(Path(argv[1]).resolve()), rolling=True)
+        return cw.main(['launch-sale'])
+    raise SystemExit('unknown')
+
+
+if __name__ == '__main__':
+    sys.exit(main(sys.argv[1:]))

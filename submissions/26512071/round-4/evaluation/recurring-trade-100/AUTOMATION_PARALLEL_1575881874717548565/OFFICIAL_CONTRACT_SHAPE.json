@@ -1,0 +1,81 @@
+{
+ "at": "2026-11-27T21:17:50+0900",
+ "note": "sanitized: keys/types/counts only; no values, no tokens, no join, no key reads",
+ "official_catalog_get": {
+  "bytes": 1208171,
+  "candidate_parser_keys": [
+   "kind",
+   "list_price",
+   "name",
+   "shelf_hours",
+   "sku"
+  ],
+  "candidate_parser_rows": 5629,
+  "ok": true,
+  "rows_found": true,
+  "sha256": "26e6d479cd3843ab83805b56467497d6f1694829baf80471256aa9aaff4db3b6",
+  "shape": {
+   "len": 5629,
+   "row_keys": [
+    "category",
+    "kind",
+    "list_price",
+    "name",
+    "shelf_hours",
+    "sku"
+   ],
+   "row_types": [
+    "dict"
+   ],
+   "type": "array"
+  }
+ },
+ "once": true,
+ "owned_demand_collect": {
+  "observations": 188,
+  "ok": true,
+  "shape": {
+   "children": {
+    "collected_at": {
+     "type": "float"
+    },
+    "observations": {
+     "len": 188,
+     "row_keys": [
+      "at",
+      "author",
+      "data",
+      "handled",
+      "ref",
+      "src",
+      "text",
+      "trunc"
+     ],
+     "row_types": [
+      "dict"
+     ],
+     "type": "array"
+    },
+    "sources": {
+     "keys": [
+      "forum",
+      "ops_memory"
+     ],
+     "type": "object"
+    }
+   },
+   "keys": [
+    "collected_at",
+    "observations",
+    "sources"
+   ],
+   "type": "object"
+  },
+  "sources": {
+   "forum": "ok",
+   "ops_memory": "ok"
+  },
+  "with_ref": 188
+ },
+ "schema": "official-contract-shape-v1"
+}

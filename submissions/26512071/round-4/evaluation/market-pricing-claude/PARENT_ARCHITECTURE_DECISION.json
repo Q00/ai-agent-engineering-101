@@ -1,0 +1,40 @@
+{
+  "status": "snapshot-adapter-stage-authorized-not-activated",
+  "review": "Read-only sa-0-65526aca; conditional static feasibility, not execution proof",
+  "source_v4": "tools/.deprecated/adaptive_price_refresh@4/logic.py",
+  "raw_sha256": "0ee41d16dd9832e3ed2186f00a5067a5f557a735a8d633362366bdc3cdfa071b",
+  "business_rule_boundary": "Market-authored price unchanged; owned factual eligibility and financial rejection only. No clamping, substitution or synthetic observations. Isolated native I/O; honest metadata adaptation.",
+  "existing_outputs_unreviewed": [
+    {
+      "file": "adaptive_price_cache.json",
+      "sha256": "ff5d3a0fda1c4494ded7fb7a3a06e7bfc028945a235316e616d3c6312abc44d4",
+      "keys": [
+        "cursor",
+        "last_hash",
+        "settles",
+        "evidence_fetched_at"
+      ],
+      "cursor": 0,
+      "policy_count": 0,
+      "settlement_count": 0
+    },
+    {
+      "file": "adaptive_price_policy.json",
+      "sha256": "8acc9246d82e2255e6dd46931507dfc3c0259c7819ae4a3c97dfc800c848231a",
+      "keys": [
+        "schema",
+        "generated_at",
+        "bounds_sha256",
+        "tool_sha256",
+        "ledger",
+        "params",
+        "prices"
+      ],
+      "cursor": null,
+      "policy_count": 3,
+      "settlement_count": 0
+    }
+  ],
+  "next_process": "proc_77ed3a3a3611",
+  "consumer": "parent must independently run snapshot audit, then verify real consumer closure and external price adoption. No child success claim suffices."
+}

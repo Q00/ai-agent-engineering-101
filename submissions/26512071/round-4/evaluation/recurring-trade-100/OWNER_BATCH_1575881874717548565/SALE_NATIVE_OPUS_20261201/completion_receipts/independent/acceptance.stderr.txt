@@ -1,0 +1,39 @@
+test_missing_parent_authority_after_load_closes (__main__.Acceptance.test_missing_parent_authority_after_load_closes) ... FAIL
+test_owned_source_closure_drift_after_load_closes (__main__.Acceptance.test_owned_source_closure_drift_after_load_closes) ... FAIL
+test_signed_obligation_removes_public_availability (__main__.Acceptance.test_signed_obligation_removes_public_availability) ... FAIL
+
+======================================================================
+FAIL: test_missing_parent_authority_after_load_closes (__main__.Acceptance.test_missing_parent_authority_after_load_closes)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\verify_completion_acceptance.py", line 20, in test_missing_parent_authority_after_load_closes
+    self.assertFalse(self.rt.is_open(),'Runtime remains open after Parent activation disappears')
+AssertionError: True is not false : Runtime remains open after Parent activation disappears
+
+======================================================================
+FAIL: test_owned_source_closure_drift_after_load_closes (__main__.Acceptance.test_owned_source_closure_drift_after_load_closes)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\verify_completion_acceptance.py", line 26, in test_owned_source_closure_drift_after_load_closes
+    self.assertFalse(self.rt.is_open(),'Runtime never revalidates authority/source closure after load')
+AssertionError: True is not false : Runtime never revalidates authority/source closure after load
+
+======================================================================
+FAIL: test_signed_obligation_removes_public_availability (__main__.Acceptance.test_signed_obligation_removes_public_availability)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\verify_completion_acceptance.py", line 33, in test_signed_obligation_removes_public_availability
+    self.assertEqual(c.get('products'),[],'Card still advertises already-obligated unit')
+AssertionError: Lists differ: [{'sku': 'Ge7c7a1f6', 'unit': 'u-dd53f4c44960', 'grade': 'C', 'price': 9692}] != []
+
+First list contains 1 additional elements.
+First extra element 0:
+{'sku': 'Ge7c7a1f6', 'unit': 'u-dd53f4c44960', 'grade': 'C', 'price': 9692}
+
+- [{'grade': 'C', 'price': 9692, 'sku': 'Ge7c7a1f6', 'unit': 'u-dd53f4c44960'}]
++ [] : Card still advertises already-obligated unit
+
+----------------------------------------------------------------------
+Ran 3 tests in 4.541s
+
+FAILED (failures=3)

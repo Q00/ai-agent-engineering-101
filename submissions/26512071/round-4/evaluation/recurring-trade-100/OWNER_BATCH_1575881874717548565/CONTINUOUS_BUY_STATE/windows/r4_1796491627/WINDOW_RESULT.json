@@ -1,0 +1,249 @@
+{
+  "window_id": "r4_1796491627",
+  "kind": "paid",
+  "reason": "execution_returned_verify_receipts",
+  "runner_state": "execution_returned_verify_receipts",
+  "total": {
+    "paid_units": 24,
+    "hold_receipts": 24,
+    "ready_false": 24
+  },
+  "new": {
+    "paid_units": 1,
+    "hold_receipts": 1,
+    "ready_false": 1
+  },
+  "new_receipts": [
+    [
+      27,
+      "G00c60e91",
+      "q-dca22c65afcd5374",
+      "0x78e2d0a0b65765438d755637701d88854a1dc202d87a334a9ca6ffe5884548ca",
+      "held_pending_registration",
+      0
+    ]
+  ],
+  "remaining_wei": 144959180000000000000,
+  "market_decision": {
+    "sku": "G00c60e91",
+    "proposed_purchase_qty": 2,
+    "expected_resale_credits": null
+  },
+  "runner_out": {
+    "state": "execution_returned_verify_receipts",
+    "nonce": "od-1eb7b4a719b09eaa3736ba9ddd77b773",
+    "market_decision": {
+      "catalog_snapshot_sha256": "8da9e750e7be7ca281fcdc22edecd8ef22fb82e12d418f8a15a90e2f3f94b249",
+      "customer_conditions": {
+        "grade": null,
+        "max_credits": null,
+        "min_life_s": null
+      },
+      "customer_explicit_qty": null,
+      "demand_kind": "customer_request",
+      "demand_source_id": "34987",
+      "demand_source_sha256": "8217861765492db810587a01092923e7d798acf98bbc8365e968f55b8b041d83",
+      "lease_id": "od-lease-f81024e94acbb418",
+      "proposed_purchase_qty": 2,
+      "proposed_purchase_qty_label": "inventory_estimate_not_customer_order",
+      "rationale": "\ucee4\ud53c 12\uac1c\uc785\uc5d0 \ub300\ud55c \ucd5c\uadfc \ubc18\ubcf5 \uc218\uc694\uac00 34987 \ubc0f 35056\uc5d0 \ud655\uc778\ub418\uba70, \ud310\ub9e4\uc810\uacfc \uc0c1\ud488 \uc548\ub0b4\uc5d0 \ub300\ud55c \uae0d\uc815 \ud3c9\uac00\ub3c4 \uc788\uc5b4 2\uac1c \uc18c\ub7c9 \uc7ac\uace0\uac00 \uc815\ub2f9\ud654\ub429\ub2c8\ub2e4.",
+      "resale_credits": 11000,
+      "schema": "owner-batch-market-decision-v1",
+      "server_nonce": "od-1eb7b4a719b09eaa3736ba9ddd77b773",
+      "sku": "G00c60e91"
+    },
+    "execution": {
+      "ok": true,
+      "executed": true,
+      "receipts": [
+        {
+          "unit_index": 1,
+          "qid": "q-dca22c65afcd5374",
+          "unit": "u-6270de9f6ef2",
+          "tx": "0x78e2d0a0b65765438d755637701d88854a1dc202d87a334a9ca6ffe5884548ca",
+          "cost": 9869,
+          "ready": false,
+          "state": "held_pending_registration",
+          "certificate_verified": true,
+          "facts_sha256": "156e72e7ef9667a48f1546606045256387490ec4513082e05e998539b384d0c1"
+        }
+      ],
+      "http_status": 200
+    },
+    "held_receipt_readback": [
+      [
+        "G51cdde1a",
+        "q-b3c3acc1b9888541",
+        "0xe3afdc406adde8894aef7fe8fb8fb728720698d097a045a2e424611e4883e558",
+        "held_pending_registration",
+        0
+      ],
+      [
+        "G2f0cd216",
+        "q-a05245ff9ea91015",
+        "0x5f4d703f52c1f39d9615510401acad85cb55779b52b6ef27634f02bd52e92c80",
+        "held_pending_registration",
+        0
+      ],
+      [
+        "G02f9f99c",
+        "q-e9a6308187dc409e",
+        "0x054253500a645b8b287021076521f609a4470ecb439eb5aa05a3a7453b1afa4d",
+        "held_pending_registration",
+        0
+      ],
+      [
+        "G02f9f99c",
+        "q-33dafa8f60a05a95",
+        "0x075d520d9678fe2c8226a550ed5d5cf46d774c3d5207e4284b9dc428961848de",
+        "held_pending_registration",
+        0
+      ],
+      [
+        "G180066f2",
+        "q-f1660eb5e5b70e33",
+        "0x8e4cf560c1d6db51f1a15226a594bfcfe147d957fac6023fb4659cf2faf36ecb",
+        "held_pending_registration",
+        0
+      ],
+      [
+        "Ge7c7a1f6",
+        "q-3c74a8b6c9d2608b",
+        "0xa42c16e7f8fe0a342315565abf4ff9d65211ce480aaf116349003d7ada2e1306",
+        "held_pending_registration",
+        0
+      ],
+      [
+        "Ge7c7a1f6",
+        "q-f49d58631ec60483",
+        "0xba1c064c4309bfc2a95efa6738a96abc24b0acb3f517e412ac254d11f61ebac7",
+        "held_pending_registration",
+        0
+      ],
+      [
+        "G02a83f63",
+        "q-5312cc9ff15c4e21",
+        "0xa2635dbbdec7c2b32a17c494fe7a01fa4c3a73df752b9fa6b8f5b7daaa3d750a",
+        "held_pending_registration",
+        0
+      ],
+      [
+        "G9cb0dff4",
+        "q-081dff7617dc9542",
+        "0x505af77d79b414d8c00b0affd3cc2b24ca6bcabea81e352359e52f53f331bd19",
+        "held_pending_registration",
+        0
+      ],
+      [
+        "Ge4f2abc0",
+        "q-03fbed0a69f01125",
+        "0xa3788df160743e21da379fa5ae2d1fb8483f15cc14fc7ff4813439efc88ec53f",
+        "held_pending_registration",
+        0
+      ],
+      [
+        "Ge7c7a1f6",
+        "q-4dd4cf3deba98da1",
+        "0x8566b445c337de7286b6a451be3efd3345b3e8d2ecfd5b0450553d4c248add3f",
+        "held_pending_registration",
+        0
+      ],
+      [
+        "G51cdde1a",
+        "q-58bdf88e85872c2e",
+        "0x42ed9d5b30864298f9abab174de524b6da009a505604bf9c55e9ccf3fb5c43f5",
+        "held_pending_registration",
+        0
+      ],
+      [
+        "G14707899",
+        "q-0ad8c792f07efcf0",
+        "0x3c968477538f97bbce9b4468fc46883235546cac991cf8a9a6b1612e30483371",
+        "held_pending_registration",
+        0
+      ],
+      [
+        "G0746760c",
+        "q-dd9a698b8cdf34e8",
+        "0x9680fd7da2f7da72e41692faebafe6d10753f992dd44e5bea0b922e3713cc8ec",
+        "held_pending_registration",
+        0
+      ],
+      [
+        "G9cb0dff4",
+        "q-ef182e7601ab6aa4",
+        "0xa03ba08300e666b849aa765ef84715baaf7304763388379111dd6fea9aea57cc",
+        "held_pending_registration",
+        0
+      ],
+      [
+        "G51cdde1a",
+        "q-10f1a3c72bb5b5e2",
+        "0xb352203c19d19db5a6fe6e07f199eaf670e35ac00715385489509d12eb81a723",
+        "held_pending_registration",
+        0
+      ],
+      [
+        "G6ccdd589",
+        "q-3747eb4da727574c",
+        "0x267a25ac1b29dcb334de2129ffdbce2b88d8904289e3fbea98fee7abf9aa6be5",
+        "held_pending_registration",
+        0
+      ],
+      [
+        "Ge7c7a1f6",
+        "q-c9b8fb05c2fe8598",
+        "0x35b158efc6946ccc673cefc4d288547294da21d45b7fb0d21b95045cdf8abe17",
+        "held_pending_registration",
+        0
+      ],
+      [
+        "G0746760c",
+        "q-27fe8b1b7cc9afbc",
+        "0x8776276f0f06f52b365b78a516077fcdf98fb0f176290b47c5c7f6c1a4fec3d8",
+        "held_pending_registration",
+        0
+      ],
+      [
+        "G00b8acf0",
+        "q-ec1a4bc66202c231",
+        "0xb36cac19364e1a2499174d7166d0998d2464bd1f001b1e0f3ea381d951f48a90",
+        "held_pending_registration",
+        0
+      ],
+      [
+        "G51f68711",
+        "q-396c91147d8d856f",
+        "0xecc0da3b6f16f6e20297cc4e3a568843d133822fcff36c223d9bbfaa117acf98",
+        "held_pending_registration",
+        0
+      ],
+      [
+        "G0cf961e9",
+        "q-4071e5b0be3af148",
+        "0xc9d0d1a1967e9817272dcfc48acb05acf2cc6401e6112b969b578078260fec2a",
+        "held_pending_registration",
+        0
+      ],
+      [
+        "G08522033",
+        "q-5854d9815aca5117",
+        "0xfcf16e55833aa6ca25bd83213aad7563a3580f0f3bcb774961aa9f47aa0b036e",
+        "held_pending_registration",
+        0
+      ],
+      [
+        "G00c60e91",
+        "q-dca22c65afcd5374",
+        "0x78e2d0a0b65765438d755637701d88854a1dc202d87a334a9ca6ffe5884548ca",
+        "held_pending_registration",
+        0
+      ]
+    ],
+    "ledger_after": {
+      "committed_wei": 355040820000000000000,
+      "remaining_wei": 144959180000000000000,
+      "unresolved": 0
+    }
+  }
+}

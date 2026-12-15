@@ -1,0 +1,13 @@
+name: kimchi_customer_checkout
+description: 김치 SKU G02f9f99c 고객 checkout. 인증 inventory/catalog을 fresh 조회해 qty=1, 가격, 현재 등급, 미래 expiry, 유한 양수 use_within_hours, nested cert+sig를 검증하고 kimchi-checkout-v1 durable reservation 후 shop JWT를 발급합니다. 동일 task는 fresh 검증과 원래 unit/price/claim/cert 일치 뒤 동일 JWT를 반환합니다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [kimchi_checkout_state_v1.json, kimchi_checkout_state_v1.tmp, kimchi_checkout_state_v1.json.lock, evaluation/sales-readiness/kimchi-checkout-fixtures]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 7
+replaces: kimchi_customer_checkout@6

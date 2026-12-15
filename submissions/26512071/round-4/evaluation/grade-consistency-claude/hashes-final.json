@@ -1,0 +1,76 @@
+{
+ "protected": {
+  "checkout_state_v3.json": {
+   "expected": "e783887ce8c6e9437062b02a26f6bd31e1158d7ac90d97e395cb717d6e18e0ad",
+   "now": "e783887ce8c6e9437062b02a26f6bd31e1158d7ac90d97e395cb717d6e18e0ad",
+   "unchanged": true
+  },
+  ".kit/gas_budget_guard.sqlite3": {
+   "expected": "debd1996865a2b96fd6f0579733bef1987591decbad8ba2921ccf51ee54af975",
+   "now": "debd1996865a2b96fd6f0579733bef1987591decbad8ba2921ccf51ee54af975",
+   "unchanged": true
+  },
+  ".kit/kimchi_one_unit_20261125.sqlite3": {
+   "expected": "eeb3e1cad7d1d8743373995a33a105615e1ff1f99487223a611bedf57f53b9de",
+   "now": "eeb3e1cad7d1d8743373995a33a105615e1ff1f99487223a611bedf57f53b9de",
+   "unchanged": true
+  },
+  "../../../scripts/round4/agent_kit.py": {
+   "expected": "183166a7e4c13b8e77309e9b52f244f35dbeb41d2a0e48166d136a278e7217e8",
+   "now": "183166a7e4c13b8e77309e9b52f244f35dbeb41d2a0e48166d136a278e7217e8",
+   "unchanged": true
+  },
+  "forum_pilot_state.json": {
+   "expected": "db35b664058446faae9632f16ca636d900cd7ac6581e43a41e14ae5af232c973",
+   "now": "db35b664058446faae9632f16ca636d900cd7ac6581e43a41e14ae5af232c973",
+   "unchanged": true
+  },
+  "forum_pilot_attempt_v2.json": {
+   "expected": "ef0c5f4cb4369a6b61469ff431817567ad1876d2a9a35fb2c5cb0ac3d3d6dc1d",
+   "now": "ef0c5f4cb4369a6b61469ff431817567ad1876d2a9a35fb2c5cb0ac3d3d6dc1d",
+   "unchanged": true
+  },
+  "market_runtime.py": {
+   "expected": "4862cbbc2231af3442ddb03190d93aa77c4808389b0e71d5f189c0b6c709535b",
+   "now": "4862cbbc2231af3442ddb03190d93aa77c4808389b0e71d5f189c0b6c709535b",
+   "unchanged": true
+  },
+  "tools/kimchi_customer_checkout/logic.py": {
+   "expected": "f6df69c72ba70611ae8adbfc29c4956dfd2d5be168f4808283c0e010792e15f7",
+   "now": "f6df69c72ba70611ae8adbfc29c4956dfd2d5be168f4808283c0e010792e15f7",
+   "unchanged": true
+  },
+  "tools/kimchi_customer_checkout/forge.json": {
+   "expected": "c4d8dcab2abb2e5247f3fee297172598ef570ac9356ded5d57ca07d7328f784f",
+   "now": "c4d8dcab2abb2e5247f3fee297172598ef570ac9356ded5d57ca07d7328f784f",
+   "unchanged": true
+  }
+ },
+ "changed": {
+  "customer_desk.py": "81d44bf990b818bc876e03374312042c9d3a3669770fe1749adde0128de8cbf9",
+  "evaluation/ai-led-design-claude/test_customer_desk.py": "c31372c9ce6c1bf6aa546b0bb29d268f1e1b11cce5222fa247fafb374e37ce49",
+  "evaluation/rules-and-traffic-claude/probe_ids.py": "60c30565dfde7f94f47316643c93ded4b2b8eb1183d3ea9210d2083bb723a4f4",
+  "evaluation/grade-consistency-claude/live_probe.py": "8ade2111da24e15223aa5724e75262dff120d2bfc6a54df2154ce95423e9fa7d",
+  "evaluation/grade-consistency-claude/settlement_review.py": "2dc963412e26dc9e8c25a370c45623906f196561e316a9a8b5bc2b89ae272a96",
+  "evaluation/grade-consistency-claude/stop_start.py": "266632bedcc07a2fe08d4f46b00f30cdde5804ad4a0c0d3cb81903c0abe6a017",
+  "evaluation/grade-consistency-claude/test_grade_consistency.py": "9e2940d885ee1c288d72795dd05c6d9ca81b6da0fd18fd876925b6b349c8740c"
+ },
+ "procs": {
+  "30696": [
+   1795614813.3592,
+   "cmd.exe /c \"C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\ai-led-design-claude\\run_runtime.cmd\""
+  ],
+  "28088": [
+   1795614813.5237,
+   "\".venv\\Scripts\\python.exe\"  -u \"evaluation\\ai-led-design-claude\\activate.py\" "
+  ],
+  "67000": [
+   1795614813.5336,
+   "\"C:\\Users\\qkrgk\\AppData\\Local\\Programs\\Python\\Python312\\python.exe\" -u \"evaluation\\ai-led-design-claude\\activate.py\" "
+  ],
+  "51876": [
+   1795607309.4915,
+   "\"C:\\Program Files (x86)\\cloudflared\\cloudflared.exe\" tunnel --no-autoupdate --metrics 127.0.0.1:20250 --logfile \"C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\public-recovery-claude\\cloudflared-18940-20261125T204829.log\" --url http://127.0.0.1:18940"
+  ]
+ }
+}

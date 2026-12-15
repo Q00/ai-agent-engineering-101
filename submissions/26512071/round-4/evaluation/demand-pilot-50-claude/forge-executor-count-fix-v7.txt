@@ -1,0 +1,1 @@
+실행·결제 금지. 공식 forge로 safe_supply_demand의 방금 보고한 치환 횟수 결함만 수정하세요. 고정 원본의 'kimchi-supply-intent-v1' 실제 횟수는 5이고 v1은 expected=4로 적어 모든 정상 분기를 거절합니다. 정확히 5회 assert로 수정하고 나머지 로직·SHA pin·write=[demand_supply_records]·wallet=[]·첫 testing 거절을 그대로 보존하세요. 실 quote·pay·confirm·재고조회는 하지 않습니다. 새 버전과 변경만 보고하세요. 부모가 실제 분기를 FakeKit/HTTP로 검증합니다.

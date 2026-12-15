@@ -1,0 +1,12 @@
+name: adaptive_price_refresh
+description: bounds와 공개 정산 원장을 읽어 SKU별 실거래 기반 가격을 계산하고 캐시합니다. 결제나 게시를 수행하지 않습니다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [adaptive_price_cache.json, adaptive_price_cache.json.tmp, adaptive_price_cache.json.lock]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 120
+logic: logic.py
+test: test.py
+version: 2
+replaces: adaptive_price_refresh@1

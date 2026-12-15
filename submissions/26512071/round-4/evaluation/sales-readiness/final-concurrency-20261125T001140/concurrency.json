@@ -1,0 +1,27 @@
+{
+  "fixture_only": true,
+  "source_sha256": "b0facb0ad8793ff41d9e23a80dfd676781d8ffe50f1332c9dfc525d7378c1b1b",
+  "rows": [
+    {
+      "state": "completed",
+      "data": {
+        "checkout_jwt": "FIXTURE-NOT-A-REAL-JWT-TASK0"
+      }
+    },
+    {
+      "state": "rejected",
+      "reason": "inventory_or_catalog_unavailable"
+    }
+  ],
+  "signs": [
+    {
+      "task": "TASK0",
+      "unit": "FIXTURE-UNIT"
+    }
+  ],
+  "exitcodes": [
+    0,
+    0
+  ],
+  "passed": true
+}

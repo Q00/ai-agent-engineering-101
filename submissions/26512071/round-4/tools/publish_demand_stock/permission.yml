@@ -1,0 +1,8 @@
+name: publish_demand_stock
+description: 신규 SKU 카드 게시기의 비활성 안전 골격입니다. 구현과 독립 검증이 완료되지 않아 항상 거절하며 카드나 다른 파일을 변경하지 않습니다.
+permission:
+  pay_limit: 0
+  timeout: 10
+logic: logic.py
+test: test.py
+version: 1

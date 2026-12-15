@@ -1,0 +1,9 @@
+name: market_read
+description: 공식 시장의 지정된 공개 문서와 카드 또는 읽기 전용 경로를 GET합니다. args: paths 배열
+permission:
+  network: [market.ourolabs.ai]
+  timeout: 45
+logic: logic.py
+test: test.py
+version: 2
+replaces: market_read@1

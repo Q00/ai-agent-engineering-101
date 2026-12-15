@@ -1,0 +1,101 @@
+{
+  "schema": "scope-amendment-engineering-receipt-v1",
+  "model": "claude-opus-5-5",
+  "author_scope": "engineering only (reject-only safety/routing); no SKU choice, no price, no demand interpretation",
+  "at": "2026-11-27T11:28:29.296431+00:00",
+  "accepted": false,
+  "execution_accepted": false,
+  "staged_files": {
+    "scope_amendment_guard.py": "f9bc758c9bc41737c142ee9169d3b22f8c1ff65d561c528e37b1e565e0546b15",
+    "scope_routing.py": "62064fcc97cb3dff28f89c7420f57020e682866fdea15114296fcdb61ae34f71",
+    "scope_quote_gate.py": "d180d2879f8f977b90cda7ebe7acb2f8297605f26e47e22ef837abbfe4397275",
+    "scope_forge_gate.py": "efbf1acf59b4d8da92062d3b6ba4278a9127379b81b0fa5017d88925afc51f85",
+    "scope_launch_gated.py": "57bb805019ef224b640ef777987085d3e50a260c7bc836a86525f5f18b8bd9f1",
+    "scope_apply.py": "4d9addc9b4c009d04584b9eeef47f1b84050a93da0a8304d567efd99ff5dd2f5",
+    "test_scope_amendment.py": "aa616d964f520c27273e80b3677b9052fd15727adb01f6af8febed7ab6f35cce",
+    "test_scope_routing.py": "e7fe6f939f5fb774723b49927a56e2aabaeec5b3b81229fe058e91ec76e139b7",
+    "test_scope_forge_gate.py": "70a80b045a8d1cea2995a2e5f23b8ea4ea88565a52f32c942bce85f726d5beb4",
+    "MARKET_GENERATION_BRIEF_scope_restock_100a.md": "c14b7be6ff42a950db1ed7928271fe531c750c44da5257a2b5def3cee21bd717",
+    "APPROVAL_TEMPLATE.json": "49a1bddf17885dfc8cbf3cc32274b0291330c40be80167815c05ac4ed6d6dcfd",
+    "write_receipt.py": "1769151b71a4fe4724c7d3afb944be0d4f5eb6374d7129e87f8976806a5224a1"
+  },
+  "evidence_files": {
+    "RUN_original27.txt": "b4737a38680f3a8a5b9b15d4f37e981782eb5e346a7541c04bdbe0794da05142",
+    "RUN_scope_amendment.txt": "9bd2249a30ccbc5be67f72db86ffa60347607b60ce67858a144a562d31047391",
+    "RUN_scope_routing.txt": "b3bd2c3031d12170894e7192749383d14f99b09efb5f0a3e0b2af801d5fda43f",
+    "RUN_scope_forge_gate.txt": "f32488f337e39a9dd555ae65a246ff79af4decc03fb1243f3fd6b774edc2c577",
+    "PREFLIGHT.stdout.json": "c2a1bf6b03a5ffe832b0622b9043302fffaf4ce77734fef922df7a5128f569b3",
+    "MIGRATION_COPY_PROOF.json": "b052db19439583943a17319e71274e8cbfbdd1389cb0aa3f117ad2346bd6392b",
+    "COMMANDS.txt": "f44e04bc3a66aafe50457ef96a76640de1e38d6658210b57afe816915af7f6e0",
+    "CHECKPOINT-1.json": "6e1c7c9ae3552d4198c49d31e96b297519c46d12a72aedca9adbeb564e590fd8"
+  },
+  "production_changed_files": [],
+  "original_guard_sha256": "51ed97fb1b3f83e2beb1a1c333fc83a6eaec5e43c7c4dd32024696f3354e931f",
+  "results": {
+    "RUN_original27.txt": [
+      "Ran 27 tests in 36.470s",
+      "OK"
+    ],
+    "RUN_scope_amendment.txt": [
+      "Ran 20 tests in 23.049s",
+      "OK"
+    ],
+    "RUN_scope_routing.txt": [
+      "Ran 9 tests in 0.348s",
+      "OK"
+    ],
+    "RUN_scope_forge_gate.txt": [
+      "Ran 6 tests in 0.412s",
+      "OK"
+    ],
+    "launcher_preflight": "ok=true (TEST gate); live scope gate slots original=OPEN correction=OPEN",
+    "migration_on_readonly_copy_of_real_ledger": "pre==post; canonical sha == SOURCE_BASELINE c3f666...ffccc; init 220c8154419839e0ba505ae653543794; spent 17088820000000000000; remaining 82911180000000000000; production DB bytes unchanged"
+  },
+  "design": {
+    "same_db": ".kit/recurring_trade_100_v1.sqlite3; same authority row/init/marker. Migration appends scope_amendment (1 row), amend_revocations, snapshots, amend_intents, amend_outcomes + triggers in ONE transaction, then separate anchor .amend1.json. Refuses missing/unprovisioned/corrupt/foreign/re-migrate; verifies authority/intents/outcomes canonical snapshot pre == post.",
+    "global_invariants_in_sqlite": "BEFORE INSERT triggers on intents (unmodified original guard) and amend_intents: lifetime 100 tOKRW all-in over both tables (exact split-decimal arithmetic), unresolved in either blocks both, review slot / quote / nonce unique across both, revoked/empty amendment blocks the new route at DB level. Single SQLite write lock = one transaction domain for both routes.",
+    "reuse_of_frozen_guard": "imports rg constants/SCOPE/_strict_int/regexes/RecurringLedger.connect (marker + authority check) and gas_budget_guard.normalize. rg._admit is hard-bound to the intents table, ELIGIBLE_SKUS and restock_records, so it cannot be reused for new SKUs without monkeypatching; it is never patched and the old route still runs it verbatim.",
+    "immutable_scope_read_conflict": "authority.scope keeps the 3 SKUs forever. rg.snapshot() and runtime status read only `intents` and would overstate remaining after a new-route buy: use AmendmentLedger.global_snapshot(). The triggers make the original admission fail closed (GuardUnavailable, nothing signed) when the combined line or a new-route UNKNOWN applies.",
+    "trusted_snapshot_binding": "official only when written by this module's own fetcher (pinned https catalog URL / owned demand_facts.collect). Caller-supplied fetch or dict => provenance fixture, refused by the production reader. Raw bytes + sha immutable. Not a cryptographic market attestation (process-trust boundary: whoever can write the DB file can lie).",
+    "sku_authorization": "per admission: exactly one catalog match in an accepted fresh catalog snapshot AND cited observation ids present + current in an accepted demand snapshot; original 3 SKUs refused on the new route; no caller SKU grant list exists anywhere.",
+    "conditions": "grade/max_credits/min_life_s stay null when not stated; explicit ones must match the same quote."
+  },
+  "tests_required_by_brief": {
+    "original27_green_unmodified": "RUN_original27.txt",
+    "empty_revoked_amendment": "test_empty_or_unaccepted_amendment_migration_refused, test_revoked_amendment_closes_new_route_only, test_inert_template_cannot_migrate",
+    "caller_arbitrary_sku": "test_caller_arbitrary_sku_and_original_sku_refused",
+    "fake_catalog": "test_fake_catalog_provenance_refused_by_production_reader",
+    "snapshot_tamper": "test_snapshot_tamper_and_stale_refused",
+    "old_unresolved_new_hold": "test_old_unresolved_holds_new_and_new_unresolved_holds_old",
+    "all_in_global_negative": "test_all_in_global_cap_negative_both_directions, test_exact_boundary_and_sql_trigger_cap_without_python",
+    "two_real_os_processes": "test_two_os_processes_old_and_new_route_cannot_exceed_100 (one OK, other REFUSED)",
+    "migration_snapshot_proof": "test_copy_migrate_preserves_authority_spent_remaining -> MIGRATION_COPY_PROOF.json"
+  },
+  "seam_label": "All positives use fixture-provenance snapshots / fixture logic: SEAM results, NOT official market business-tool success.",
+  "archive5_constraints": "MARKET_GENERATION_BRIEF_scope_restock_100a.md (S set, mandate, preintent path/schema, single-dir unresolved scan, deadline anchor, gate anchor, checkout journal)",
+  "readiness_today": "real root: new SKUs HOLD generic_checkout_unregistered + price_registry_unregistered + price_integration_scope (test_real_root_new_skus_are_honestly_held_today)",
+  "stages": {
+    "source_only_readiness": "DONE (this receipt)",
+    "production_migration": "PENDING parent approval (APPROVAL_TEMPLATE.json inert: accepted=false)",
+    "official_generation": "PENDING: market model via scope_launch_gated --run; engineering did not author the wrapper",
+    "acceptance": "PENDING parent",
+    "runtime_integration_deployment": "PENDING (candidate seams scope_routing + amendment_signer; production untouched)",
+    "trade": "NONE"
+  },
+  "parent_preserve": {
+    "actor": "68156 proc_08c0df5a678d not stopped/restarted",
+    "tunnel": "51876 / public URL untouched",
+    "old_gate": "FORGE_ONCE_1575716834458468373 untouched (tree digest asserted by gate tests)"
+  },
+  "pretrade_plan": [
+    "fresh global_snapshot: spent/commitments/remaining; zero UNKNOWN in both routes; amendment not revoked",
+    "fresh official catalog snapshot (own fetcher) + owned demand snapshot; market AI cites current customer obs ids and chooses exact SKU + resale (engineering never does)",
+    "checkout_readiness empty (native generic checkout + price registry + price-integration scope) else HOLD",
+    "authenticated inventory: no unit of that SKU held (per-SKU unsold <= 1); prior unit proven settled for rebuy",
+    "fresh authenticated 402 quote, unit = 1, deadline <= now + 120, payee only from that quote",
+    "review slot unused in both routes (>= 1800 s between admissions)",
+    "quote_gate: positive net after ceil(1%)+210 fees, gas reserve and storage (inside total); no warranty, no loan, no below-cost",
+    "all-in (value + gas_limit x max_fee) <= global remaining"
+  ],
+  "commit": "not committed (brief: Do not commit)"
+}

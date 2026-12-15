@@ -1,0 +1,126 @@
+{
+ "mode": "drycheck",
+ "blockers": [],
+ "binding": {
+  "sources": {
+   "evaluation/recurring-trade-100/FORGE_ONCE_1575716834458468373/migration/parent_reload.py": "fdacab88c5e1cb9a0d9310675ba06fa34a374aab5830c57c5157f8a141273f05",
+   "evaluation/recurring-trade-100/FORGE_ONCE_1575716834458468373/migration/migrate_activation.py": "3668b0e0948f6ce301471b6cc26727601ab06580be422b22ce6e9e666502def4",
+   "evaluation/recurring-trade-100/FORGE_ONCE_1575716834458468373/run_gated.cmd": "153f41dd88799fcaaeb4c0573da880691abd57b935666fa30dd43496aea573c8",
+   "evaluation/recurring-trade-100/FORGE_ONCE_1575716834458468373/launch_gated.py": "11c80fa44cc13edf9ba79c1e30b78ce8ddf1f17edd5c134320956b61b81f89f3"
+  },
+  "actor": {
+   "pid": 43704,
+   "birth": 1795753323.085732
+  },
+  "tree": [
+   [
+    43704,
+    1795753323.0857
+   ]
+  ],
+  "tunnel": {
+   "pid": 51876,
+   "birth": 1795607309.4915
+  },
+  "init_id": "220c8154419839e0ba505ae653543794",
+  "ledger": {
+   "intents": 2,
+   "spent_wei": "17088820000000000000",
+   "remaining_wei": "82911180000000000000",
+   "unresolved": []
+  },
+  "migration_binding_sha256": "3652930a7f642b2a1ab6870daa314b8914aab29434c7ef9ec41794da8e5a6359"
+ },
+ "binding_sha256": "01b66365b00e95bb190c6c0a566349387d51a072b9854b7f3fe9712cb37a6737",
+ "gate": {
+  "marker": "FORGE_ONCE_1575716834458468373/forge_gate/v1",
+  "kind": "live",
+  "state": "COMPLETED",
+  "admission_exists": true,
+  "original_enter_exists": true,
+  "completion_exists": true,
+  "denied_events": 4,
+  "run_accepted": false
+ },
+ "migration_blockers": [],
+ "owned_tree": [
+  {
+   "pid": 43704,
+   "ppid": 50844,
+   "birth": 1795753323.0857,
+   "cmd": "\"C:\\Users\\qkrgk\\AppData\\Local\\Programs\\Python\\Python312\\python.exe\" -s -u \"evaluation\\recurring-trade-100\\FORGE_ONCE_1575716834458468373\\launch_gated.py\" --run "
+  }
+ ],
+ "tunnel_record": {
+  "pid": 51876,
+  "birth": 1795607309.4915,
+  "cmdline": "\"C:\\Program Files (x86)\\cloudflared\\cloudflared.exe\" tunnel --no-autoupdate --metrics 127.0.0.1:20250 --logfile \"C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\public-recovery-claude\\cloudflared-18940-20261125T204829.log\" --url http://127.0.0.1:18940",
+  "metrics": "127.0.0.1:20250",
+  "log": "evaluation\\public-recovery-claude\\cloudflared-18940-20261125T204829.log",
+  "public_url": "https://reconstruction-hundreds-nicholas-pickup.trycloudflare.com",
+  "connector": {
+   "hostname": "reconstruction-hundreds-nicholas-pickup.trycloudflare.com",
+   "ready_connections": 1,
+   "connector_id": "4c2822be-0c7e-49b0-ac79-b9c2c64b5268"
+  },
+  "dns_public": true,
+  "started_at": "2026-11-25T20:48:42+0900"
+ },
+ "mrep": {
+  "root": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4",
+  "blockers": [],
+  "already_migrated": false,
+  "binding": {
+   "sources": {
+    "archive": "bcb86da03c15512ea1fbb8a24606963bc428d6b05e9f94c9f496b04d6953bc8c",
+    "b1": "f641aef09e781335754bd69eccd7297fed43ee9836304e034648614f345cfe53",
+    "demand_facts": "f60b3f0dfb593c21fcc8850b1ad382adaae1400a67d6b322eb29fb917072dca8",
+    "guard": "51ed97fb1b3f83e2beb1a1c333fc83a6eaec5e43c7c4dd32024696f3354e931f",
+    "helper": "54f3c228bdb92f76314dd4df91f02bf5fa5b2b786f3e4c70af1cb2b0d1beb97a",
+    "init_marker": "81b896a38be8aef34779e6d8b2a24a915746c9a4c38828a270a24f886be3fc77",
+    "ledger_db": "40b3a95c9f7e5ae17a67c089ab45eb8c737d777b00edfb983bf47dfe6e864874",
+    "market": "8a21dc7a7dc204824bda0ab31ff97ee7c4cc48cb570e4852de79813f8f1ed7ef",
+    "native": "56a5c0b0823f9931c9d384b9802f7874af3acda4e6961e9dda8910e719cf10aa",
+    "owner_approval": "cccb8e4607ac745b0e0afd42533a7c53062e4b32c1d85eb9d91399f632274927",
+    "runtime": "9133500ebe0621598872f08fe3c9b323218edf10792ba348335b25cdee371764",
+    "source_manifest": "51a8472f3ea80cd43f96f0db55b79045c551540dec61e26027c50c4d619f064c",
+    "wrapper_logic": "c6f3e58c7044668d6792ca376cbe2a3373a616d2863434463b899397dad98976",
+    "wrapper_permission": "5a5bc75377787ecf443d4a6387fb7ee5c9aab6ead205da94704fde2681e3877c"
+   },
+   "init_id": "220c8154419839e0ba505ae653543794",
+   "ledger": {
+    "intents": 2,
+    "spent_wei": "17088820000000000000",
+    "remaining_wei": "82911180000000000000",
+    "unresolved": []
+   },
+   "previous_activation_sha256": "fde8238adf22ebbe7d6ca8177cc2bfad9ef3ccbb9a7f1b015cb4bbdee593ed91",
+   "planned_activation_sha256": "da8067bc376ca079a207de0fcd3efe90ba1d80d6f119c0bbaa5a555b47760425"
+  },
+  "binding_sha256": "3652930a7f642b2a1ab6870daa314b8914aab29434c7ef9ec41794da8e5a6359",
+  "planned": {
+   "schema": "recurring-trade-parent-activation-v1",
+   "mandate_id": "recurring-procurement-100-v1",
+   "accepted": true,
+   "guard_sha256": "51ed97fb1b3f83e2beb1a1c333fc83a6eaec5e43c7c4dd32024696f3354e931f",
+   "runtime_sha256": "9133500ebe0621598872f08fe3c9b323218edf10792ba348335b25cdee371764",
+   "b1_sha256": "f641aef09e781335754bd69eccd7297fed43ee9836304e034648614f345cfe53",
+   "executor_logic_sha256": [
+    "56a5c0b0823f9931c9d384b9802f7874af3acda4e6961e9dda8910e719cf10aa"
+   ],
+   "init_id": "220c8154419839e0ba505ae653543794",
+   "demand_facts_sha256": "f60b3f0dfb593c21fcc8850b1ad382adaae1400a67d6b322eb29fb917072dca8",
+   "market_runtime_sha256": "8a21dc7a7dc204824bda0ab31ff97ee7c4cc48cb570e4852de79813f8f1ed7ef",
+   "conditional_sha256": "54f3c228bdb92f76314dd4df91f02bf5fa5b2b786f3e4c70af1cb2b0d1beb97a",
+   "conditional_logic_sha256": [
+    "c6f3e58c7044668d6792ca376cbe2a3373a616d2863434463b899397dad98976"
+   ],
+   "conditional_permission_sha256": "5a5bc75377787ecf443d4a6387fb7ee5c9aab6ead205da94704fde2681e3877c",
+   "executor_archive_logic_sha256": "bcb86da03c15512ea1fbb8a24606963bc428d6b05e9f94c9f496b04d6953bc8c",
+   "source_manifest_sha256": "51a8472f3ea80cd43f96f0db55b79045c551540dec61e26027c50c4d619f064c",
+   "previous_activation_sha256": "fde8238adf22ebbe7d6ca8177cc2bfad9ef3ccbb9a7f1b015cb4bbdee593ed91",
+   "producer": "evaluation/recurring-trade-100/FORGE_ONCE_1575716834458468373/migration/migrate_activation.py"
+  },
+  "planned_activation_sha256": "da8067bc376ca079a207de0fcd3efe90ba1d80d6f119c0bbaa5a555b47760425"
+ }
+}

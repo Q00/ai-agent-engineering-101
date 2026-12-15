@@ -1,0 +1,145 @@
+{
+  "window_id": "r4_1796278997",
+  "kind": "blocked",
+  "reason": "no_admission:execution_returned_verify_receipts",
+  "runner_state": "execution_returned_verify_receipts",
+  "total": {
+    "paid_units": 12,
+    "hold_receipts": 12,
+    "ready_false": 12
+  },
+  "new": {
+    "paid_units": 0,
+    "hold_receipts": 0,
+    "ready_false": 0
+  },
+  "new_receipts": [],
+  "remaining_wei": 111264180000000000000,
+  "market_decision": {
+    "sku": "G84e88e11",
+    "proposed_purchase_qty": 1,
+    "expected_resale_credits": null
+  },
+  "runner_out": {
+    "state": "execution_returned_verify_receipts",
+    "nonce": "od-da91b3f93f4643ea7756fbde060a39c1",
+    "market_decision": {
+      "catalog_snapshot_sha256": "1bb6596776024b7f8a7cc90403eb99f286c51ca460ca611a3b354d92f753dc63",
+      "customer_conditions": {
+        "grade": null,
+        "max_credits": null,
+        "min_life_s": null
+      },
+      "customer_explicit_qty": null,
+      "demand_kind": "customer_request",
+      "demand_source_id": "29908",
+      "demand_source_sha256": "6f09a5b333e36e6892060b35d271c5d90260b372e3547ed4a5278e53b99cbbbb",
+      "lease_id": "od-lease-4ff05799c24941a2",
+      "proposed_purchase_qty": 1,
+      "proposed_purchase_qty_label": "inventory_estimate_not_customer_order",
+      "rationale": "\uad6c\ub9e4\uc790\uac00 \uac74\uc870\uae30\ub97c \uc9c1\uc811 \ubb38\uc758\ud55c \ubbf8\ucda9\uc871 \uc218\uc694\uac00 \ud655\uc778\ub418\uc5b4 \uc2e4\uc81c \uac74\uc870\uae30 SKU 1\uac1c\ub9cc \uc81c\uc548\ud569\ub2c8\ub2e4.",
+      "resale_credits": 800000,
+      "schema": "owner-batch-market-decision-v1",
+      "server_nonce": "od-da91b3f93f4643ea7756fbde060a39c1",
+      "sku": "G84e88e11"
+    },
+    "execution": {
+      "ok": false,
+      "executed": "halted_see_ledger",
+      "error": "Halt",
+      "detail": "quote_gate:over_lifetime_cap",
+      "http_status": 500
+    },
+    "held_receipt_readback": [
+      [
+        "G51cdde1a",
+        "q-b3c3acc1b9888541",
+        "0xe3afdc406adde8894aef7fe8fb8fb728720698d097a045a2e424611e4883e558",
+        "held_pending_registration",
+        0
+      ],
+      [
+        "G2f0cd216",
+        "q-a05245ff9ea91015",
+        "0x5f4d703f52c1f39d9615510401acad85cb55779b52b6ef27634f02bd52e92c80",
+        "held_pending_registration",
+        0
+      ],
+      [
+        "G02f9f99c",
+        "q-e9a6308187dc409e",
+        "0x054253500a645b8b287021076521f609a4470ecb439eb5aa05a3a7453b1afa4d",
+        "held_pending_registration",
+        0
+      ],
+      [
+        "G02f9f99c",
+        "q-33dafa8f60a05a95",
+        "0x075d520d9678fe2c8226a550ed5d5cf46d774c3d5207e4284b9dc428961848de",
+        "held_pending_registration",
+        0
+      ],
+      [
+        "G180066f2",
+        "q-f1660eb5e5b70e33",
+        "0x8e4cf560c1d6db51f1a15226a594bfcfe147d957fac6023fb4659cf2faf36ecb",
+        "held_pending_registration",
+        0
+      ],
+      [
+        "Ge7c7a1f6",
+        "q-3c74a8b6c9d2608b",
+        "0xa42c16e7f8fe0a342315565abf4ff9d65211ce480aaf116349003d7ada2e1306",
+        "held_pending_registration",
+        0
+      ],
+      [
+        "Ge7c7a1f6",
+        "q-f49d58631ec60483",
+        "0xba1c064c4309bfc2a95efa6738a96abc24b0acb3f517e412ac254d11f61ebac7",
+        "held_pending_registration",
+        0
+      ],
+      [
+        "G02a83f63",
+        "q-5312cc9ff15c4e21",
+        "0xa2635dbbdec7c2b32a17c494fe7a01fa4c3a73df752b9fa6b8f5b7daaa3d750a",
+        "held_pending_registration",
+        0
+      ],
+      [
+        "G9cb0dff4",
+        "q-081dff7617dc9542",
+        "0x505af77d79b414d8c00b0affd3cc2b24ca6bcabea81e352359e52f53f331bd19",
+        "held_pending_registration",
+        0
+      ],
+      [
+        "Ge4f2abc0",
+        "q-03fbed0a69f01125",
+        "0xa3788df160743e21da379fa5ae2d1fb8483f15cc14fc7ff4813439efc88ec53f",
+        "held_pending_registration",
+        0
+      ],
+      [
+        "Ge7c7a1f6",
+        "q-4dd4cf3deba98da1",
+        "0x8566b445c337de7286b6a451be3efd3345b3e8d2ecfd5b0450553d4c248add3f",
+        "held_pending_registration",
+        0
+      ],
+      [
+        "G51cdde1a",
+        "q-58bdf88e85872c2e",
+        "0x42ed9d5b30864298f9abab174de524b6da009a505604bf9c55e9ccf3fb5c43f5",
+        "held_pending_registration",
+        0
+      ]
+    ],
+    "ledger_after": {
+      "committed_wei": 188735820000000000000,
+      "remaining_wei": 111264180000000000000,
+      "unresolved": 0
+    }
+  }
+}

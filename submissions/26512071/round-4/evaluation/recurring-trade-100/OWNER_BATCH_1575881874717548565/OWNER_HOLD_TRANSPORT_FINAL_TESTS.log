@@ -1,0 +1,78 @@
+C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\test_decision_transport.py:22: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+  from starlette.testclient import TestClient  # noqa: E402
+test_all_false_template_and_wrong_binding_refused (test_decision_transport.TestExecuteGates.test_all_false_template_and_wrong_binding_refused) ... ok
+test_bound_approval_runs_once_no_replay (test_decision_transport.TestExecuteGates.test_bound_approval_runs_once_no_replay) ... ok
+test_cli_execute_fail_closed_offline (test_decision_transport.TestExecuteGates.test_cli_execute_fail_closed_offline) ... ok
+test_no_approval_no_quote_or_pay (test_decision_transport.TestExecuteGates.test_no_approval_no_quote_or_pay) ... ok
+test_actual_fixture_through_service (test_decision_transport.TestFrameDecisionService.test_actual_fixture_through_service) ... ok
+test_invalid_stage1_framing_is_not_no_demand (test_decision_transport.TestFrameDecisionService.test_invalid_stage1_framing_is_not_no_demand) ... ok
+test_two_calls_repaired_outer_stage1_and_string_stage2 (test_decision_transport.TestFrameDecisionService.test_two_calls_repaired_outer_stage1_and_string_stage2) ... ok
+test_actual_fixture1_dict_data_outer_brace_missing (test_decision_transport.TestFrameParser.test_actual_fixture1_dict_data_outer_brace_missing) ... ok
+test_actual_fixture2_string_data_cyrillic_noise (test_decision_transport.TestFrameParser.test_actual_fixture2_string_data_cyrillic_noise) ... ok
+test_appended_action_or_field_after_junk_rejected (test_decision_transport.TestFrameParser.test_appended_action_or_field_after_junk_rejected) ... ok
+test_bare_json_compat (test_decision_transport.TestFrameParser.test_bare_json_compat) ... ok
+test_cut_args_or_data_and_nonce_mismatch (test_decision_transport.TestFrameParser.test_cut_args_or_data_and_nonce_mismatch) ... ok
+test_dangling_field_or_comma_after_args_rejected (test_decision_transport.TestFrameParser.test_dangling_field_or_comma_after_args_rejected) ... ok
+test_duplicate_keys_every_level (test_decision_transport.TestFrameParser.test_duplicate_keys_every_level) ... ok
+test_financial_id_never_repaired (test_decision_transport.TestFrameParser.test_financial_id_never_repaired) ... ok
+test_full_valid_dict_and_string_data (test_decision_transport.TestFrameParser.test_full_valid_dict_and_string_data) ... ok
+test_nonreply_and_fake_keys_in_strings (test_decision_transport.TestFrameParser.test_nonreply_and_fake_keys_in_strings) ... ok
+test_quoted_fake_envelope_prefix_rejected (test_decision_transport.TestFrameParser.test_quoted_fake_envelope_prefix_rejected) ... ok
+test_patch_wraps_original_factory (test_decision_transport.TestLocalAuthLayer.test_patch_wraps_original_factory) ... ok
+test_protection (test_decision_transport.TestLocalAuthLayer.test_protection) ... ok
+test_action_reply_is_parse_only (test_decision_transport.TestNoCallback.test_action_reply_is_parse_only) ... ok
+test_duplicate_decide_same_snapshot_refused (test_decision_transport.TestOnceOnly.test_duplicate_decide_same_snapshot_refused) ... ok
+test_timeout_persisted_never_resubmitted (test_decision_transport.TestOnceOnly.test_timeout_persisted_never_resubmitted) ... ok
+test_unsealed_snapshot_refused (test_decision_transport.TestOnceOnly.test_unsealed_snapshot_refused) ... ok
+test_actual_wallet_sdk_signer_same_ledger_stops_before_quote (test_decision_transport.TestParentIndependentProbes.test_actual_wallet_sdk_signer_same_ledger_stops_before_quote) ... ok
+test_original_correction_namespace_and_request_marker (test_decision_transport.TestParentIndependentProbes.test_original_correction_namespace_and_request_marker) ... ok
+test_raw_dict_with_fake_hmac_zero_db_writes (test_decision_transport.TestParentIndependentProbes.test_raw_dict_with_fake_hmac_zero_db_writes) ... ok
+test_search_overflow_not_truncated_and_unknown_pair_refused (test_decision_transport.TestParentIndependentProbes.test_search_overflow_not_truncated_and_unknown_pair_refused) ... ok
+test_system_reply_envelope_is_parsed_without_dispatch (test_decision_transport.TestParentIndependentProbes.test_system_reply_envelope_is_parsed_without_dispatch) ... ok
+test_verified_capture_recorded_same_tx_and_unverified_refused (test_decision_transport.TestProvenanceBeforeDb.test_verified_capture_recorded_same_tx_and_unverified_refused) ... ok
+test_actual_model_complete_full_world_format_and_user_only_facts (test_decision_transport.TestSdkModel.test_actual_model_complete_full_world_format_and_user_only_facts) ... ok
+test_sdk_source_and_signature (test_decision_transport.TestSdkModel.test_sdk_source_and_signature) ... ok
+test_caller_capture_result_still_rejected (test_decision_transport.TestSealedCapture.test_caller_capture_result_still_rejected) ... ok
+test_forged_unsigned_and_tampered_rejected (test_decision_transport.TestSealedCapture.test_forged_unsigned_and_tampered_rejected) ... ok
+test_ttl_snapshot_and_nonce_path_checks (test_decision_transport.TestSealedCapture.test_ttl_snapshot_and_nonce_path_checks) ... ok
+test_valid_capture_verifies (test_decision_transport.TestSealedCapture.test_valid_capture_verifies) ... ok
+test_wrong_nonce_in_reply_rejected (test_decision_transport.TestSealedCapture.test_wrong_nonce_in_reply_rejected) ... ok
+test_action_frame_keeps_original_path (test_canonical_reply.TestEnvelopeNegatives.test_action_frame_keeps_original_path) ... ok
+test_all_formats_identical_binding_and_duplicates (test_canonical_reply.TestEnvelopeNegatives.test_all_formats_identical_binding_and_duplicates) ... ok
+test_bare_without_nonce_not_canonicalized (test_canonical_reply.TestEnvelopeNegatives.test_bare_without_nonce_not_canonicalized) ... ok
+test_dict_and_string_data (test_canonical_reply.TestEnvelopeNegatives.test_dict_and_string_data) ... ok
+test_duplicates_every_level (test_canonical_reply.TestEnvelopeNegatives.test_duplicates_every_level) ... ok
+test_extra_or_missing_business_key_rejected (test_canonical_reply.TestEnvelopeNegatives.test_extra_or_missing_business_key_rejected) ... ok
+test_inner_nonce (test_canonical_reply.TestEnvelopeNegatives.test_inner_nonce) ... ok
+test_missing_to_or_state (test_canonical_reply.TestEnvelopeNegatives.test_missing_to_or_state) ... ok
+test_real_capture_legacy_body_verifies_with_canonical (test_canonical_reply.TestRealCapture.test_real_capture_legacy_body_verifies_with_canonical) ... ok
+test_real_capture_legacy_reply_payload_is_whole_envelope (test_canonical_reply.TestRealCapture.test_real_capture_legacy_reply_payload_is_whole_envelope) ... ok
+test_real_capture_three_harmless_formats_exact_business (test_canonical_reply.TestRealCapture.test_real_capture_three_harmless_formats_exact_business) ... ok
+test_real_capture_wrong_source_and_nonce (test_canonical_reply.TestRealCapture.test_real_capture_wrong_source_and_nonce) ... ok
+test_actual_snapshot_all_buyers_and_exact_ready_join (test_canonical_reply.TestSameSnapshotFacts.test_actual_snapshot_all_buyers_and_exact_ready_join) ... ok
+test_tampered_canonical_rejected (test_canonical_reply.TestServiceCanonical.test_tampered_canonical_rejected) ... ok
+test_two_complete_calls_dict_and_string_then_verify_and_record (test_canonical_reply.TestServiceCanonical.test_two_complete_calls_dict_and_string_then_verify_and_record) ... ok
+test_wrong_to_envelope_not_available (test_canonical_reply.TestServiceCanonical.test_wrong_to_envelope_not_available) ... ok
+test_actual_bytes_and_business_unchanged (test_owner_hold_transport.TestCapturedPartial.test_actual_bytes_and_business_unchanged) ... ok
+test_bad_inner_nonce_never_treated_as_absent (test_owner_hold_transport.TestCapturedPartial.test_bad_inner_nonce_never_treated_as_absent) ... ok
+test_binding_duplicates_second_action_truncation (test_owner_hold_transport.TestCapturedPartial.test_binding_duplicates_second_action_truncation) ... ok
+test_mode_enum_and_exact_owner_hash (test_owner_hold_transport.TestHoldParentGate.test_mode_enum_and_exact_owner_hash) ... ok
+test_real_interface_kwargs_no_unconditional_readiness (test_owner_hold_transport.TestHoldParentGate.test_real_interface_kwargs_no_unconditional_readiness) ... ok
+test_runtime_hold_blocker_precedes_db (test_owner_hold_transport.TestHoldParentGate.test_runtime_hold_blocker_precedes_db) ... ok
+test_partial_business_tamper_breaks_hmac (test_owner_hold_transport.TestPartialCaptureService.test_partial_business_tamper_breaks_hmac) ... ok
+test_sealed_partial_missing_nonce_positive (test_owner_hold_transport.TestPartialCaptureService.test_sealed_partial_missing_nonce_positive) ... FAIL
+test_wrong_nonce_zero_db_and_no_dispatch (test_owner_hold_transport.TestPartialCaptureService.test_wrong_nonce_zero_db_and_no_dispatch) ... ok
+
+======================================================================
+FAIL: test_sealed_partial_missing_nonce_positive (test_owner_hold_transport.TestPartialCaptureService.test_sealed_partial_missing_nonce_positive)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\test_owner_hold_transport.py", line 72, in test_sealed_partial_missing_nonce_positive
+    self.assertEqual(body['response_text'], body['model_response_text'])
+AssertionError: '{"schema": "owner-batch-market-decision-v1"[567 chars]re"}' != '{"action": "reply", "args": {"to": "od-f2e3[650 chars]e"}}'
+Diff is 2017 characters long. Set self.maxDiff to None to see it.
+
+----------------------------------------------------------------------
+Ran 62 tests in 1.707s
+
+FAILED (failures=1)

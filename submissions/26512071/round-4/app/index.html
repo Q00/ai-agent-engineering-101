@@ -1,0 +1,356 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0a0a0a" media="(prefers-color-scheme: dark)">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<title>살림맞춤</title>
+<style>
+:root{--font:"Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR",system-ui,Roboto,sans-serif;
+  --mono:ui-monospace,"SF Mono",Menlo,"D2Coding",monospace;
+  --bg:#fff;--card:#f5f5f5;--raised:#fff;--hover:#ececec;--line:#e5e5e5;--line-strong:#d4d4d4;
+  --text:#171717;--text-soft:#404040;--text-mute:#666;--primary:#171717;--primary-ink:#fff;
+  --ok:#0b7a54;--warn:#946a00;--fail:#c81e1e;--focus:#0b5fc4;--scrim:rgb(0 0 0/.32);
+  --shadow-2:0 8px 24px -6px rgb(0 0 0/.14),0 2px 6px rgb(0 0 0/.05);
+  --shadow-3:0 24px 64px -12px rgb(0 0 0/.26),0 4px 12px rgb(0 0 0/.06);
+  --ease:cubic-bezier(.22,1,.36,1);color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#0a0a0a;--card:#141414;--raised:#1a1a1a;--hover:#1f1f1f;--line:#232323;
+  --line-strong:#363636;--text:#fafafa;--text-soft:#cfcfcf;--text-mute:#9a9a9a;--primary:#fafafa;--primary-ink:#0a0a0a;
+  --ok:#34d399;--warn:#fbbf24;--fail:#f87171;--focus:#6eabff;--scrim:rgb(0 0 0/.64);
+  --shadow-2:0 10px 28px -6px rgb(0 0 0/.7),0 2px 6px rgb(0 0 0/.4);
+  --shadow-3:0 28px 72px -12px rgb(0 0 0/.85),0 4px 12px rgb(0 0 0/.5);color-scheme:dark}}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--text);font:15px/1.55 var(--font);-webkit-font-smoothing:antialiased;
+  -webkit-tap-highlight-color:transparent;overscroll-behavior:none;word-break:keep-all}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.app{height:var(--app-h,100dvh);display:grid;grid-template-rows:auto 1fr auto;max-width:760px;margin:0 auto;background:var(--bg)}
+@media (min-width:800px){.app{border-left:1px solid var(--line);border-right:1px solid var(--line)}}
+
+header{display:flex;align-items:center;gap:12px;padding:calc(10px + env(safe-area-inset-top)) 16px 10px;
+  border-bottom:1px solid var(--line);background:color-mix(in srgb,var(--bg) 86%,transparent);backdrop-filter:saturate(1.4) blur(14px);
+  -webkit-backdrop-filter:saturate(1.4) blur(14px)}
+.avatar{flex:none;width:36px;height:36px;border-radius:10px;display:grid;place-items:center;background:var(--primary);
+  color:var(--primary-ink);font-weight:700;font-size:15px}
+.who{flex:1;min-width:0}
+.who b{display:block;font-size:15px;font-weight:650;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.status{display:inline-flex;align-items:center;gap:6px;color:var(--text-mute);font-size:12px;margin-top:1px}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--line-strong);flex:none}
+.status.on .dot{background:var(--ok)}
+.status.busy .dot{background:var(--warn);animation:pulse 1s ease-in-out infinite}
+.status.off .dot{background:var(--fail)}
+.btn{flex:none;min-height:36px;padding:0 14px;border-radius:8px;border:1px solid var(--line-strong);background:var(--bg);
+  font-size:13px;font-weight:500;transition:background .12s}
+.btn:hover{background:var(--hover)}
+.btn:active{transform:scale(.97)}
+
+#scroll{overflow-y:auto;-webkit-overflow-scrolling:touch;padding:16px 16px 8px}
+.notice{border:1px solid var(--line-strong);background:var(--card);border-radius:12px;padding:10px 14px;font-size:13px;color:var(--text-soft);margin-bottom:12px}
+.notice b{color:var(--text)}
+.panel{background:var(--raised);border:1px solid var(--line);box-shadow:var(--shadow-2);border-radius:16px;padding:16px;margin-bottom:16px}
+.panel h2{margin:0;font-size:17px;letter-spacing:-.01em}
+.panel .sub{margin:2px 0 14px;color:var(--text-mute);font-size:13px}
+.field{display:block;margin-bottom:12px}
+.field>span{display:block;font-size:13px;font-weight:600;color:var(--text-soft);margin-bottom:4px}
+.field input,.field select,.field textarea{width:100%;min-height:44px;border:1px solid var(--line-strong);border-radius:10px;
+  background:var(--bg);color:var(--text);font:inherit;font-size:16px;padding:9px 12px}
+.field textarea{resize:vertical;min-height:72px;max-height:160px}
+.field small{display:block;color:var(--text-mute);font-size:12px;margin-top:3px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media (max-width:480px){.row2{grid-template-columns:1fr}}
+.primary{min-height:46px;width:100%;border-radius:10px;border:1px solid var(--primary);background:var(--primary);color:var(--primary-ink);font-weight:600}
+.primary:disabled{opacity:.35;cursor:default}
+.formmsg{min-height:1.4em;margin:8px 0 0;font-size:13px;color:var(--text-mute)}
+.formmsg.err{color:var(--fail)}
+
+.row{display:flex;margin:3px 0}
+.row.me{justify-content:flex-end}
+.bubble{max-width:80%;padding:9px 14px;border-radius:18px;white-space:pre-wrap;overflow-wrap:anywhere;animation:in .2s var(--ease)}
+.me .bubble{background:var(--primary);color:var(--primary-ink);border-bottom-right-radius:6px}
+.me.pending .bubble{opacity:.5}
+.agent .bubble,.other .bubble{background:var(--card);border-bottom-left-radius:6px}
+.name{font-size:12px;color:var(--text-mute);margin:12px 0 3px 4px}
+.sys{text-align:center;color:var(--text-mute);font-size:12px;margin:12px 0}
+.card{margin:8px 0;background:var(--raised);border:1px solid var(--line);box-shadow:var(--shadow-2);border-radius:12px;padding:12px 14px;max-width:80%}
+.card .k{font-size:11px;font-weight:600;letter-spacing:.04em;color:var(--text-mute)}
+.card b{display:block;margin-top:2px}
+.card div{white-space:pre-wrap;color:var(--text-soft);font-size:14px;margin-top:2px}
+.typing .bubble{display:flex;gap:4px;padding:14px}
+.typing i{width:6px;height:6px;border-radius:50%;background:var(--text-mute);animation:pulse 1.2s infinite}
+.typing i:nth-child(2){animation-delay:.15s}.typing i:nth-child(3){animation-delay:.3s}
+.hint{color:var(--text-mute);font-size:13px;text-align:center;padding:8px}
+@keyframes pulse{0%,100%{opacity:.3}50%{opacity:1}}
+@keyframes in{from{opacity:0;transform:translateY(4px)}}
+
+footer{padding:8px 12px calc(8px + env(safe-area-inset-bottom));background:var(--bg)}
+form.chat{display:flex;align-items:flex-end;gap:8px;background:var(--card);border:1px solid transparent;border-radius:22px;
+  padding:5px 5px 5px 16px;transition:border-color .12s}
+form.chat:focus-within{border-color:var(--line-strong)}
+form.chat textarea{flex:1;min-width:0;border:0;outline:0;resize:none;background:transparent;color:var(--text);font:inherit;font-size:16px;
+  line-height:1.4;padding:7px 0;max-height:140px}
+form.chat textarea::placeholder{color:var(--text-mute)}
+.send{flex:none;width:36px;height:36px;border-radius:50%;border:0;background:var(--primary);color:var(--primary-ink);display:grid;place-items:center;
+  transition:opacity .12s}
+.send:disabled{opacity:.25;cursor:default}
+
+.shade{position:fixed;inset:0;background:var(--scrim);display:flex;align-items:flex-end;justify-content:center;z-index:10;
+  animation:fade .2s var(--ease)}
+.sheet{width:100%;max-width:560px;max-height:84dvh;overflow-y:auto;background:var(--raised);border-radius:16px 16px 0 0;box-shadow:var(--shadow-3);
+  padding:8px 20px calc(20px + env(safe-area-inset-bottom));animation:up .32s var(--ease)}
+@media (min-width:600px){.shade{align-items:center}.sheet{border-radius:16px;padding-bottom:20px}}
+.grip{width:36px;height:4px;border-radius:2px;background:var(--line-strong);margin:4px auto 16px}
+.sheet h3{margin:0 0 4px;font-size:17px;letter-spacing:-.01em}
+.sheet .sub{color:var(--text-mute);font-size:13px;margin:0 0 16px}
+.kv{background:var(--card);border-radius:10px;overflow:hidden;margin-bottom:16px}
+.kv div{display:flex;justify-content:space-between;gap:16px;padding:10px 14px;font-size:14px}
+.kv div+div{border-top:1px solid var(--line)}
+.kv span:first-child{color:var(--text-mute);font-family:var(--mono);font-size:13px}
+.kv span:last-child{text-align:right;overflow-wrap:anywhere;font-weight:500}
+.mono{font-family:var(--mono);font-size:13px}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.actions button{min-height:46px;border-radius:10px;border:1px solid var(--line-strong);background:var(--bg);font-weight:600}
+.actions .yes{background:var(--primary);color:var(--primary-ink);border-color:var(--primary)}
+.actions button:active{transform:scale(.98)}
+.sec{font-size:12px;font-weight:600;color:var(--text-mute);margin:20px 0 8px}
+.list{background:var(--card);border-radius:10px;overflow:hidden}
+.list div{padding:10px 14px;font-size:14px;overflow-wrap:anywhere}
+.list div+div{border-top:1px solid var(--line)}
+.list small{display:block;color:var(--text-mute);font-size:12px;margin-top:2px}
+.none{color:var(--text-mute);font-size:13px;padding:2px 0}
+.close{margin-top:18px;width:100%;min-height:44px;border-radius:10px;border:1px solid var(--line-strong);background:var(--bg);font-weight:600}
+@keyframes up{from{transform:translateY(32px);opacity:0}}
+@keyframes fade{from{opacity:0}}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="avatar" id="av" aria-hidden="true">살</div>
+    <div class="who"><b id="nm">살림맞춤</b><div class="status off" id="st" role="status" aria-live="polite"><span class="dot"></span><span id="stt">프리오프닝 · 오프라인</span></div></div>
+    <button class="btn" id="act" type="button">활동</button>
+  </header>
+  <main id="scroll">
+    <div class="notice" id="offline" role="note"><b>프리오프닝 · 오프라인</b><br>에이전트 런타임에 연결되지 않았습니다. 연결되기 전에는 재고, 크레딧, 거래 내역을 표시하지 않으며 대화도 전달되지 않습니다.</div>
+    <section class="panel" aria-labelledby="bt">
+      <h2 id="bt">구매 요청서</h2>
+      <p class="sub">직접 입력한 내용만 에이전트에게 전달됩니다. 구매 승인은 포함되지 않습니다.</p>
+      <form id="brief" novalidate>
+        <div class="row2">
+          <label class="field"><span>예산 (크레딧)</span><input id="budget" name="budget" type="number" inputmode="numeric" min="0" step="1000" autocomplete="off" placeholder="예: 300000"></label>
+          <label class="field"><span>용도</span>
+            <select id="purpose" name="purpose">
+              <option value="">선택하지 않음</option><option>거실</option><option>침실</option><option>서재</option><option>식당</option><option>사무실</option><option>기타</option>
+            </select></label>
+        </div>
+        <label class="field"><span>선호 사항</span><textarea id="prefs" name="prefs" maxlength="500" placeholder="예: 원목 느낌, 밝은 색, 조립이 쉬운 제품"></textarea><small>최대 500자</small></label>
+        <button class="primary" id="save" type="submit">요청서 저장</button>
+        <p class="formmsg" id="fmsg" role="status" aria-live="polite"></p>
+      </form>
+    </section>
+    <div id="log" aria-live="polite"></div>
+  </main>
+  <footer>
+    <form class="chat" id="f">
+      <label for="t" class="sr" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">에이전트에게 보낼 메시지</label>
+      <textarea id="t" rows="1" placeholder="메시지 보내기" enterkeyhint="send" autocomplete="off" maxlength="2000"></textarea>
+      <button class="send" id="go" type="submit" aria-label="보내기" disabled>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
+      </button>
+    </form>
+  </footer>
+</div>
+<div class="shade" id="consent" hidden><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="ctitle">
+  <div class="grip"></div>
+  <h3 id="ctitle">에이전트가 허락을 구합니다</h3>
+  <p class="sub" id="cname"></p>
+  <div class="kv" id="cargs"></div>
+  <div class="actions"><button type="button" id="no">거절</button><button type="button" class="yes" id="yes">허용</button></div>
+</div></div>
+<div class="shade" id="activity" hidden><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="atitle">
+  <div class="grip"></div>
+  <h3 id="atitle">에이전트 활동</h3>
+  <p class="sub">런타임이 보고한 내용만 표시합니다.</p>
+  <div class="sec">최근 움직임</div><div id="moves"></div>
+  <div class="sec">에이전트가 만든 도구</div><div id="forged"></div>
+  <div class="sec">이 앱이 제공한 도구</div><div id="apptools"></div>
+  <button class="close" id="aclose" type="button">닫기</button>
+</div></div>
+<script src="/miniapp.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const mk = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+let me = 'guest-' + Math.random().toString(36).slice(2, 6);
+try { me = localStorage.getItem('miniapp-user') || me; localStorage.setItem('miniapp-user', me) } catch (e) {}
+const touch = matchMedia('(pointer: coarse)').matches;
+let view = {chat: [], consents: [], moves: [], forged: {}, app_tools: {}}, cards = [], pending = [], waiting = 0, seen = 0, drawn = '';
+let brief = null, sending = false;
+const handled = new Set();
+const online = () => Date.now() - seen < 6000;
+
+// Page tool: returns only what the person typed into the request form. No market data, balance or purchase approval.
+miniapp.offer('shopping_brief',
+  'return the shopping brief the person typed in this page (budget in market credits, purpose, preferences); it is user input only and grants no purchase authority',
+  () => brief ? {budget_credits: brief.budget, purpose: brief.purpose, preferences: brief.prefs, source: 'user-entered', purchase_authorized: false}
+              : {submitted: false, note: 'the person has not filled in the brief yet'});
+
+miniapp.offer('show_card', 'show the person a card in the chat; args {title, body}', a => {
+  cards.push({who: 'card', title: String((a && a.title) || ''), text: String((a && a.body) || ''), ts: Date.now() / 1000}); draw(); return 'shown';
+});
+
+function draw() {
+  const chat = Array.isArray(view.chat) ? view.chat : [];
+  const items = chat.concat(cards).sort((a, b) => a.ts - b.ts);
+  const mine = chat.filter(m => m.who === me).length;
+  pending = pending.filter(p => mine <= p.base);
+  const key = JSON.stringify([items.length, items.at(-1), pending, waiting, view.agent]);
+  if (key === drawn) return;
+  drawn = key;
+  const sc = $('scroll'), atEnd = sc.scrollHeight - sc.scrollTop - sc.clientHeight < 80;
+  const name = (view.agent === 'salim-fit' ? '살림맞춤' : view.agent) || '살림맞춤';
+  const log = $('log'); log.replaceChildren();
+  if (!items.length && !pending.length) {
+    log.append(mk('div', 'hint', online() ? '대화를 시작해 보세요.' : '런타임에 연결되면 이곳에 대화가 표시됩니다.'));
+    return;
+  }
+  let last = '';
+  for (const m of items) {
+    if (m.who === 'card') {
+      const c = mk('div', 'card'); c.append(mk('div', 'k', name), mk('b', '', m.title), mk('div', '', m.text)); log.append(c);
+    } else if (m.who === 'kit') {
+      log.append(mk('div', 'sys', m.text));
+    } else if (m.who === me) {
+      const r = mk('div', 'row me'); r.append(mk('div', 'bubble', m.text)); log.append(r);
+    } else {
+      const cls = m.who === 'agent' ? 'agent' : 'other';
+      if (cls === 'other' && last !== m.who) log.append(mk('div', 'name', m.who));
+      if (cls === 'agent' && last && last !== m.who && last !== me && last !== 'card' && last !== 'kit') log.append(mk('div', 'name', name));
+      const r = mk('div', 'row ' + cls); r.append(mk('div', 'bubble', m.text)); log.append(r);
+    }
+    last = m.who;
+  }
+  for (const p of pending) { const r = mk('div', 'row me pending'); r.append(mk('div', 'bubble', p.text)); log.append(r); }
+  if (waiting) { const r = mk('div', 'row agent typing'); const b = mk('div', 'bubble'); b.append(mk('i'), mk('i'), mk('i')); r.append(b); log.append(r); }
+  if (atEnd || pending.length) sc.scrollTop = sc.scrollHeight;
+}
+
+function status() {
+  const on = online(), st = $('st');
+  st.className = 'status ' + (!on ? 'off' : waiting ? 'busy' : 'on');
+  $('stt').textContent = !on ? '프리오프닝 · 오프라인' : String(view.agent || '').includes('로컬 미리보기') ? '로컬 미리보기 · 시장·모델 미연결' : waiting ? '답을 쓰는 중' : '런타임에 연결됨';
+  $('offline').hidden = on;
+  $('go').disabled = !$('t').value.trim() || sending;
+}
+setInterval(status, 1000);
+
+function list(el, rows) {
+  el.replaceChildren();
+  if (!rows.length) { el.append(mk('div', 'none', '아직 없습니다.')); return; }
+  const box = mk('div', 'list');
+  for (const [a, b] of rows) { const d = mk('div', '', a); if (b) d.append(mk('small', '', b)); box.append(d); }
+  el.append(box);
+}
+
+// Consent is only ever granted by the person pressing the button; closing or dismissing never approves.
+function showConsent() {
+  const cs = Array.isArray(view.consents) ? view.consents : [];
+  const c = cs.find(c => !handled.has(c.id));
+  $('consent').hidden = !c;
+  if (!c) { $('consent').dataset.id = ''; return; }
+  if ($('consent').dataset.id === String(c.id)) return;
+  $('consent').dataset.id = String(c.id);
+  const nm = $('cname'); nm.replaceChildren(mk('span', 'mono', c.name), document.createTextNode(' 실행을 요청했습니다. 허용하면 아래 내용 그대로 실행합니다.'));
+  const args = Object.entries(c.args || {}), box = $('cargs'); box.replaceChildren();
+  if (!args.length) { const d = mk('div'); d.append(mk('span', '', '인자'), mk('span', '', '없음')); box.append(d); }
+  for (const [k, v] of args) { const d = mk('div'); d.append(mk('span', '', k), mk('span', '', typeof v === 'string' ? v : JSON.stringify(v))); box.append(d); }
+  let done = false;
+  const answer = ok => {
+    if (done) return; done = true;
+    handled.add(c.id);
+    $('consent').hidden = true; $('consent').dataset.id = '';
+    Promise.resolve().then(() => miniapp.consent(c.id, ok)).catch(() => {});
+  };
+  $('yes').onclick = () => answer(true);
+  $('no').onclick = () => answer(false);
+  $('no').focus();
+}
+
+miniapp.onState(s => {
+  seen = Date.now();
+  view = s || view;
+  const name = (view.agent === 'salim-fit' ? '살림맞춤' : view.agent) || '살림맞춤';
+  if ($('nm').textContent !== name) { $('nm').textContent = name; $('av').textContent = name[0].toUpperCase(); document.title = name; }
+  draw(); status(); showConsent();
+  if (!$('activity').hidden) fillActivity();
+});
+
+function fillActivity() {
+  list($('moves'), (view.moves || []).map(m => [m.action, m.thought]));
+  list($('forged'), Object.entries(view.forged || {}));
+  list($('apptools'), Object.entries(view.app_tools || {}));
+}
+$('act').onclick = () => { fillActivity(); $('activity').hidden = false; $('aclose').focus(); };
+$('aclose').onclick = () => { $('activity').hidden = true; $('act').focus(); };
+$('activity').onclick = e => { if (e.target === $('activity')) $('activity').hidden = true; };
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('activity').hidden) $('activity').hidden = true; });
+
+// Request form: kept in this page only; the agent reads it through the shopping_brief tool.
+$('brief').onsubmit = e => {
+  e.preventDefault();
+  const msg = $('fmsg'), raw = $('budget').value.trim(), budget = raw === '' ? null : Number(raw);
+  msg.className = 'formmsg';
+  if (budget !== null && (!Number.isFinite(budget) || budget < 0)) { msg.className = 'formmsg err'; msg.textContent = '예산은 0 이상의 숫자로 입력해 주세요.'; $('budget').focus(); return; }
+  const prefs = $('prefs').value.trim(), purpose = $('purpose').value;
+  if (budget === null && !prefs && !purpose) { msg.className = 'formmsg err'; msg.textContent = '한 가지 이상 입력해 주세요.'; return; }
+  brief = {budget, purpose, prefs};
+  msg.textContent = '저장했습니다. 에이전트가 요청하면 이 내용만 전달합니다.';
+};
+
+async function send(text) {
+  text = text.trim();
+  if (!text || sending) return;
+  sending = true;
+  if (!online()) {
+    cards.push({who: 'kit', text: '에이전트에 연결되지 않아 메시지를 보내지 않았습니다.', ts: Date.now() / 1000});
+    sending = false; draw(); status(); return;
+  }
+  pending.push({text, base: view.chat.filter(m => m.who === me).length + pending.length});
+  waiting++; draw(); status();
+  try { await miniapp.chat(text, me) }
+  catch (e) { cards.push({who: 'kit', text: '메시지를 전달하지 못했습니다. 잠시 후 다시 시도해 주세요.', ts: Date.now() / 1000}) }
+  waiting--; sending = false; draw(); status();
+}
+
+const t = $('t');
+function grow() { t.style.height = 'auto'; t.style.height = Math.min(t.scrollHeight, 140) + 'px'; $('go').disabled = !t.value.trim() || sending; }
+t.addEventListener('input', grow);
+t.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && !touch) { e.preventDefault(); $('f').requestSubmit(); }
+});
+$('f').onsubmit = e => {
+  e.preventDefault();
+  if (sending) return;
+  const v = t.value; t.value = ''; grow(); send(v); if (!touch) t.focus();
+};
+const vv = window.visualViewport;
+if (vv) {
+  const fit = () => {
+    if (vv.scale > 1.01) return;
+    document.documentElement.style.setProperty('--app-h', vv.height + 'px');
+    window.scrollTo(0, 0);
+  };
+  vv.addEventListener('resize', fit); fit();
+}
+draw(); status();
+</script>
+</body>
+</html>

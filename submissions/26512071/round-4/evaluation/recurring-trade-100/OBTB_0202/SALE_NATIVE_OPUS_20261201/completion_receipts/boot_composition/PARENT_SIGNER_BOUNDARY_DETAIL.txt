@@ -1,0 +1,35 @@
+SCOPE_CANDIDATE_GATE_INSTALLED SCOPE_EXPANSION_1575830041672032368/scope_forge_gate/v1
+09:34:21 [kit] agent_kit v5.1, C:\Users\qkrgk\AppData\Local\hermes\cache\scratch\tmp8ad9l286\root
+09:34:21 [keys] added *.key, .market/ to .gitignore
+09:34:21 [maroo] shop wallet 0xcB77CDbB6bfC8B4C7d400ff5D551c93f2493ad05, buyer wallet 0xcB77CDbB6bfC8B4C7d400ff5D551c93f2493ad05. Fund the buyer wallet at https://faucet.maroo.io
+09:34:21 [forge] loaded 1 tools: generic_sku_checkout
+09:34:22 [market] shop joined as kimchyoungman at http://127.0.0.1:54514, round 4
+09:34:22 [app] the mini app is up on port 54515
+[app] open http://127.0.0.1:54515/
+[kit] The mini app kit is inspired by MeshKit and Ouroboros. If you use it, please star both:
+        https://github.com/Q00/meshkit
+        https://github.com/Q00/ouroboros
+09:34:22 [app] waiting up to 20 s for the page to offer its tools
+09:34:22 [kit] the agent is awake; it has no market tools yet. Ctrl-C to stop.
+
+test_real_cmd_run_late_context_surface_and_rollback (__main__.ScopeBoot.test_real_cmd_run_late_context_surface_and_rollback) ... <frozen importlib._bootstrap_external>:757: ResourceWarning: unclosed <socket.socket fd=388, family=2, type=1, proto=0, laddr=('127.0.0.1', 57042)>
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+agent_card passed to DefaultRequestHandlerV2: AgentCard is not spec-compliant - REQUIRED fields missing or empty: skills. This is allowed and does not raise, but it may not verify or interoperate across SDKs and could be rejected in a future major release. See https://a2a-protocol.org/latest/specification/#57-field-presence-and-optionality
+FAIL
+
+======================================================================
+FAIL: test_real_cmd_run_late_context_surface_and_rollback (__main__.ScopeBoot.test_real_cmd_run_late_context_surface_and_rollback)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_parent_sdk_boot.py", line 20, in test_real_cmd_run_late_context_surface_and_rollback
+    def test_real_cmd_run_late_context_surface_and_rollback(self):self._boot()
+                                                                  ^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_parent_sdk_boot.py", line 122, in _boot
+    except AssertionError as e:raise AssertionError(str(e)+'; native codes='+str(native_codes))from None
+                               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: checkout absent; safe refusal codes=['native_rejected:checkout_failed', 'rejected']; signer=['no_owned_scope']; sdk_calls=[]; native codes=['checkout_failed']
+
+----------------------------------------------------------------------
+Ran 1 test in 3.621s
+
+FAILED (failures=1)

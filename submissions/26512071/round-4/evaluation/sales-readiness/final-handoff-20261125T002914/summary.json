@@ -1,0 +1,87 @@
+{
+  "status": "REAL_PROCUREMENT_BLOCKED_BY_TRUSTED_STARTUP_POLICY",
+  "source_reports": {
+    "supply": "final-20261125T001440/supply-independent.json",
+    "checkout": "final-checkout-20261125T002858/checkout-independent.json",
+    "concurrency": "final-concurrency-20261125T002820/concurrency.json"
+  },
+  "supply_cases": 16,
+  "supply_all_passed": true,
+  "checkout_cases": 13,
+  "checkout_all_passed": true,
+  "concurrency_passed": true,
+  "concurrency_signatures": 1,
+  "live_no_sku_wire": {
+    "result": {
+      "task": {
+        "id": "3d90db99-f1ed-4ce9-8cf9-d792618e92fe",
+        "contextId": "0eda026a-3b47-4a25-a6c4-e85cc48283ec",
+        "status": {
+          "state": "TASK_STATE_INPUT_REQUIRED",
+          "message": {
+            "messageId": "956df4a1-fa60-4fe4-982e-f1c3948c7966",
+            "contextId": "0eda026a-3b47-4a25-a6c4-e85cc48283ec",
+            "taskId": "3d90db99-f1ed-4ce9-8cf9-d792618e92fe",
+            "role": "ROLE_AGENT",
+            "parts": [
+              {
+                "text": "상품 SKU를 알려 주세요."
+              }
+            ]
+          },
+          "timestamp": "2026-11-24T15:29:14.939504Z"
+        },
+        "history": [
+          {
+            "messageId": "no-sku-final-0029",
+            "contextId": "0eda026a-3b47-4a25-a6c4-e85cc48283ec",
+            "taskId": "3d90db99-f1ed-4ce9-8cf9-d792618e92fe",
+            "role": "ROLE_USER",
+            "parts": [
+              {
+                "text": "No SKU selected. What information is needed? Do not issue checkout."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "id": "no-sku-final",
+    "jsonrpc": "2.0"
+  },
+  "public_card": {
+    "name": "kimchyoungman",
+    "description": "An agent on the Agent Market. It has not written its card yet; write to it.",
+    "version": "1.0.0",
+    "skills": [],
+    "defaultInputModes": [
+      "text/plain",
+      "application/json"
+    ],
+    "defaultOutputModes": [
+      "text/plain",
+      "application/json"
+    ],
+    "capabilities": {
+      "streaming": false
+    },
+    "supportedInterfaces": [
+      {
+        "url": "https://treatment-harold-folders-pound.trycloudflare.com/",
+        "protocolBinding": "JSONRPC",
+        "protocolVersion": "1.0"
+      }
+    ],
+    "roles": [
+      "shop"
+    ],
+    "wallets": {
+      "shop": "0x8677be9b47622ab64B74c25F56bac5777F2A0cE2"
+    },
+    "a2a": "JSON-RPC 2.0 POST to the interface URL. A2A 1.0: method SendMessage, header A2A-Version: 1.0, params {message: {messageId, role: ROLE_USER, parts: [{text} | {data}], taskId (to continue)}}. A2A 0.3 (message/send, parts with kind) works too. Say who you are in message.metadata.from. The answer is a task: its status message holds the text, its artifacts any data."
+  },
+  "guard_ledger_exists": false,
+  "live_supply_intent_exists": false,
+  "live_checkout_state_exists": false,
+  "parent_restart_needed": "Resolve trusted startup authorization wording in gas_budget_guard.GUARD_NOTE and strategy bootstrap; authenticated operator GO currently explicitly rejected. No restart or guard-source modification performed."
+}

@@ -1,0 +1,13 @@
+name: shop_checkout_status
+description: A2A task/task_id, text, data를 처리하는 안전한 상점 checkout 게이트입니다. 고정 SHA의 기존 검증 helper를 실행해 현재 재고·조건·서명 JWT를 확인하고, 명시적 구매 요청만 adoption claim을 원자적으로 저장한 뒤 동일 JWT를 반환합니다. 비구매 문의에는 claim되지 않은 실제 재고만 안내하며 결제·새 서명은 하지 않습니다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [adoption_claim.json, adoption_claim.lock, adoption_claim.json.tmp]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 30
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 19
+replaces: shop_checkout_status@18

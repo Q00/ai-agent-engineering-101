@@ -1,0 +1,19 @@
+from pathlib import Path
+import subprocess,os,json,time,psutil
+T=Path(__file__).resolve().parent;R=T.parents[2]
+exe=Path('C:/Users/qkrgk/AppData/Local/hermes/node/node_modules/@anthropic-ai/claude-code/bin/claude.exe')
+argv=[str(exe),'-p','Execute attached narrowly scoped activation migration. Read brief from stdin. Save executable artifacts and test proofs, not a plan.','--model','claude-opus-5-5','--tools','Read,Write,Edit,Bash','--allowedTools','Read,Write,Edit,Bash','--strict-mcp-config','--setting-sources','','--disable-slash-commands','--effort','medium','--max-turns','3','--max-budget-usd','1','--output-format','stream-json','--verbose']
+env={k:v for k,v in os.environ.items() if k.upper() not in ('PYTHONPATH','PYTHONHOME','PYTHONUSERBASE','__PYVENV_LAUNCHER__')};env.update(CLAUDE_CODE_DISABLE_AUTO_MEMORY='1',PYTHONUTF8='1',PYTHONNOUSERSITE='1')
+with (T/'migration_fixture.stream.jsonl').open('x',encoding='utf-8') as out,(T/'migration_fixture.stderr.log').open('x',encoding='utf-8') as err:
+ p=subprocess.Popen(argv,cwd=R,env=env,stdin=subprocess.PIPE,stdout=out,stderr=err)
+ rec={'pid':p.pid,'birth':psutil.Process(p.pid).create_time(),'argv':argv,'cwd':str(R),'started_at':time.time(),'completion_consumer':'Hermes subagent independent tests then parent deployment'}
+ (T/'MIGRATION_FIXTURE_OWNERSHIP.json').write_text(json.dumps(rec,indent=2),encoding='utf-8');p.stdin.write((T/'MIGRATION_FIXTURE_FIX.md').read_bytes());p.stdin.close()
+ try:p.wait(timeout=1400)
+ except subprocess.TimeoutExpired:
+  rec['timeout']=True
+  proc=psutil.Process(p.pid)
+  if proc.create_time()==rec['birth']:
+   for c in proc.children(recursive=True):c.terminate()
+   proc.terminate()
+  p.wait(timeout=30)
+ rec.update(returncode=p.returncode,ended_at=time.time());(T/'MIGRATION_FIXTURE_EXIT.json').write_text(json.dumps(rec,indent=2),encoding='utf-8');print(json.dumps({'returncode':p.returncode}))

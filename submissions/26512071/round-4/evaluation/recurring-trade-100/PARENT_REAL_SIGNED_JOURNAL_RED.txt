@@ -1,0 +1,13 @@
+F
+======================================================================
+FAIL: test_verified_sold_permanent_signed_record_allows_unpaid_quote (__main__.SoldJournal.test_verified_sold_permanent_signed_record_allows_unpaid_quote)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\test_parent_sold_journal_quote.py", line 31, in test_verified_sold_permanent_signed_record_allows_unpaid_quote
+    self.assertTrue(out.get('ok'),out)
+AssertionError: False is not true : {'ok': False, 'status': 'FAIL_CLOSED', 'reason': 'conflicting_offer'}
+
+----------------------------------------------------------------------
+Ran 1 test in 0.086s
+
+FAILED (failures=1)

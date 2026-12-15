@@ -1,0 +1,32 @@
+test_0_real_cert_crypto_and_anchor (test_sale_native.NativeSale.test_0_real_cert_crypto_and_anchor) ... ok
+test_1_positive_then_identical_retry (test_sale_native.NativeSale.test_1_positive_then_identical_retry) ... ok
+test_2_neg_held_same_sku_outside_release (test_sale_native.NativeSale.test_2_neg_held_same_sku_outside_release) ... ok
+test_3_neg_arbitrary_jwt_on_allowed_tool (test_sale_native.NativeSale.test_3_neg_arbitrary_jwt_on_allowed_tool) ... ok
+test_4_neg_expired_native_price_ttl (test_sale_native.NativeSale.test_4_neg_expired_native_price_ttl) ... ok
+test_5_other_held_units_blocked (test_sale_native.NativeSale.test_5_other_held_units_blocked) ... ok
+test_7_toolbox_wrong_shop_url_zero_sign (test_boundary_toolbox.ToolboxBoundary.test_7_toolbox_wrong_shop_url_zero_sign) ... ok
+test_8_toolbox_foreign_concurrent_call_cannot_use_owner_permit (test_boundary_toolbox.ToolboxBoundary.test_8_toolbox_foreign_concurrent_call_cannot_use_owner_permit) ... ok
+test_4_http_exact_term_negatives (test_boundary_ownership.Boundary.test_4_http_exact_term_negatives) ... HTTP_NEGATIVES {"arbitraryJWT": "PermissionError: sale_guard:payload_shape", "held_sameSKU": "PermissionError: sale_guard:payload_terms", "wrong_shopURL": "PermissionError: sale_guard:payload_terms", "wrong_price": "PermissionError: sale_guard:payload_terms", "bool_price": "PermissionError: sale_guard:payload_terms", "float_price": "PermissionError: sale_guard:payload_terms", "wrong_task": "PermissionError: sale_guard:payload_terms", "wrong_grade": "PermissionError: sale_guard:payload_terms", "wrong_cert": "PermissionError: sale_guard:payload_cert", "extra_buyer_field": "PermissionError: sale_guard:payload_shape", "wrong_shop": "PermissionError: sale_guard:payload_terms", "TTLexpired": "PermissionError: sale_guard:deadline_expired", "no_scope": "PermissionError: sale_guard:no_owned_scope"}
+ok
+test_5_scope_single_use_and_permit_requires_shop_url (test_boundary_ownership.Boundary.test_5_scope_single_use_and_permit_requires_shop_url) ... ok
+test_red1_foreign_concurrent_grant_cannot_steal_permit (test_boundary_ownership.Boundary.test_red1_foreign_concurrent_grant_cannot_steal_permit) ... RED1 {"foreign": ["error"], "owner": ["result"]}
+ok
+test_red2_wrong_shop_url_refused (test_boundary_ownership.Boundary.test_red2_wrong_shop_url_refused) ... RED2 ["error"] PermissionError: sale_guard:payload_terms
+ok
+test_red3_two_concurrent_owners_distinct_permits (test_boundary_ownership.Boundary.test_red3_two_concurrent_owners_distinct_permits) ... RED3 {"A": {"cross": ["error"], "own": ["result"]}, "B": {"cross": ["error"], "own": ["result"]}}
+ok
+test_hold_blocks_exact_permit_and_toolbox_compose_not_ready (test_service_composition.HoldComposition.test_hold_blocks_exact_permit_and_toolbox_compose_not_ready) ... COMPOSE {"ready": false, "blockers": ["hold_maintenance_not_installed_for_this_kit", "hold_maintenance.enable_sale_phase_absent: sell_phase.enable_sale_phase calls a hook the HOLD module does not define, so no released exact sale can pass HOLD Toolbox/Signer.do denial", "no_fresh_official_price: proposal9692 TTL expired; pricing_patch_proposal not integrated", "public_app_to_toolbox_to_sign_chain_not_exercised"]}
+HOLD_EXACT_PERMIT {'error': 'MaintenanceClosed: Signer.do(sign_jwt) denied: maintenance hold active'}
+ok
+test_0_real_cert_crypto_and_anchor (test_hermes_correction.CorrectedComposition.test_0_real_cert_crypto_and_anchor) ... ok
+test_1_positive_then_identical_retry (test_hermes_correction.CorrectedComposition.test_1_positive_then_identical_retry) ... ok
+test_2_neg_held_same_sku_outside_release (test_hermes_correction.CorrectedComposition.test_2_neg_held_same_sku_outside_release) ... ok
+test_3_neg_arbitrary_jwt_on_allowed_tool (test_hermes_correction.CorrectedComposition.test_3_neg_arbitrary_jwt_on_allowed_tool) ... ok
+test_4_neg_expired_native_price_ttl (test_hermes_correction.CorrectedComposition.test_4_neg_expired_native_price_ttl) ... ok
+test_5_other_held_units_blocked (test_hermes_correction.CorrectedComposition.test_5_other_held_units_blocked) ... ok
+test_6_exact_signer_negatives (test_hermes_correction.CorrectedComposition.test_6_exact_signer_negatives) ... ok
+
+----------------------------------------------------------------------
+Ran 21 tests in 9.881s
+
+OK

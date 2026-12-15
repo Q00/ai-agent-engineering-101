@@ -1,0 +1,23 @@
+RUNTIME_PATH=C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\SINGLE_QUOTE_20261127\candidate\recurring_trade_runtime.py
+UNIQUE_IDS=14
+FORGED_V2_WORKER {"ok": true, "result": {"ok": false, "state": "HOLD", "reason": "deadline_anchor_mismatch"}}
+
+test_forged_v2_holds_before_network (test_single_quote.ForgedWorkerVertical.test_forged_v2_holds_before_network) ... ok
+test_refusals_never_call_executor (test_single_quote.HookFlow.test_refusals_never_call_executor) ... ok
+test_ticket_visible_only_during_call_and_demand_match_stripped (test_single_quote.HookFlow.test_ticket_visible_only_during_call_and_demand_match_stripped) ... ok
+test_edit_after_pin_fails_closed (test_single_quote.PhaseFixture.test_edit_after_pin_fails_closed) ... ok
+test_negative_pins (test_single_quote.PhaseFixture.test_negative_pins) ... ok
+test_positive_all_pins (test_single_quote.PhaseFixture.test_positive_all_pins) ... ok
+test_live_gas_guard_alone_refuses_new_tool (test_single_quote.SignerRoute.test_live_gas_guard_alone_refuses_new_tool) ... ok
+test_route_negatives_zero_raw (test_single_quote.SignerRoute.test_route_negatives_zero_raw) ... ok
+test_route_positive_same_ledger_then_replay_and_window_rejected (test_single_quote.SignerRoute.test_route_positive_same_ledger_then_replay_and_window_rejected) ... ok
+test_same_quote_proof_positive_and_mismatch_halts (test_single_quote.SignerRoute.test_same_quote_proof_positive_and_mismatch_halts) ... ok
+test_unknown_outcome_holds_next (test_single_quote.SignerRoute.test_unknown_outcome_holds_next) ... ok
+test_positive_exact_sku_literal (test_single_quote.Ticket.test_positive_exact_sku_literal) ... ok
+test_rejects_before_quote (test_single_quote.Ticket.test_rejects_before_quote) ... ok
+test_ticket_time_and_schema (test_single_quote.Ticket.test_ticket_time_and_schema) ... ok
+
+----------------------------------------------------------------------
+Ran 14 tests in 4.442s
+
+OK

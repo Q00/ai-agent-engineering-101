@@ -1,0 +1,101 @@
+{
+  "recorded_at": "2026-11-26T12:25:45.972613+09:00",
+  "status": "ACQUIRED_AND_PUBLICLY_LISTED",
+  "purchase_operator_invocations_this_run": 1,
+  "acquisitions": [
+    {
+      "id": 2,
+      "sku": "Gee21123c",
+      "credits": "10018",
+      "total_wei": "11039410000000000000",
+      "intent_status": "signed",
+      "outcome": "confirmed",
+      "tx_hash": "0x661c41fed5297b96b9ed1b398b8b5587901515aa23bc70df55f3573f2392ce0f",
+      "unit": "u-74c7fead8d43",
+      "quantity": 1,
+      "goods_cost_credits": 9565,
+      "confirmed_conservative_all_in_tokrw": "11.03941",
+      "listed_price_credits": 11364,
+      "grade": "A"
+    },
+    {
+      "id": 3,
+      "sku": "Gfb75cab6",
+      "credits": "6329",
+      "total_wei": "7350410000000000000",
+      "intent_status": "signed",
+      "outcome": "confirmed",
+      "tx_hash": "0x37bfa7debbcc64d14f3922ad182023ddd94ec9c86e53c5f742a5cce392f7f10f",
+      "unit": "u-494435d25282",
+      "quantity": 1,
+      "goods_cost_credits": 6329,
+      "confirmed_conservative_all_in_tokrw": "7.35041",
+      "listed_price_credits": 8019,
+      "grade": "A"
+    }
+  ],
+  "all_confirmed_mandate_rows": [
+    {
+      "id": 1,
+      "sku": "Ge7c7a1f6",
+      "credits": "7906",
+      "total_wei": "8927410000000000000",
+      "intent_status": "signed",
+      "outcome": "confirmed",
+      "tx_hash": "0x85d1756a6e930dd3196febd07f2ac2fffda276b7f351be217a6ef2144e571adc"
+    },
+    {
+      "id": 2,
+      "sku": "Gee21123c",
+      "credits": "10018",
+      "total_wei": "11039410000000000000",
+      "intent_status": "signed",
+      "outcome": "confirmed",
+      "tx_hash": "0x661c41fed5297b96b9ed1b398b8b5587901515aa23bc70df55f3573f2392ce0f"
+    },
+    {
+      "id": 3,
+      "sku": "Gfb75cab6",
+      "credits": "6329",
+      "total_wei": "7350410000000000000",
+      "intent_status": "signed",
+      "outcome": "confirmed",
+      "tx_hash": "0x37bfa7debbcc64d14f3922ad182023ddd94ec9c86e53c5f742a5cce392f7f10f"
+    }
+  ],
+  "unconfirmed_liabilities": 0,
+  "guard": {
+    "lifetime_cap_tokrw": "50",
+    "conservative_consumed_tokrw": "27.31723",
+    "remaining_tokrw": "22.68277",
+    "sku_slots_consumed": 3,
+    "max_sku_slots": 3,
+    "further_new_sku_authorized": false,
+    "reset": false,
+    "debt": false
+  },
+  "pricing": {
+    "unchanged_native4": true,
+    "applied": true,
+    "adapter_input": "WINDOW-INVENTORY-adapter-input.json",
+    "input_adaptation": "Unwrapped actual data.result into data without synthetic inventory; retained original capture mtime",
+    "adapter_fix": "Created missing isolated activation parent directory; no business source modifications",
+    "initial_failures": [
+      "KeyError status: actual authenticated envelope was data.result",
+      "FileNotFoundError: isolated activation parent directory missing"
+    ],
+    "existing_two_prices_preserved": {
+      "G02f9f99c": 7375,
+      "Ge7c7a1f6": 9692
+    }
+  },
+  "public_readback": {
+    "url": "https://reconstruction-hundreds-nicholas-pickup.trycloudflare.com/.well-known/agent-card.json",
+    "http_status": 200,
+    "evidence": "WINDOW-PUBLIC-CARD.json",
+    "exact_target_units_prices_grades_verified": true,
+    "tool_self_readback_false_overridden_by_independent_http_readback": true
+  },
+  "customer_sales": "This run confirms wholesale acquisition and listing, not customer sales",
+  "awaiting_listing": []
+}

@@ -1,0 +1,180 @@
+{
+ "schema": "scope-wiring-next-parent-packet-v1",
+ "cwd": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4",
+ "completion_consumer": "parent",
+ "launch_approval": false,
+ "execution_accepted": false,
+ "live_applied": false,
+ "candidate_generation": {
+  "preflight": {
+   "argv": [
+    "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.venv\\Scripts\\python.exe",
+    "-s",
+    "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\SCOPE_EXPANSION_1575830041672032368/scope_launch_candidate.py",
+    "--preflight"
+   ],
+   "env": {
+    "PYTHONNOUSERSITE": "1",
+    "PYTHONHOME": null,
+    "PYTHONPATH": null
+   },
+   "expect_exit": 0,
+   "network": false,
+   "forge": false
+  },
+  "approval": {
+   "template": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\SCOPE_EXPANSION_1575830041672032368/PARENT_CANDIDATE_LAUNCH_APPROVAL_TEMPLATE.json",
+   "initial_accepted": false,
+   "parent_step": "copy to PARENT_CANDIDATE_LAUNCH_ACCEPTANCE.json, set accepted=true only after review; execution_accepted must stay false"
+  },
+  "run_NOT_RUN": {
+   "argv": [
+    "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.venv\\Scripts\\python.exe",
+    "-s",
+    "-u",
+    "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\SCOPE_EXPANSION_1575830041672032368/scope_launch_candidate.py",
+    "--run",
+    "--parent-accepted",
+    "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\SCOPE_EXPANSION_1575830041672032368/PARENT_CANDIDATE_LAUNCH_ACCEPTANCE.json"
+   ],
+   "env": {
+    "PYTHONPATH": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4;C:\\Users\\qkrgk\\Projects\\agent-course-round4\\scripts\\round4",
+    "PYTHONNOUSERSITE": "1",
+    "PYTHONHOME": null
+   },
+   "note": "parent-owned actor launch; generation only; old exhausted FORGE_ONCE gate not reset"
+  },
+  "operator_request_NOT_RUN": {
+   "argv": [
+    "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.venv\\Scripts\\python.exe",
+    "-s",
+    "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\sales-readiness\\operator_client.py",
+    "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\SCOPE_EXPANSION_1575830041672032368/GENERATION_REQUEST.txt",
+    "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\SCOPE_EXPANSION_1575830041672032368/GENERATION_RESPONSE.json"
+   ],
+   "after": "candidate actor is up under the accepted launch",
+   "request_sha256": "07f98db60d3d4c4ba38a4a733fe94fad791ea6d02fbdf33b8c41d2eedd6a5928"
+  }
+ },
+ "preflight": {
+  "verify_all": {
+   "argv": [
+    "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.venv\\Scripts\\python.exe",
+    "-s",
+    "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\SCOPE_EXPANSION_1575830041672032368/parent_independent_wiring_verify.py"
+   ],
+   "env": {
+    "PYTHONNOUSERSITE": "1",
+    "PYTHONHOME": null,
+    "PYTHONPATH": null
+   },
+   "writes": "stage verification receipts only; never refreshes source/authority/acceptance pins"
+  },
+  "check_only": {
+   "argv": [
+    "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.venv\\Scripts\\python.exe",
+    "-s",
+    "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\SCOPE_EXPANSION_1575830041672032368/scope_apply.py",
+    "--check"
+   ],
+   "env": {
+    "PYTHONNOUSERSITE": "1",
+    "PYTHONHOME": null,
+    "PYTHONPATH": null
+   },
+   "expect_exit": 0
+  },
+  "rebuild_candidate": {
+   "argv": [
+    "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.venv\\Scripts\\python.exe",
+    "-s",
+    "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\SCOPE_EXPANSION_1575830041672032368/make_candidate.py"
+   ],
+   "env": {
+    "PYTHONNOUSERSITE": "1",
+    "PYTHONHOME": null,
+    "PYTHONPATH": null
+   },
+   "expect": "candidate shas == WIRING_RESULT.candidate_manifest while root unchanged"
+  },
+  "launcher_preflight": {
+   "argv": [
+    "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.venv\\Scripts\\python.exe",
+    "-s",
+    "-u",
+    "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\SCOPE_EXPANSION_1575830041672032368\\scope_launch_gated.py",
+    "--preflight"
+   ],
+   "replace_environment": {
+    "PYTHONPATH": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4;C:\\Users\\qkrgk\\Projects\\agent-course-round4\\scripts\\round4",
+    "PYTHONNOUSERSITE": "1",
+    "PYTHONUNBUFFERED": "1",
+    "PYTHONHOME": null,
+    "PYTHONSTARTUP": null,
+    "PYTHONUSERBASE": null,
+    "PYTHONINSPECT": null
+   }
+  }
+ },
+ "generation_only_launch": {
+  "note": "Existing verified FORGE_ONCE hardgate pattern reused verbatim; generation zero money; exhausted gates are NOT reset. Requires the parent to write the acceptance file first (launch_approval stays false here).",
+  "approval_bound_commands_NOT_RUN": {
+   "generation_actor_start": {
+    "argv": [
+     "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.venv\\Scripts\\python.exe",
+     "-s",
+     "-u",
+     "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\SCOPE_EXPANSION_1575830041672032368\\scope_launch_gated.py",
+     "--run",
+     "--parent-accepted",
+     "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\SCOPE_EXPANSION_1575830041672032368\\PARENT_LAUNCH_APPROVAL.json"
+    ],
+    "replace_environment": {
+     "PYTHONPATH": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4;C:\\Users\\qkrgk\\Projects\\agent-course-round4\\scripts\\round4",
+     "PYTHONNOUSERSITE": "1",
+     "PYTHONUNBUFFERED": "1",
+     "PYTHONHOME": null,
+     "PYTHONSTARTUP": null,
+     "PYTHONUSERBASE": null,
+     "PYTHONINSPECT": null
+    },
+    "requires": [
+     "accept exact launcher/gate hashes using TEMPLATE false",
+     "fresh actor PID+birth custody and parent-owned stop/start, preserve existing public URL/tunnel",
+     "verified source transport to actual authenticated Mind",
+     "no new-tool run pin; old consumed forge gate unchanged"
+    ],
+    "never_start_concurrent_actor": true
+   },
+   "same_db_migration": {
+    "argv": [
+     "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.venv\\Scripts\\python.exe",
+     "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\SCOPE_EXPANSION_1575830041672032368\\scope_apply.py",
+     "--migrate",
+     "--parent-accepted",
+     "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\SCOPE_EXPANSION_1575830041672032368\\PARENT_MIGRATION_APPROVAL.json"
+    ],
+    "requires": [
+     "complete official business generation and independent native acceptance first",
+     "owned decision consumer and root runtime integration completed and hash reviewed",
+     "fresh global spending/commitments/unknown; sameinit bound approval",
+     "exact actor migration/reload ordering parent-owned"
+    ],
+    "blocked_now": true
+   }
+  },
+  "approval_template": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\SCOPE_EXPANSION_1575830041672032368/PARENT_LAUNCH_APPROVAL_TEMPLATE.json"
+ },
+ "after_generation_parent_only_NOT_RUN": [
+  "independent acceptance of forged scope_restock_100a (validated_quote + market_decision_sha256 in result)",
+  "scope_apply.py --migrate --parent-accepted <approval>  (migration 1 then migration 2, same DB)",
+  "write PARENT_SCOPE_ACTIVATION.json (schema scope-amendment-parent-activation-v1, accepted=true)",
+  "install candidate/ four files into ROOT + actor restart (parent-owned)"
+ ],
+ "open_items": [
+  "Official business tool scope_restock_100a does not exist (no forge here); executor result schema incl. validated_quote is an assumption -> registration always HOLD until the forged tool emits it",
+  "HTTP hop (operator_client -> miniapp -> actor) untested; bridge freshness uses the ledger clock",
+  "PARENT_SCOPE_ACTIVATION.json schema is defined by candidate scope_anchor() only; nothing writes it",
+  "Parent should re-run every suite itself with its own returncodes (RUN_wiring_*.txt are author runs)"
+ ]
+}

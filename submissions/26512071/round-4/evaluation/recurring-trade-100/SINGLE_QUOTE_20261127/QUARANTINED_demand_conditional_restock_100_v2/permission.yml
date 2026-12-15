@@ -1,0 +1,13 @@
+name: demand_conditional_restock_100
+description: 공식 archive 원문과 SHA를 검증하고 native quote 응답에서 생성된 SKU·수량·결제조건만 수요 티켓과 대조한 뒤, 정확한 recurring-procurement-100-v1 권한에서만 native restock을 위임합니다. caller가 전달한 quote 값을 신뢰하지 않으며 테스트 모드에는 부작용이 없습니다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [restock_records]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 100000
+  timeout: 120
+logic: logic.py
+test: test.py
+version: 2
+replaces: demand_conditional_restock_100@1

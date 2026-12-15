@@ -1,0 +1,5 @@
+{
+  "reply": "공식 forge로 generic_sku_checkout v1을 생성했고 자체 테스트는 통과했습니다. 다만 요청하신 발급 로직이 완성된 버전은 아닙니다. read_checkout_source v4에서 PARENT_ACTIVATION.json 접근이 file not allowed로 거절되어 checkout_registry 형식을 검증하지 못했으므로, v1은 원본 SHA-256 f6df69c72ba70611ae8adbfc29c4956dfd2d5be168f4808283c0e010792e15f7을 고정 확인한 뒤 항상 안전 거절합니다. 이 값은 원본 해시이며 v1 도구 자체의 해시는 확인하지 않았습니다. 실발급·예약·JWT·결제는 하지 않았습니다. 등록부 형식과 접근 경로 확인 후 구현 및 독립 검증이 필요합니다.",
+  "data": null,
+  "state": "completed"
+}

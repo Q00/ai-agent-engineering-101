@@ -1,0 +1,27 @@
+test_explicit_path_fee_rounding_and_units (test_strategy.EconomicsTests.test_explicit_path_fee_rounding_and_units) ... FAIL
+test_nonincreasing_bounded_ask_and_exact_cost (test_strategy.EconomicsTests.test_nonincreasing_bounded_ask_and_exact_cost) ... ERROR
+test_exact_settlement_dedupe_and_restart (test_strategy.MemoryTests.test_exact_settlement_dedupe_and_restart) ... ok
+
+======================================================================
+ERROR: test_nonincreasing_bounded_ask_and_exact_cost (test_strategy.EconomicsTests.test_nonincreasing_bounded_ask_and_exact_cost)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\strategy_candidate\test_strategy.py", line 77, in test_nonincreasing_bounded_ask_and_exact_cost
+    e = policy_api()
+        ^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\strategy_candidate\test_strategy.py", line 52, in policy_api
+    import economics
+ModuleNotFoundError: No module named 'economics'
+
+======================================================================
+FAIL: test_explicit_path_fee_rounding_and_units (test_strategy.EconomicsTests.test_explicit_path_fee_rounding_and_units)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\strategy_candidate\test_strategy.py", line 63, in test_explicit_path_fee_rounding_and_units
+    self.assertTrue((HERE/'economics.py').exists(), 'missing fee/price policy')
+AssertionError: False is not true : missing fee/price policy
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.002s
+
+FAILED (failures=1, errors=1)

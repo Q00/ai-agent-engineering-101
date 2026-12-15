@@ -1,0 +1,13 @@
+name: shop_checkout_status
+description: 실재고와 catalog의 현재 가격을 검증한 뒤 task별 durable unit reservation을 먼저 기록하고 shop 서명 checkout JWT를 반환하는 A2A handler입니다. args는 {data,text,task_id}; SKU는 data.sku 또는 text의 명확한 SKU에서 얻고, 주문은 checkout 이후에 생성되므로 요구하지 않습니다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [checkout_state_v3.json, checkout_state_v3.json.tmp]
+  identity: [shop]
+  wallet: [sign_jwt]
+  timeout: 30
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 3
+replaces: shop_checkout_status@2

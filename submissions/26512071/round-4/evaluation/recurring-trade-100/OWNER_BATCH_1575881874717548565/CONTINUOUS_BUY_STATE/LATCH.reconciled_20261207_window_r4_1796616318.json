@@ -1,0 +1,19 @@
+{
+ "reconciled_by": "claude 2026-12-07 (shop actor killed by Claude app update 12:48; relaunched 17:12)",
+ "at": 1796631239.555199,
+ "latch": {
+  "reason": "uncertain_outcome:halted_no_automatic_retry",
+  "created": 1796616193.7307458,
+  "window_id": "r4_1796616318"
+ },
+ "evidence": {
+  "runner_error": "HTTP Error 502: Bad Gateway",
+  "cause": "pre-quote public agent-card fetch (CARD_URL) failed while our sale actor was down",
+  "new_paid_units": 0,
+  "new_receipts": [],
+  "ledger_unresolved": 0,
+  "ledger_committed_wei": "823073820000000000000",
+  "quote_or_payment_started": false
+ },
+ "fix": "sale actor relaunched (approvals_v43, ACTIVATION_roll-60401d91); watchdog added"
+}

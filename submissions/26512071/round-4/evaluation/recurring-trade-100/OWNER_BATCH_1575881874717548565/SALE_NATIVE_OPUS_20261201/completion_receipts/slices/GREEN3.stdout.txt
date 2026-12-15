@@ -1,0 +1,37 @@
+02:33:53 [forge] loaded 1 tools: generic_sku_checkout
+
+HOLD_DEFAULT {"post_status": 503, "signs": 0}
+02:33:54 [forge] loaded 1 tools: generic_sku_checkout
+
+SAFE_POSITIVE {"http_post": true, "a2a_task": "b4bd0653-a252-4d84-9dcc-3ca4a8fba7fc", "jwt_sig_recovers_shop": true, "unit": "u-dd53f4c44960", "item": "Ge7c7a1f6", "price": 9692, "claim": "C", "shop_url": "https://fixture.invalid", "task_bound": true, "cert_crypto": true, "iat_lt_not_after": true, "buyer_claim_in_server_record": "buyer-fixture", "jwt_printed": false}
+
+AFTER_SALE_NEGATIVES ["unit_already_obligated", "inventory_unit_absent"]
+02:33:55 [forge] loaded 1 tools: generic_sku_checkout
+
+CONCURRENT {"completed": 1, "refusals": ["unit_order_in_flight", "unit_order_in_flight"], "signs": ["sign_jwt"]}
+02:33:56 [forge] loaded 1 tools: generic_sku_checkout
+
+NEGATIVE_REFUSALS {"service": ["args_not_strict", "args_not_strict", "args_not_strict", "sku_not_activated", "inventory_unit_absent", "held_unit_outside_release", "grade_mismatch", "shop_url_changed"], "signer": ["no_owned_scope", "op_not_allowed", "op_not_allowed", "op_not_allowed", "deadline_expired"]}
+02:33:57 [forge] loaded 1 tools: generic_sku_checkout
+
+SAFE_POSITIVE {"http_post": true, "a2a_task": "576ce6b1-a509-484d-800a-b5ff21033463", "jwt_sig_recovers_shop": true, "unit": "u-dd53f4c44960", "item": "Ge7c7a1f6", "price": 9692, "claim": "C", "shop_url": "https://fixture.invalid", "task_bound": true, "cert_crypto": true, "iat_lt_not_after": true, "buyer_claim_in_server_record": "buyer-fixture", "jwt_printed": false}
+
+ROLLBACK_CHILD 0 {"cmd": "rollback", "revocation_written": true, "rollback_pid": 61760, "runtime_ack": true, "runtime_pid": 66636, "obligations_preserved": 1, "note": "stops NEW issuance only; already-issued JWTs are not revoked"} 
+02:33:59 [forge] loaded 1 tools: generic_sku_checkout
+02:34:01 [forge] loaded 1 tools: generic_sku_checkout
+02:34:01 [forge] loaded 1 tools: generic_sku_checkout
+02:34:02 [forge] loaded 1 tools: generic_sku_checkout
+02:34:02 [forge] loaded 1 tools: generic_sku_checkout
+02:34:03 [forge] loaded 1 tools: generic_sku_checkout
+02:34:04 [forge] loaded 1 tools: generic_sku_checkout
+02:34:04 [forge] loaded 1 tools: generic_sku_checkout
+02:34:05 [forge] loaded 1 tools: generic_sku_checkout
+02:34:06 [forge] loaded 1 tools: generic_sku_checkout
+02:34:06 [forge] loaded 1 tools: generic_sku_checkout
+
+CLAIM_RACE ['won', 'taken', 'taken', 'taken', 'taken', 'taken']
+02:34:11 [forge] loaded 1 tools: generic_sku_checkout
+02:34:12 [forge] loaded 1 tools: generic_sku_checkout
+
+CLI_SERVER_STDERR_TAIL agent_card passed to DefaultRequestHandlerV2: AgentCard is not spec-compliant - REQUIRED fields missing or empty: skills. This is allowed and does not raise, but it may not verify or interoperate across SDKs and could be rejected in a future major release. See https://a2a-protocol.org/latest/specification/#57-field-presence-and-optionality
+

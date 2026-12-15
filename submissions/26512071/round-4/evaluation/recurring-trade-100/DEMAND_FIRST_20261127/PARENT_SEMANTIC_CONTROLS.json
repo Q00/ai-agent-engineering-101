@@ -1,0 +1,27 @@
+{
+  "ran": 1,
+  "semantic_cases": 20,
+  "pass": true,
+  "results": {
+    "positive": null,
+    "no_quote": "quote_binding_unavailable",
+    "unknown_ledger": "ledger_not_clear_hold",
+    "missing_ledger": "ledger_not_clear_hold",
+    "no_demand": "demand_match_required",
+    "budget": "over_budget",
+    "grade": "grade_mismatch",
+    "life": "remaining_life_short",
+    "expired_quote": "quote_deadline_passed",
+    "stock": "stock_held",
+    "malformed_inv": "current_inventory_unknown_or_malformed",
+    "futurequote": "quote_from_future",
+    "nanquote": "quote_time_invalid",
+    "boolquote": "quote_time_invalid",
+    "negativecost": "quote_credits_invalid",
+    "other_sku": "quote_sku_mismatch",
+    "wrong_qid": "quote_not_bound",
+    "typo_proof": "prior_proof_mismatch",
+    "missing_condition": "demand_match_incomplete",
+    "null_conditions_missingquote": "quote_binding_unavailable"
+  }
+}

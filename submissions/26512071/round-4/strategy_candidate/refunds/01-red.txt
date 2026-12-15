@@ -1,0 +1,13 @@
+F
+======================================================================
+FAIL: test_missing_verifier_fails_closed (__main__.RefundTests.test_missing_verifier_fails_closed)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\strategy_candidate\refunds\test_refunds.py", line 16, in test_missing_verifier_fails_closed
+    self.assertIsNotNone(importlib.util.find_spec('refund_policy'), 'offline refund policy missing')
+AssertionError: unexpectedly None : offline refund policy missing
+
+----------------------------------------------------------------------
+Ran 1 test in 0.000s
+
+FAILED (failures=1)

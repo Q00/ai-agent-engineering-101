@@ -1,0 +1,95 @@
+{
+ "schema": "b1-result-v1",
+ "status": "implemented_fixture_verified_not_live",
+ "artifact": "restock_price_integration.py",
+ "entrypoint": "transition(root, evidence, inventory, refresh, call_tool, now=None, allowed_skus=None, shop='kimchyoungman')",
+ "production_wiring_for_parent": "refresh=lambda r: price_refresh_hook.refresh_now(r, base_call_tool, own_shops); inventory=price_snapshot.collect_inventory(lambda: base_call_tool('shop_inventory_read', {}) result); allowed_skus default = OWNER_APPROVAL.json initial_eligible_skus",
+ "caller_must_authenticate": {
+  "evidence": "confirmed-acquisition-v1 from the financial guard/native executor, bound to the on-chain receipt of the exact signed quote; this module checks bindings/arithmetic only, not signatures or chain state",
+  "inventory": "collect_inventory() output of the official authenticated shop_inventory_read <= 300s old; module checks raw sha, unit/sku/kind/grade, signed-cert fields (not the signature)"
+ },
+ "evidence_contract": {
+  "fields": [
+   "schema",
+   "confirmed",
+   "sku",
+   "unit",
+   "shop",
+   "kind",
+   "tx_hash",
+   "quote{quote_id,sku,unit,value_wei}",
+   "receipt{tx_hash,status==1,block_number,gas_used,effective_gas_price_wei}",
+   "value_wei",
+   "max_gas_wei",
+   "all_in_wei",
+   "all_in_upper_wei"
+  ],
+  "all_in_wei": "value_wei + gas_used*effective_gas_price_wei (exact)",
+  "all_in_upper_wei": "value_wei + max_gas_wei, max_gas_wei >= actual gas fee",
+  "credits": "exact integer ceil(wei/10**15); wei facts kept verbatim in skus[sku].acquisition_wei",
+  "excluded": "later storage fees/arrears are unknown at acquisition; value_wei must already include the quote's mandatory fees"
+ },
+ "writes_when_live": [
+  "adaptive_price_proposal.json (rejected supersede; then the caller's refresh output)",
+  "adaptive_price_bounds.json (one SKU: unit, all_in_cost_credits, cost_upper_bound_credits, acquisition_wei)",
+  "SNAPSHOT_ACTIVATION.json original_bounds_sha256 only",
+  "restock_price_transition.lease (temporary)"
+ ],
+ "not_touched": "source files, other SKU records, policy/fee/ceiling fields, checkout journals, demand records, other activation keys",
+ "fail_closed_states": [
+  "after supersede: active, no prices",
+  "after bounds write: closed (pin mismatch)",
+  "after repin: active, proposal hash/unit mismatch -> no prices",
+  "refresh error: rejected proposal, no publish",
+  "refresh without new unit: not_priced, no publish"
+ ],
+ "retry": "crash mid-transition or failed refresh retryable only with identical evidence (exact acquisition_wei match); a different lot on the same unit is rejected",
+ "concurrency_limits": "O_EXCL lease serialises only callers of this module; price_refresh_hook._lock covers only the lazy refresh thread in the SAME process. A lazy refresh in another process that loaded old bounds writes a proposal with the old unit; price_reader drops that SKU (unit + new floor) until the next refresh, so it goes unpriced rather than mispriced (tested: stale racer). A stale lease after a crash blocks transitions until an operator removes it.",
+ "commands": [
+  ".venv/Scripts/python.exe -m unittest evaluation/recurring-trade-100/test_b1_restock_price.py  # RED: ImportError (B1_red.txt), then GREEN 5/5",
+  ".venv/Scripts/python.exe -W ignore -m unittest evaluation/market-pricing-claude/test_price_snapshot.py  # 19 OK",
+  ".venv/Scripts/python.exe -W ignore -m unittest evaluation/market-pricing-claude/test_price_consumers.py  # 7 OK",
+  ".venv/Scripts/python.exe -W ignore -m unittest evaluation/recurring-trade-100/test_parent_new_lot_price_gate.py  # 1 OK (unedited)",
+  "mutation run (B1_mutants.txt): inventory check bypass, activation check bypass, floor-instead-of-ceil credits, all _need disabled -> all killed"
+ ],
+ "verified_values": {
+  "fixture_new_lot": "value 9400e15+123 wei, gas 63000*1e9, max_gas 1.5e15 -> all_in 9401, upper 9402 credits, floor 9710; native4 price == proposal == reader for new unit@C; old unit/grade B -> None; kimchi 7300 unchanged; publish_shop_card called once and saw the new price",
+  "changed_fixture_files": [
+   "adaptive_price_bounds.json",
+   "SNAPSHOT_ACTIVATION.json",
+   "adaptive_price_proposal.json"
+  ]
+ },
+ "live_readonly_check": {
+  "activation": "active",
+  "bounds_pin_ok": true,
+  "lease_present": false,
+  "live_writes_by_b1": "none"
+ },
+ "hashes": {
+  "restock_price_integration.py": "f641aef09e781335754bd69eccd7297fed43ee9836304e034648614f345cfe53",
+  "evaluation/recurring-trade-100/test_b1_restock_price.py": "24291ed320209a12721dac78a82a0307c66974e51acc775a84ef40e9a49acb1c",
+  "price_snapshot.py": "26d9d9e7625b23919e207828be4d43198a373edd4cbef5233bb385904d04fda2",
+  "price_snapshot_child.py": "36867ab5ecbad72741b87ea9c45b9347a5bb28481e2968400f0d71eed986f448",
+  "frozen/adaptive_price_refresh@4.logic.py": "0ee41d16dd9832e3ed2186f00a5067a5f557a735a8d633362366bdc3cdfa071b",
+  "price_reader.py": "80e10f388b6aabf673e162541ba27d478f50195a8965267bc5592343178ee30f",
+  "price_refresh_hook.py": "3702259ee0505e6049d6d2d4f7166ca9850c14c2eb8d0723a21973f0e3a4c08d",
+  "adaptive_price_bounds.json": "cdd56908d75c2bf74c8c141d1c6d52f510742ab343d4290a0fd4f2124cd87e30",
+  "evaluation/market-pricing-claude/SNAPSHOT_ACTIVATION.json": "95b680f27c6839b795f0a569d7e80503b8c5340abc93159ace98fc6ec20d5fac",
+  "adaptive_price_proposal.json": "b66468f883a9603a3dab8d4248972745376e370f48fceff11b26593a0fc8a063",
+  "evaluation/recurring-trade-100/test_parent_new_lot_price_gate.py": "dd20a84ac9b644fc5ebbbd35d17c0512256e68cf139c02151334378d7c4ab6fa"
+ },
+ "artifacts": [
+  "evaluation/recurring-trade-100/test_b1_restock_price.py",
+  "evaluation/recurring-trade-100/B1_red.txt",
+  "evaluation/recurring-trade-100/B1_green.txt",
+  "evaluation/recurring-trade-100/B1_mutants.txt",
+  "evaluation/recurring-trade-100/B1_hashes.json",
+  "evaluation/recurring-trade-100/CHECKPOINT-B1.json"
+ ],
+ "not_done": [
+  "no live transition run (needs real confirmed acquisition evidence from A/native executor)",
+  "no git commits (task forbids git)",
+  "SNAPSHOT_ACTIVATION/publication metadata untouched live; only re-pinned by transition() at run time"
+ ]
+}

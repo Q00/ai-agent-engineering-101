@@ -1,0 +1,3 @@
+부모가 v25를 같은 50개 테스트로 재실행했습니다. 앞선 제 지시가 너무 넓었습니다. 비G02 전부 제외하면 기존 정상 OTHER 상품도 사라져 37개가 실패합니다. 테스트는 완화하지 않겠습니다.
+공식 forge로 최소 정정하세요. legacy 루프는 G02 및 '부모 등록부에 없는 기존 정상 SKU'를 보존하고, 정확한 ACT= evaluation/demand-pilot-50-claude/PARENT_ACTIVATION.json의 checkout_registry에 있는 비G02 SKU만 건너뛰게 하세요. 즉 새 등록SKU는 EXTRAS만 처리하고 미등록 기존상품은 옛 정상 경로를 유지합니다. accepted=false이어도 등록키가 있다면 그 SKU는 base에서 제외해 활성화 전 우회광고를 막으세요. ACT 파일이 정말 없으면 등록키는 빈 집합; 존재하지만 손상/잘못된 registry면 실패 폐쇄로 쓰지 마세요. G02는 등록부로 재가격되지 않습니다.
+작은 READONLY 함수로 정확 ACT 등록키 집합을 반환하고 frozen 실행 namespace에 주입한 뒤 기존 정확 치환의 조건만 고치는 방식이 적합합니다. extras·현재가격·cert/예약·원자저장·SHA·지갑없음 모두 보존하세요. 실제 실행/카드변경 금지, selftest testing 조기거절만. 수정 후 부모가 같은 50개를 재실행합니다.

@@ -1,0 +1,12 @@
+name: shop_inquiry
+description: 인증된 실제 재고를 읽어 비서명 상품 문의에 한국어로 답하고, 구매·결제·서비스 요청은 기존 checkout 처리기로 넘깁니다. args: {text:string, data?:object, task_id?:string}.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 30
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 3
+replaces: shop_inquiry@2

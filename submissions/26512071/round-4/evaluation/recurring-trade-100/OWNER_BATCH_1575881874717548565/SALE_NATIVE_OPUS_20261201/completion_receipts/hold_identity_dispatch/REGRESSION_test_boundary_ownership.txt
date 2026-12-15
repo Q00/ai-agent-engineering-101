@@ -1,0 +1,11 @@
+HTTP_NEGATIVES {"arbitraryJWT": "PermissionError: sale_guard:payload_shape", "held_sameSKU": "PermissionError: sale_guard:payload_terms", "wrong_shopURL": "PermissionError: sale_guard:payload_terms", "wrong_price": "PermissionError: sale_guard:payload_terms", "bool_price": "PermissionError: sale_guard:payload_terms", "float_price": "PermissionError: sale_guard:payload_terms", "wrong_task": "PermissionError: sale_guard:payload_terms", "wrong_grade": "PermissionError: sale_guard:payload_terms", "wrong_cert": "PermissionError: sale_guard:payload_cert", "extra_buyer_field": "PermissionError: sale_guard:payload_shape", "wrong_shop": "PermissionError: sale_guard:payload_terms", "TTLexpired": "PermissionError: sale_guard:deadline_expired", "no_scope": "PermissionError: sale_guard:no_owned_scope"}
+..RED1 {"foreign": ["error"], "owner": ["result"]}
+.RED2 ["error"] PermissionError: sale_guard:payload_terms
+.RED3 {"B": {"cross": ["error"], "own": ["result"]}, "A": {"cross": ["error"], "own": ["result"]}}
+.
+----------------------------------------------------------------------
+Ran 5 tests in 0.651s
+
+OK
+argv: ../../../../.venv/Scripts/python.exe -m unittest test_boundary_ownership
+exit: 0

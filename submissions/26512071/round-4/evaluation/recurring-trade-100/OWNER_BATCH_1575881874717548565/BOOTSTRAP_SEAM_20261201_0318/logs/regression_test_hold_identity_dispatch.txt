@@ -1,0 +1,13 @@
+# first attempt used python -I, which drops the script dir (-P): ModuleNotFoundError probe_real_hold_admission; harness error, not a test result. Rerun below with -E -s:
+<frozen importlib._bootstrap_external>:757: ResourceWarning: unclosed <socket.socket fd=452, family=2, type=1, proto=0, laddr=('127.0.0.1', 59057)>
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+03:22:38 [forge] loaded 1 tools: generic_sku_checkout
+.
+----------------------------------------------------------------------
+Ran 1 test in 2.119s
+
+OK
+
+HID_SAFE {"install_ready_during": true, "after_close": true, "original_sdk_do_is_install_original": true, "box_guards_exact": true}
+sys:1: ResourceWarning: unclosed <socket.socket fd=460, family=2, type=1, proto=0, laddr=('127.0.0.1', 59059)>
+sys:1: ResourceWarning: unclosed <socket.socket fd=876, family=2, type=1, proto=0, laddr=('127.0.0.1', 59060)>

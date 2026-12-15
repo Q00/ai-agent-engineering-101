@@ -1,0 +1,36 @@
+[app] open http://127.0.0.1:19840/
+[kit] The mini app kit is inspired by MeshKit and Ouroboros. If you use it, please star both:
+        https://github.com/Q00/meshkit
+        https://github.com/Q00/ouroboros
+[app] open http://127.0.0.1:19840/
+[kit] The mini app kit is inspired by MeshKit and Ouroboros. If you use it, please star both:
+        https://github.com/Q00/meshkit
+        https://github.com/Q00/ouroboros
+[app] open http://127.0.0.1:19840/
+[kit] The mini app kit is inspired by MeshKit and Ouroboros. If you use it, please star both:
+        https://github.com/Q00/meshkit
+        https://github.com/Q00/ouroboros
+[app] open http://127.0.0.1:19840/
+[kit] The mini app kit is inspired by MeshKit and Ouroboros. If you use it, please star both:
+        https://github.com/Q00/meshkit
+        https://github.com/Q00/ouroboros
+{"adapter": "terra_runtime.TerraModel", "base": "https://api.openai.com/v1", "bootstrap": {"author": "human-authored Hermes guidance; not model-generated tools or market evidence", "bytes": 15943, "schema": "human-strategy-bootstrap-v1", "sha256": "3bce661f44d95be11bd6f33112bf7041bb7afca2fe40c61b691ebef9b114d784", "source": "strategy_bootstrap_v1.json", "version": "salim-fit/1.0.0"}, "effective_model": "gpt-6.1-terra", "fallback": false, "key_env": "OPENAI_API_KEY", "native_chat_tools": false, "parameter_mapping": "max_tokens -> max_completion_tokens (1..4000)", "reasoning_effort": "none"}
+CHECK ONLY: no network/model/wallet. Opening: 2026-11-24 19:00 KST. Run strategy_candidate/verify_all.py for immutable offline receipts.
+test_actual_main_startup_roles_and_no_capability_boundaries (test_kit_v51.KitV51Tests.test_actual_main_startup_roles_and_no_capability_boundaries) ... agent_card passed to DefaultRequestHandlerV2: AgentCard is not spec-compliant - REQUIRED fields missing or empty: skills. This is allowed and does not raise, but it may not verify or interoperate across SDKs and could be rejected in a future major release. See https://a2a-protocol.org/latest/specification/#57-field-presence-and-optionality
+agent_card passed to DefaultRequestHandlerV2: AgentCard is not spec-compliant - REQUIRED fields missing or empty: skills. This is allowed and does not raise, but it may not verify or interoperate across SDKs and could be rejected in a future major release. See https://a2a-protocol.org/latest/specification/#57-field-presence-and-optionality
+agent_card passed to DefaultRequestHandlerV2: AgentCard is not spec-compliant - REQUIRED fields missing or empty: skills. This is allowed and does not raise, but it may not verify or interoperate across SDKs and could be rejected in a future major release. See https://a2a-protocol.org/latest/specification/#57-field-presence-and-optionality
+agent_card passed to DefaultRequestHandlerV2: AgentCard is not spec-compliant - REQUIRED fields missing or empty: skills. This is allowed and does not raise, but it may not verify or interoperate across SDKs and could be rejected in a future major release. See https://a2a-protocol.org/latest/specification/#57-field-presence-and-optionality
+ok
+test_app_say_with_existing_ui_sdk_access_and_page_token (test_kit_v51.KitV51Tests.test_app_say_with_existing_ui_sdk_access_and_page_token) ... C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\test_kit_v51.py:106: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+  from starlette.testclient import TestClient
+ok
+test_constructor_extra_context_cannot_select_market_desk (test_kit_v51.KitV51Tests.test_constructor_extra_context_cannot_select_market_desk) ... ok
+test_default_check_after_opening_still_never_touches_credentials_or_network (test_kit_v51.KitV51Tests.test_default_check_after_opening_still_never_touches_credentials_or_network) ... ok
+test_invoked_version_and_exact_official_blobs (test_kit_v51.KitV51Tests.test_invoked_version_and_exact_official_blobs) ... ok
+test_mesh_consent_rejection_remains_explicit_and_prevents_call (test_kit_v51.KitV51Tests.test_mesh_consent_rejection_remains_explicit_and_prevents_call) ... ok
+test_offline_regression_runner_never_spawns_live_launcher (test_kit_v51.KitV51Tests.test_offline_regression_runner_never_spawns_live_launcher) ... ok
+
+----------------------------------------------------------------------
+Ran 7 tests in 0.430s
+
+OK

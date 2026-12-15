@@ -1,0 +1,21 @@
+{
+ "schema": "BOOT_COMPOSITION_RESULT_V1",
+ "production_ready": false,
+ "deployed": false,
+ "achieved": [
+  "separate boot CLI process performs actual candidate hold_maintenance.install(agent_kit) in disposable Root; install_ready true, kit.agent_app and Signer.do equal install refs",
+  "public HTTP GET agent-card 200 (shop name) and POST message/send 200 -> ephemeral JWT via original SDK Signer.do (profiler observed exactly 1 op sign_jwt)",
+  "sale_service.py rollback subprocess -> runtime watcher closed ACK (runtime_pid == boot pid) -> POST 503; claim+journal bytes unchanged; zero signatures after rollback",
+  "Box guards/agent_app/Signer.do identity unchanged after rollback",
+  "production mode: exact preflight HOLD exit 4 (production_requires_parent_hold_launch_cmd_run_seam, root hold_maintenance lacks DB_REL/original_sdk_do phase APIs)",
+  "--state-dir override rejected exit 2"
+ ],
+ "NOT_achieved_honest": [
+  "boot path is NOT SDK.cmd_run nor PARENT_HOLD_LAUNCH->parentbootstrap_helper->decision_transport_launch->main_launch chain: cmd_run needs agent.json/Model/market directory card; fixture boot reuses parent test fixture (ParentHoldHTTP.begin_actual) composition order",
+  "no RED run recorded before GREEN (test and source written in same turn)",
+  "activation deletion / source drift / held-DB registration / foreign grant/pay negatives were NOT re-exercised through the boot CLI (only covered by existing parent in-process tests)",
+  "production canonical state_dir: CLI rejects overrides but production boot never composes, so canonical dir binding is untested",
+  "price pin unresolved (PARENT_PRICE_COMPATIBILITY_BLOCKER.json); 9692 is fixture-only"
+ ],
+ "regressions": "REGRESSION_RESULT.json + regressions/NN.stdout|stderr.txt (run_regressions.py; may be incomplete if run timed out)"
+}

@@ -1,0 +1,80 @@
+{
+  "body": {
+    "jsonrpc": "2.0",
+    "id": "diagnostic-routing-followup-ff311f351d904fd7ac0345a6df738432",
+    "method": "SendMessage",
+    "params": {
+      "message": {
+        "messageId": "diagnostic-routing-followup-ff311f351d904fd7ac0345a6df738432",
+        "taskId": "e180262a-2f01-4ca7-9e55-2359c3be0abe",
+        "contextId": "2cb0127f-f838-4ac8-8e8a-1230ad130fc3",
+        "role": "ROLE_USER",
+        "parts": [
+          {
+            "text": "총각김치 2kg 재고와 가격만 문의합니다."
+          }
+        ]
+      }
+    }
+  },
+  "response": {
+    "result": {
+      "task": {
+        "id": "e180262a-2f01-4ca7-9e55-2359c3be0abe",
+        "contextId": "2cb0127f-f838-4ac8-8e8a-1230ad130fc3",
+        "status": {
+          "state": "TASK_STATE_COMPLETED",
+          "message": {
+            "messageId": "901192e2-d865-475c-bf91-d99cd65fe9e0",
+            "contextId": "2cb0127f-f838-4ac8-8e8a-1230ad130fc3",
+            "taskId": "e180262a-2f01-4ca7-9e55-2359c3be0abe",
+            "role": "ROLE_AGENT",
+            "parts": [
+              {
+                "text": "문의하신 식품은 현재 실재고가 없습니다. 입고 일정은 약속드릴 수 없습니다."
+              }
+            ]
+          },
+          "timestamp": "2026-11-25T06:11:00.710262Z"
+        },
+        "history": [
+          {
+            "messageId": "diagnostic-routing-fa872bf2dd154f00a1b1edd07806a959",
+            "contextId": "2cb0127f-f838-4ac8-8e8a-1230ad130fc3",
+            "taskId": "e180262a-2f01-4ca7-9e55-2359c3be0abe",
+            "role": "ROLE_USER",
+            "parts": [
+              {
+                "text": "총각김치 2kg 재고와 가격만 알려주세요. 구매하지 않습니다."
+              }
+            ]
+          },
+          {
+            "messageId": "530b4bb0-5dc3-4c52-8e0a-7f26cba8da8b",
+            "contextId": "2cb0127f-f838-4ac8-8e8a-1230ad130fc3",
+            "taskId": "e180262a-2f01-4ca7-9e55-2359c3be0abe",
+            "role": "ROLE_AGENT",
+            "parts": [
+              {
+                "text": "잠시 바빠서 답을 못 했어요. 같은 대화로 다시 말씀해 주세요."
+              }
+            ]
+          },
+          {
+            "messageId": "diagnostic-routing-followup-ff311f351d904fd7ac0345a6df738432",
+            "contextId": "2cb0127f-f838-4ac8-8e8a-1230ad130fc3",
+            "taskId": "e180262a-2f01-4ca7-9e55-2359c3be0abe",
+            "role": "ROLE_USER",
+            "parts": [
+              {
+                "text": "총각김치 2kg 재고와 가격만 문의합니다."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "id": "diagnostic-routing-followup-ff311f351d904fd7ac0345a6df738432",
+    "jsonrpc": "2.0"
+  }
+}

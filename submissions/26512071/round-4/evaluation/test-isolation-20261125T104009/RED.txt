@@ -1,0 +1,21 @@
+test_toolbox_test_mode_cannot_sign_even_when_request_claims_live (evaluation.test_signing_isolation.SigningIsolationTests.test_toolbox_test_mode_cannot_sign_even_when_request_claims_live) ... FAIL
+
+======================================================================
+FAIL: test_toolbox_test_mode_cannot_sign_even_when_request_claims_live (evaluation.test_signing_isolation.SigningIsolationTests.test_toolbox_test_mode_cannot_sign_even_when_request_claims_live)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\test_signing_isolation.py", line 50, in test_toolbox_test_mode_cannot_sign_even_when_request_claims_live
+    self.assertEqual(out['denied'], ['sign', 'sign_jwt'])
+AssertionError: Lists differ: [] != ['sign', 'sign_jwt']
+
+Second list contains 2 additional elements.
+First extra element 0:
+'sign'
+
+- []
++ ['sign', 'sign_jwt']
+
+----------------------------------------------------------------------
+Ran 1 test in 0.531s
+
+FAILED (failures=1)

@@ -1,0 +1,40 @@
+{
+ "schema": "owned-decision-snapshot-v1",
+ "prepared_at": 1796271645.5487816,
+ "files": {
+  "facts.json": "8476b64beaeefa4c97831867e5f4f053f62a952904b6708da4754b98bf0b1e56",
+  "catalog_raw.json": "04d65ff5b903ad7ff1188e6342d3b4a6ede6fe10958288fe30fef80de2669120",
+  "demand_observations.json": "3e982bf129a8f85e60c55b717330b825decb927a34fa38d45fce0c7a7d243f6a"
+ },
+ "catalog_snapshot_sha256": "04d65ff5b903ad7ff1188e6342d3b4a6ede6fe10958288fe30fef80de2669120",
+ "catalog_count": 5629,
+ "demand_source_sha256": "3e982bf129a8f85e60c55b717330b825decb927a34fa38d45fce0c7a7d243f6a",
+ "demand_source_count": 100,
+ "lease_id": "od-lease-fdcd7bdc26d79810",
+ "source_manifest_sha256": "a4c5c71b71817e5be87b6109dcac595d38734653277a6215421bf1a51fb61016",
+ "prepared": true,
+ "snapshot_sha256": "18f2bbee19a08cc9b5ca0685d04ae7a48b84213172fcbae50349da25538ccbae"
+}
+{
+ "ok": true,
+ "nonce": "od-50914624c5befc3336e8177f61629964",
+ "capture_sha256": "1691a0f1060ce871208b554936798ca688362d094c3a32eeb62fd4af4b7c211d",
+ "decision_available": true,
+ "query_error": null,
+ "stage2_frame_error": null,
+ "response_sha256": "d3e79d0f2932ec01429adf292e07405baa2dace7bdd1b2c3ffd3719f8fb54d1d",
+ "snapshot_sha256": "18f2bbee19a08cc9b5ca0685d04ae7a48b84213172fcbae50349da25538ccbae",
+ "queries": 12,
+ "rejected_queries": 6,
+ "candidates": 10,
+ "decision_parse_problem": null,
+ "http_status": 200
+}
+{
+ "ok": false,
+ "executed": "halted_see_ledger",
+ "error": "Halt",
+ "detail": "insufficient_remaining_budget",
+ "http_status": 500
+}
+{"state": "execution_returned_verify_receipts", "nonce": "od-50914624c5befc3336e8177f61629964", "market_decision": {"catalog_snapshot_sha256": "04d65ff5b903ad7ff1188e6342d3b4a6ede6fe10958288fe30fef80de2669120", "customer_conditions": {"grade": null, "max_credits": null, "min_life_s": null}, "customer_explicit_qty": null, "demand_kind": "customer_request", "demand_source_id": "29438", "demand_source_sha256": "3e982bf129a8f85e60c55b717330b825decb927a34fa38d45fce0c7a7d243f6a", "lease_id": "od-lease-fdcd7bdc26d79810", "proposed_purchase_qty": 5, "proposed_purchase_qty_label": "inventory_estimate_not_customer_order", "rationale": "옥수수 PLA 생분해 망사 수세미에 대해 최근 재고 부족 문의가 반복적으로 확인됨(29438, 29305). 5개 lot로 구매해 결제당 약 851 credits의 가스비를 분산하고, 개당 14,800 credits 원가 대비 16,000 credits에 재판매해 비용을 회수할 수 있다고 판단함.", "resale_credits": 16000, "schema": "owner-batch-market-decision-v1", "server_nonce": "od-50914624c5befc3336e8177f61629964", "sku": "G6ccdd589"}, "execution": {"ok": false, "executed": "halted_see_ledger", "error": "Halt", "detail": "insufficient_remaining_budget", "http_status": 500}, "held_receipt_readback": [["G51cdde1a", "q-b3c3acc1b9888541", "0xe3afdc406adde8894aef7fe8fb8fb728720698d097a045a2e424611e4883e558", "held_pending_registration", 0], ["G2f0cd216", "q-a05245ff9ea91015", "0x5f4d703f52c1f39d9615510401acad85cb55779b52b6ef27634f02bd52e92c80", "held_pending_registration", 0], ["G02f9f99c", "q-e9a6308187dc409e", "0x054253500a645b8b287021076521f609a4470ecb439eb5aa05a3a7453b1afa4d", "held_pending_registration", 0], ["G02f9f99c", "q-33dafa8f60a05a95", "0x075d520d9678fe2c8226a550ed5d5cf46d774c3d5207e4284b9dc428961848de", "held_pending_registration", 0], ["G180066f2", "q-f1660eb5e5b70e33", "0x8e4cf560c1d6db51f1a15226a594bfcfe147d957fac6023fb4659cf2faf36ecb", "held_pending_registration", 0], ["Ge7c7a1f6", "q-3c74a8b6c9d2608b", "0xa42c16e7f8fe0a342315565abf4ff9d65211ce480aaf116349003d7ada2e1306", "held_pending_registration", 0], ["Ge7c7a1f6", "q-f49d58631ec60483", "0xba1c064c4309bfc2a95efa6738a96abc24b0acb3f517e412ac254d11f61ebac7", "held_pending_registration", 0], ["G02a83f63", "q-5312cc9ff15c4e21", "0xa2635dbbdec7c2b32a17c494fe7a01fa4c3a73df752b9fa6b8f5b7daaa3d750a", "held_pending_registration", 0], ["G9cb0dff4", "q-081dff7617dc9542", "0x505af77d79b414d8c00b0affd3cc2b24ca6bcabea81e352359e52f53f331bd19", "held_pending_registration", 0], ["Ge4f2abc0", "q-03fbed0a69f01125", "0xa3788df160743e21da379fa5ae2d1fb8483f15cc14fc7ff4813439efc88ec53f", "held_pending_registration", 0], ["Ge7c7a1f6", "q-4dd4cf3deba98da1", "0x8566b445c337de7286b6a451be3efd3345b3e8d2ecfd5b0450553d4c248add3f", "held_pending_registration", 0], ["G51cdde1a", "q-58bdf88e85872c2e", "0x42ed9d5b30864298f9abab174de524b6da009a505604bf9c55e9ccf3fb5c43f5", "held_pending_registration", 0]], "ledger_after": {"committed_wei": 188735820000000000000, "remaining_wei": 11264180000000000000, "unresolved": 0}}

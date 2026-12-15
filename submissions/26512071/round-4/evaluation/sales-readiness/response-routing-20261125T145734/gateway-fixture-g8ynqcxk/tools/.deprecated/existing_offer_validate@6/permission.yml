@@ -1,0 +1,12 @@
+name: existing_offer_validate
+description: q4 로컬 선서명 JWT와 인증 재고·체인 credit_wei를 검증하며, 테스트에서는 주입된 fixture와 ephemeral 서명을 검증합니다. args는 {}입니다.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  wallet: [sign]
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 6
+replaces: existing_offer_validate@5

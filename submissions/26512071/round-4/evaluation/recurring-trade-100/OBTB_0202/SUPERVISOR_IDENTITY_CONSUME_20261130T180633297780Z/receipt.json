@@ -1,0 +1,43 @@
+{
+  "observed_at": "2026-11-30T18:06:33.297780+00:00",
+  "authors": [],
+  "actors": [
+    {
+      "pid": 9444,
+      "birth": 1796059190.9662127,
+      "cwd": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4",
+      "parent_pid": 54680,
+      "entrypoint": "PARENT_HOLD_LAUNCH.py"
+    },
+    {
+      "pid": 54680,
+      "birth": 1796059190.9520197,
+      "cwd": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4",
+      "parent_pid": 45912,
+      "entrypoint": "PARENT_HOLD_LAUNCH.py"
+    }
+  ],
+  "provider_call_taken": false,
+  "financial_action_taken": false,
+  "production_transition_taken": false,
+  "phase": "IDENTITY_CANDIDATE_TESTED_FULL_CHAIN_UNPROVEN",
+  "acceptance_reference": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565\\SALE_NATIVE_OPUS_20261201\\completion_receipts\\hold_identity_dispatch\\PARENT_INDEPENDENT_RESULT.json",
+  "verdict_reference": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565\\SALE_NATIVE_OPUS_20261201\\completion_receipts\\hold_identity_dispatch\\PARENT_VERDICT.ko.md",
+  "source_hashes": {
+    "candidate_hold_maintenance.py": "859e2c5aa00babad49ce7d7e4f8b8574b36b2f11db07f0412fdd867e3743e0a7",
+    "sale_service.py": "b6934864d443aa0cecd181d963c59dac9915a8344c3c8e3b099664f48ae0340b",
+    "probe_real_hold_admission.py": "39a001e7c84be9bd15420c5821a162b19c60abafaa30a86cc38ec990f5cafabf",
+    "test_hold_identity_dispatch.py": "0625fe0a291418446ef874d46aba6001ce5459878ae8d9c60c563f629ca8bc87"
+  },
+  "source_unchanged": true,
+  "test_exit": 0,
+  "test_log": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565\\SUPERVISOR_IDENTITY_CONSUME_20261130T180633297780Z\\tests.txt",
+  "ledger_unchanged": true,
+  "new_paid_buys": 0,
+  "total_confirmed_buys": 2,
+  "unresolved": 1,
+  "remaining": "68.91718",
+  "sales_verified_this_tick": null,
+  "reason": "New candidate preserves HOLD method identities in isolated tests, but actual install->HTTP->forge_runner->HTTP signer JWT/rollback chain and real held-row negatives remain unproved. Existing parent rejection consumed; no repeated paid author on identical capped failure.",
+  "next_action": "Retain candidate uninstalled; await genuinely new full-chain proof or separately bounded changed repair. UNKNOWN reserve release remains unauthorized."
+}

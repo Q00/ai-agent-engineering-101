@@ -1,0 +1,47 @@
+{
+  "schema": "bounded-market-artifact-contract-v1",
+  "named_positive": "SDK_FORGE_SHARED_ENVELOPE_AND_FAKE_RPC_V1",
+  "engineering_schema": "shared100-exec-result-v1",
+  "sdk_testing": {
+    "input": "run({}, kit) and run(None, kit), actual kit.testing=True",
+    "expected": {
+      "schema": "shared100-exec-result-v1",
+      "status": "test_ok",
+      "reason": null,
+      "route": "recurring",
+      "decision_id": null,
+      "sku": null,
+      "units": 0,
+      "total_wei": "0",
+      "tx_hash": null,
+      "test": true
+    },
+    "reason_not": "invalid_args"
+  },
+  "executor_positive": {
+    "test": "test_automation_parallel.SharedExecutor.test_real_flow_positive_then_cadence_and_unknown",
+    "requires": "NON-testing fake Kit + fixture SQLite + FakeRPC; status ok; exact sku/decision_id/units/total_wei; validate_exec_result==[]; real SDK signer/FakeRPC seam separately green in test_scope_amendment"
+  },
+  "raw_artifact_acceptance": {
+    "generated": false,
+    "required_files": [
+      "logic.py",
+      "test.py",
+      "permission.yml",
+      "raw_response.json"
+    ],
+    "save_before_sdk_testing": true,
+    "hash_exact_bytes": true,
+    "actual_artifact_sdk_forge_and_fake_rpc_positive_required": true,
+    "helpers_are_not_substitute": true
+  },
+  "existing_authority_only": {
+    "source": "owned_integration.OwnedReview / scope_amendment_guard.amendment_signer",
+    "fixture_executor_not_production": true,
+    "init_id": "220c8154419839e0ba505ae653543794",
+    "new_db_or_reset": false
+  },
+  "generation_admitted": false,
+  "generation_gate": null,
+  "execution_allowed": false
+}

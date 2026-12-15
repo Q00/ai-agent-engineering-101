@@ -1,0 +1,11 @@
+OFFICIAL_LOGIC {"logic_sha256": "c6f3e58c7044668d6792ca376cbe2a3373a616d2863434463b899397dad98976", "helper_sha256": "54f3c228bdb92f76314dd4df91f02bf5fa5b2b786f3e4c70af1cb2b0d1beb97a", "is_seam_template": false}
+PARENT_SIGNED_RAW_PROOF {"qid_chain": ["q-1", "q-1", "q-1", "q-1", "q-1"], "value": 6000000000000000000, "to": "0x4444444444444444444444444444444444444444", "data": "0xab", "unit": "u-new0000000", "grade": "A", "expires_at": 1796185634.2318842, "raw_sends": 1, "quote_issues": 1}
+PARENT_MALFORMED_ZERO qid_empty {"ok": true, "result": {"ok": false, "status": "FAIL_CLOSED", "reason": "quote_id_malformed"}}
+PARENT_MALFORMED_ZERO qid_dict {"ok": true, "result": {"ok": false, "status": "FAIL_CLOSED", "reason": "quote_id_malformed"}}
+PARENT_MALFORMED_ZERO total_bool {"ok": true, "result": {"ok": false, "status": "FAIL_CLOSED", "reason": "fee_mismatch"}}
+PARENT_MALFORMED_ZERO units_empty {"ok": true, "result": {"ok": false, "status": "FAIL_CLOSED", "reason": "fee_mismatch"}}
+PARENT_MALFORMED_ZERO unit_wrong_sku {"ok": true, "result": {"ok": false, "status": "FAIL_CLOSED", "reason": "fee_mismatch"}}
+PARENT_MALFORMED_ZERO pay_wei_mismatch {"ok": true, "result": {"ok": false, "status": "FAIL_CLOSED", "reason": "currency_mismatch"}}
+PARENT_MALFORMED_ZERO pay_data_malformed {"ok": true, "result": {"ok": false, "status": "FAIL_CLOSED", "reason": "currency_mismatch"}}
+PARENT_MALFORMED_ZERO quote_expired_product_live {"ok": true, "result": {"ok": false, "status": "FAIL_CLOSED", "reason": "fee_mismatch"}}
+PARENT_MALFORMED_ZERO quote_expiry_bool {"ok": true, "result": {"ok": false, "status": "FAIL_CLOSED", "reason": "fee_mismatch"}}

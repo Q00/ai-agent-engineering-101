@@ -1,0 +1,28 @@
+{
+  "observed_at": "2026-11-24T14:46:18.848023+00:00",
+  "guard": "ACTIVATION_READY_NOT_ACTIVE_IN_EXISTING_PROCESS",
+  "author": "actual claude-opus-5-5",
+  "guard_tests": {
+    "count": 32,
+    "result": "PASS",
+    "receipt": "parent-independent-final.txt"
+  },
+  "existing_regressions": {
+    "count": 35,
+    "result": "PASS",
+    "receipt": "parent-regressions-corrected.txt",
+    "fixture_only_parent_edit": "Replace function Signer stub with subclassable no-capability fixture; failed initial receipt retained"
+  },
+  "manifest_entries_verified": 10,
+  "live_ledger_exists": false,
+  "checkout": "v1 still active; official agent reforge v2 ongoing, latest first positive advanced but duplicate test failed",
+  "checkout_operator_transport_handoff": "proc_db4b27dfc496",
+  "source_sha256": {
+    "gas_budget_guard.py": "38493d75520263fe5a95a8fe24a7faa9bee7cf8345f726a4739b38f77d268317",
+    "market_runtime.py": "c282ab6ce2c4dadb639814bb93c195c3f78b87e54c96c3303b5ffc4009c3baee",
+    "GAS_GUARD.md": "ee8c472ff644e9f1da4998d9355b857266999541ce9f3bdb40179ec281d21887",
+    "evaluation/test_market_runtime.py": "f5de4457bf611176f2d9ab87aa28228cfdc3ef7dba175a700a3cc31f88b96d05",
+    "evaluation/test_strategy_bootstrap.py": "d8b6a6d4f79cb52231f857034edf086c45e2775f56749e12e29625b287fc36a7"
+  },
+  "no_live_payment_or_restart": true
+}

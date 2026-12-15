@@ -1,0 +1,56 @@
+{
+  "reply": "인증된 현재 재고에서 요청하신 두 항목을 원문 그대로 전달드립니다. 휴지의 현재 등급과 공급 증명서 등급은 모두 C입니다. 김치의 현재 등급은 C이나 원본 증명서 등급은 null입니다. 두 증명서 모두 단위·SKU·상점과 서명 필드가 존재합니다. 이 조회만으로 고객 판매나 정산을 확인할 수는 없습니다.",
+  "data": {
+    "units": [
+      {
+        "unit": "u-dd53f4c44960",
+        "sku": "Ge7c7a1f6",
+        "name": "크리넥스 3겹 데코&소프트 와이드 35mX24롤",
+        "category": "이미용>개인위생용품>티슈/면봉/데오그란트",
+        "list_price": 26500,
+        "kind": "goods",
+        "cost": 7742,
+        "supplied_at": 1795633471,
+        "expires_at": null,
+        "grade": "C",
+        "cert": {
+          "cert": {
+            "unit": "u-dd53f4c44960",
+            "sku": "Ge7c7a1f6",
+            "shop": "kimchyoungman",
+            "kind": "goods",
+            "supplied_at": 1795633464,
+            "expires_at": null,
+            "grade": "C"
+          },
+          "sig": "qiJzzIT7eOAumm52+oGUvNwdBenAN3CyJx02VOGR1Ewue1I4fNs00yT5l6yWN7gCrHzcAe3wGjIi//BkaiCWJhs="
+        }
+      },
+      {
+        "unit": "u-e5500db82f4b",
+        "sku": "G02f9f99c",
+        "name": "한상궁김치 총각김치 2kg/단단한 알타리 무김치",
+        "category": "식품>김치/반찬/즉석요리>김치",
+        "list_price": 14500,
+        "kind": "food",
+        "cost": 3830,
+        "supplied_at": 1795596231,
+        "expires_at": 1795761495.0,
+        "grade": "C",
+        "cert": {
+          "cert": {
+            "unit": "u-e5500db82f4b",
+            "sku": "G02f9f99c",
+            "shop": "kimchyoungman",
+            "kind": "food",
+            "supplied_at": 1795596225,
+            "expires_at": 1795761495,
+            "grade": null
+          },
+          "sig": "DOTBTvSpl1NOJ8YXJwETxZ5FN0nhRDxMfbfpPQ7nsGMwQOvPqFBuTcWDs6vli8vx1RAfekFQ2R4uTm6IEKtd3Bw="
+        }
+      }
+    ]
+  },
+  "state": "completed"
+}

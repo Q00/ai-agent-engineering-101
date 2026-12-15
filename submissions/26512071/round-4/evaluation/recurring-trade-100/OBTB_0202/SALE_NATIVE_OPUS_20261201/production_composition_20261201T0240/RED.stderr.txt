@@ -1,0 +1,78 @@
+test_p0_no_acceptance_stays_hold (test_parent_adapter.ParentAdapter.test_p0_no_acceptance_stays_hold) ... ERROR
+test_p1_production_refuses_offline_doubles (test_parent_adapter.ParentAdapter.test_p1_production_refuses_offline_doubles) ... ERROR
+test_p2_acceptance_must_bind_activation_mac_and_source (test_parent_adapter.ParentAdapter.test_p2_acceptance_must_bind_activation_mac_and_source) ... C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\sale_native.py:113: ResourceWarning: unclosed <socket.socket fd=904, family=2, type=1, proto=0, laddr=('127.0.0.1', 55657)>
+  exec(compile(src, 'price_reader.py', 'exec'), ns, ns)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ERROR
+test_p3_unaccepted_unit_and_unguarded_signer_hold (test_parent_adapter.ParentAdapter.test_p3_unaccepted_unit_and_unguarded_signer_hold) ... ERROR
+test_p4_positive_parent_serves_composed_app_then_rollback (test_parent_adapter.ParentAdapter.test_p4_positive_parent_serves_composed_app_then_rollback) ... ERROR
+test_p5_global_sdk_untouched (test_parent_adapter.ParentAdapter.test_p5_global_sdk_untouched) ... ERROR
+
+======================================================================
+ERROR: test_p0_no_acceptance_stays_hold (test_parent_adapter.ParentAdapter.test_p0_no_acceptance_stays_hold)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_parent_adapter.py", line 64, in test_p0_no_acceptance_stays_hold
+    r = compose(self, acc=False)
+        ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_parent_adapter.py", line 42, in compose
+    import sale_service_parent_adapter as pa
+ModuleNotFoundError: No module named 'sale_service_parent_adapter'
+
+======================================================================
+ERROR: test_p1_production_refuses_offline_doubles (test_parent_adapter.ParentAdapter.test_p1_production_refuses_offline_doubles)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_parent_adapter.py", line 74, in test_p1_production_refuses_offline_doubles
+    r = compose(self, mode='production')
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_parent_adapter.py", line 42, in compose
+    import sale_service_parent_adapter as pa
+ModuleNotFoundError: No module named 'sale_service_parent_adapter'
+
+======================================================================
+ERROR: test_p2_acceptance_must_bind_activation_mac_and_source (test_parent_adapter.ParentAdapter.test_p2_acceptance_must_bind_activation_mac_and_source)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_parent_adapter.py", line 88, in test_p2_acceptance_must_bind_activation_mac_and_source
+    import sale_service_parent_adapter as pa
+ModuleNotFoundError: No module named 'sale_service_parent_adapter'
+
+======================================================================
+ERROR: test_p3_unaccepted_unit_and_unguarded_signer_hold (test_parent_adapter.ParentAdapter.test_p3_unaccepted_unit_and_unguarded_signer_hold)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_parent_adapter.py", line 110, in test_p3_unaccepted_unit_and_unguarded_signer_hold
+    r = compose(self, act=self.activation(unit='u-000000000000'))
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_parent_adapter.py", line 42, in compose
+    import sale_service_parent_adapter as pa
+ModuleNotFoundError: No module named 'sale_service_parent_adapter'
+
+======================================================================
+ERROR: test_p4_positive_parent_serves_composed_app_then_rollback (test_parent_adapter.ParentAdapter.test_p4_positive_parent_serves_composed_app_then_rollback)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_parent_adapter.py", line 123, in test_p4_positive_parent_serves_composed_app_then_rollback
+    r = compose(self)
+        ^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_parent_adapter.py", line 42, in compose
+    import sale_service_parent_adapter as pa
+ModuleNotFoundError: No module named 'sale_service_parent_adapter'
+
+======================================================================
+ERROR: test_p5_global_sdk_untouched (test_parent_adapter.ParentAdapter.test_p5_global_sdk_untouched)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_parent_adapter.py", line 154, in test_p5_global_sdk_untouched
+    compose(self)
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_parent_adapter.py", line 42, in compose
+    import sale_service_parent_adapter as pa
+ModuleNotFoundError: No module named 'sale_service_parent_adapter'
+
+----------------------------------------------------------------------
+Ran 6 tests in 2.116s
+
+FAILED (errors=6)
+sys:1: ResourceWarning: unclosed <socket.socket fd=864, family=2, type=1, proto=0, laddr=('127.0.0.1', 57802)>
+sys:1: ResourceWarning: unclosed <socket.socket fd=936, family=2, type=1, proto=0, laddr=('127.0.0.1', 57803)>

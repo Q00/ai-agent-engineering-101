@@ -1,0 +1,54 @@
+{
+  "at": "2026-11-27T11:52:01.031288+00:00",
+  "author_model": "claude-opus-5-5",
+  "tests_run": 76,
+  "distinct_test_ids": 76,
+  "failures": 0,
+  "errors": 0,
+  "skipped": 0,
+  "success": true,
+  "suites": [
+    {
+      "module": "test_recurring_trade_guard",
+      "path": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\test_recurring_trade_guard.py",
+      "distinct_ids": 27
+    },
+    {
+      "module": "test_scope_amendment",
+      "path": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\SCOPE_EXPANSION_1575830041672032368\\test_scope_amendment.py",
+      "distinct_ids": 31
+    },
+    {
+      "module": "test_scope_routing",
+      "path": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\SCOPE_EXPANSION_1575830041672032368\\test_scope_routing.py",
+      "distinct_ids": 12
+    },
+    {
+      "module": "test_scope_forge_gate",
+      "path": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\SCOPE_EXPANSION_1575830041672032368\\test_scope_forge_gate.py",
+      "distinct_ids": 6
+    }
+  ],
+  "staged_hash_drift": {},
+  "source_changed_since_early_baseline": [],
+  "source_changed_during_tests": [],
+  "ledger": {
+    "authority": [
+      {
+        "id": 1,
+        "scope": "{\"cap_wei\":\"100000000000000000000\",\"chain_id\":450815,\"credit_wei\":\"1000000000000000\",\"db_name\":\"recurring_trade_100_v1.sqlite3\",\"eligible_skus\":[\"Ge7c7a1f6\",\"Gee21123c\",\"Gfb75cab6\"],\"mandate\":\"recurring-procurement-100-v1\",\"max_per_review\":1,\"max_units\":1,\"review_seconds\":1800,\"role\":\"shop\",\"tool\":\"safe_restock_100\"}",
+        "init_id": "220c8154419839e0ba505ae653543794",
+        "created": 1795692037.8286495
+      }
+    ],
+    "intents": 2,
+    "outcomes": 2,
+    "spent_committed_wei": "17088820000000000000",
+    "remaining_wei": "82911180000000000000",
+    "unresolved": [],
+    "amendment_tables_present": []
+  },
+  "official_business_forge_verified": false,
+  "live_execution_accepted": false,
+  "engineering_checkpoint_verified": true
+}

@@ -1,0 +1,40 @@
+{
+  "schema": "continuous-supervisor-tick/v1",
+  "observed_at": "2026-12-01T06:45:37.415987+00:00",
+  "phase": "YIELD_EXISTING_TRANSITION_LOCK",
+  "transition_lock_observed": {
+    "record": {
+      "owner_id": "claude-code-sale-window-20261201-a2",
+      "pid": 715,
+      "at": "2026-12-01T15:42:55+09:00",
+      "note": "user-approved sale window; supervisor must yield"
+    },
+    "sha256": "bb281e2cd290c207af9fc53e2527cc913d487ff9f89b96ce0ba50033bbec76f0",
+    "pid_exists": false,
+    "birth_verified": false
+  },
+  "budget": {
+    "committed_wei": "31082820000000000000",
+    "remaining_wei": "68917180000000000000",
+    "remaining": "68.91718",
+    "confirmed_purchase_intents": 2,
+    "confirmed_batch_purchases": 0,
+    "unresolved": 1,
+    "new_paid_buys_this_tick": 0,
+    "sales_verified_this_tick": null
+  },
+  "listeners": [
+    {
+      "port": 18840,
+      "pid": 23284
+    },
+    {
+      "port": 18940,
+      "pid": 23284
+    }
+  ],
+  "financial_action_taken": false,
+  "production_transition_taken": false,
+  "reason": "Shared transition lock has a new owner record since previous tick; recorded PID has no verified birth and cannot be treated as ownership proof. Do not steal or launch competing author/activation. No local actor listeners observed; do not restart during another integrator sale transition. Financial UNKNOWN still blocks new payments. No repeat paid generation on unchanged rejected exhausted candidate.",
+  "next_action": "Consume integrator terminal receipt after legitimate lock release; independently verify exact source, startup and public readback. Preserve UNKNOWN and paused purchases."
+}

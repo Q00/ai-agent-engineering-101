@@ -1,0 +1,13 @@
+name: shop_checkout_status
+description: A2A envelope의 task_id/text/data를 받아 비구매 문의는 인증 재고 기반 안내로 처리하고, 명시적 G0026722f 구매 의도만 기존 검증된 checkout JWT와 동일 terms의 durable adoption claim을 원자적으로 기록한 뒤 전달합니다. 결제·새 서명·재고 변경은 하지 않습니다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [adoption_claim.json, adoption_claim.lock, adoption_claim.json.tmp]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 30
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 18
+replaces: shop_checkout_status@17

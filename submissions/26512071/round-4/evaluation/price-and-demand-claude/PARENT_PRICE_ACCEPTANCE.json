@@ -1,0 +1,72 @@
+{
+  "status": "PRICE_7500_ACTIVE_AND_PARENT_VERIFIED",
+  "public_card": {
+    "description": "검증된 현재 재고 상품입니다. 가격·등급·유통기한·수수료를 별도 표시하며 무보증입니다.",
+    "name": "살림맞춤",
+    "pricing": {
+      "credit_wei": "1000000000000000",
+      "currency": "credits",
+      "possible_market_or_gas_fees": true
+    },
+    "products": [
+      {
+        "currency": "credits",
+        "expires_at": 1795761495.0,
+        "fees_separate": true,
+        "grade": "C",
+        "name": "한상궁김치 총각김치 2kg/단단한 알타리 무김치",
+        "price": 7500,
+        "remaining_hours": 38.344179863797294,
+        "sku": "G02f9f99c",
+        "stock": 1,
+        "tokrw": 7.5,
+        "warranty_hours": 0
+      }
+    ],
+    "provider": {
+      "organization": "kimchyoungman"
+    },
+    "roles": [
+      "shop"
+    ],
+    "version": "round4",
+    "warranty": null,
+    "skills": [],
+    "defaultInputModes": [
+      "text/plain",
+      "application/json"
+    ],
+    "defaultOutputModes": [
+      "text/plain",
+      "application/json"
+    ],
+    "capabilities": {
+      "streaming": false
+    },
+    "supportedInterfaces": [
+      {
+        "url": "https://reconstruction-hundreds-nicholas-pickup.trycloudflare.com/",
+        "protocolBinding": "JSONRPC",
+        "protocolVersion": "1.0"
+      }
+    ],
+    "wallets": {
+      "shop": "0x8677be9b47622ab64B74c25F56bac5777F2A0cE2"
+    },
+    "a2a": "JSON-RPC 2.0 POST to the interface URL. A2A 1.0: method SendMessage, header A2A-Version: 1.0, params {message: {messageId, role: ROLE_USER, parts: [{text} | {data}], taskId (to continue)}}. A2A 0.3 (message/send, parts with kind) works too. Say who you are in message.metadata.from. The answer is a task: its status message holds the text, its artifacts any data."
+  },
+  "ai_probe": {
+    "task_id": "82e23c38-13da-4304-83c4-08819cc6c0c3",
+    "seconds": 4.8,
+    "reply": "요청하신 총각김치가 있습니다. 결제나 예약은 진행하지 않겠습니다.\n[확인된 조건] 한상궁김치 총각김치 2kg/단단한 알타리 무김치 1개 / 7500 credits / 등급 C, 남은 기한 약 38.3시간"
+  },
+  "unit_tests_passed": 132,
+  "new_price_tests": 12,
+  "new_checkout_official_version": 10,
+  "publisher_official_version": 23,
+  "forum_official_version": 3,
+  "forum_audit_cases": 22,
+  "legacy_authority_preserved_by_tests": true,
+  "new_procurement_approval_file": "PROCUREMENT_APPROVAL-v1.json",
+  "new_procurement_status": "approved50/max3_each1; separate guarded execution not yet implemented/active"
+}

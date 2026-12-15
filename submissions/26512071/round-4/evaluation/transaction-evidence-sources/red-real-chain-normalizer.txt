@@ -1,0 +1,23 @@
+test_chain_negative_controls (test_transaction_evidence.EvidenceTest.test_chain_negative_controls) ... ok
+test_chain_signature_vector_is_not_a_contract_payment (test_transaction_evidence.EvidenceTest.test_chain_signature_vector_is_not_a_contract_payment) ... ok
+test_exact_source_bytes_replay (test_transaction_evidence.EvidenceTest.test_exact_source_bytes_replay) ... ok
+test_hmac_is_optional_shared_auth_only (test_transaction_evidence.EvidenceTest.test_hmac_is_optional_shared_auth_only) ... ok
+test_model_context_is_compact_provenance_not_payment_permission (test_transaction_evidence.EvidenceTest.test_model_context_is_compact_provenance_not_payment_permission) ... ok
+test_negative_bindings_and_append_immutability (test_transaction_evidence.EvidenceTest.test_negative_bindings_and_append_immutability) ... ok
+test_readonly_cli_replays_in_new_process (test_transaction_evidence.EvidenceTest.test_readonly_cli_replays_in_new_process) ... ok
+test_replay_detects_raw_tamper_reorder_and_rollback (test_transaction_evidence.EvidenceTest.test_replay_detects_raw_tamper_reorder_and_rollback) ... ok
+test_saved_real_chain_payment_matches_public_checkout_not_contract (test_transaction_evidence.EvidenceTest.test_saved_real_chain_payment_matches_public_checkout_not_contract) ... FAIL
+test_unknown_and_occurrence_time_do_not_reorder_history (test_transaction_evidence.EvidenceTest.test_unknown_and_occurrence_time_do_not_reorder_history) ... ok
+
+======================================================================
+FAIL: test_saved_real_chain_payment_matches_public_checkout_not_contract (test_transaction_evidence.EvidenceTest.test_saved_real_chain_payment_matches_public_checkout_not_contract)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\strategy_candidate\test_transaction_evidence.py", line 178, in test_saved_real_chain_payment_matches_public_checkout_not_contract
+    self.assertTrue(hasattr(chain_evidence,'normalize_rpc'), 'missing raw signed-transaction reconstruction/normalizer')
+AssertionError: False is not true : missing raw signed-transaction reconstruction/normalizer
+
+----------------------------------------------------------------------
+Ran 10 tests in 0.698s
+
+FAILED (failures=1)

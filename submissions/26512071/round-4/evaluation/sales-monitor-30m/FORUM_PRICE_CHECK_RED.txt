@@ -1,0 +1,13 @@
+F..
+======================================================================
+FAIL: test_price_comparison_cannot_match_a_numeric_substring (__main__.ForumStatus.test_price_comparison_cannot_match_a_numeric_substring)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\sales-monitor-30m\test_forum_status.py", line 20, in test_price_comparison_cannot_match_a_numeric_substring
+    self.assertIn('차이 있음',text)
+AssertionError: '차이 있음' not found in '- 포럼 공개 확인: 직전 점검 이후 0건 / 현 캠페인 1건 (광고 1·답글 0)\n  - 최근 게시 11-26 18:33 #1: G02f9f99c | 17,375 credits | C등급\n  - 최근 글 조건: 현재 공개 카드 가격·등급과 일치, 판매가능 재고 있음'
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.007s
+
+FAILED (failures=1)

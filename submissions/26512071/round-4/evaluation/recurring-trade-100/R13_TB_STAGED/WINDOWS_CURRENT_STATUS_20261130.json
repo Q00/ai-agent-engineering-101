@@ -1,0 +1,167 @@
+{
+  "observed_at": "2026-11-30T21:45:26.410688+09:00",
+  "root": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4",
+  "root_exists": true,
+  "python": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.venv\\Scripts\\python.exe",
+  "python_version": "3.12.10",
+  "ledger": {
+    "committed_wei": 17088820000000000000,
+    "remaining_wei": 82911180000000000000,
+    "unresolved": 0
+  },
+  "script_sha256": "614655c8e7e6b0f29c1ec840c685636383fbbd9bd1581e781bedae866fde337f",
+  "source_manifest_sha256": "69f168a8b2848789cf523453d8f4380ad0bd213f8d13508386e2b5144d0b3a14",
+  "control_pin_problems": [
+    "script_sha_stale"
+  ],
+  "claim_exists": false,
+  "db": {
+    "path": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.kit\\recurring_trade_100_v1.sqlite3",
+    "init_ids": [
+      "220c8154419839e0ba505ae653543794"
+    ],
+    "batch_hold_count": 0
+  },
+  "official_restock": {
+    "round": 4,
+    "now": 1796042728,
+    "open": false,
+    "opens_at": 1796043806,
+    "closes_at": 1796043986
+  },
+  "public_card": {
+    "name": "살림맞춤",
+    "url": null,
+    "maintenance": true,
+    "products": [],
+    "version": "round4"
+  },
+  "actors": [
+    {
+      "pid": 6864,
+      "ppid": 55508,
+      "create_time": 1795565396.2780583,
+      "name": "cloudflared.exe",
+      "cwd": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4",
+      "cmdline": [
+        "cloudflared",
+        "tunnel",
+        "--no-autoupdate",
+        "--url",
+        "http://127.0.0.1:18840"
+      ]
+    },
+    {
+      "pid": 16496,
+      "ppid": 20532,
+      "create_time": 1795137913.317969,
+      "name": "cloudflared.exe",
+      "cwd": "C:\\Users\\qkrgk\\ai-agent-engineering-101",
+      "cmdline": [
+        "C:\\Program Files (x86)\\cloudflared\\cloudflared.exe",
+        "tunnel",
+        "--url",
+        "http://127.0.0.1:8900",
+        "--protocol",
+        "http2",
+        "--no-autoupdate"
+      ]
+    },
+    {
+      "pid": 37400,
+      "ppid": 67412,
+      "create_time": 1796042726.2251923,
+      "name": "python.exe",
+      "cwd": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4",
+      "cmdline": [
+        "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.venv\\Scripts\\python.exe",
+        "evaluation/recurring-trade-100/OWNER_BATCH_1575881874717548565/WINDOWS_CURRENT_PROBE_20261130.py"
+      ]
+    },
+    {
+      "pid": 51876,
+      "ppid": 9348,
+      "create_time": 1795607309.4914808,
+      "name": "cloudflared.exe",
+      "cwd": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4",
+      "cmdline": [
+        "C:\\Program Files (x86)\\cloudflared\\cloudflared.exe",
+        "tunnel",
+        "--no-autoupdate",
+        "--metrics",
+        "127.0.0.1:20250",
+        "--logfile",
+        "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\public-recovery-claude\\cloudflared-18940-20261125T204829.log",
+        "--url",
+        "http://127.0.0.1:18940"
+      ]
+    },
+    {
+      "pid": 52492,
+      "ppid": 62512,
+      "create_time": 1795801851.837649,
+      "name": "python.exe",
+      "cwd": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4",
+      "cmdline": [
+        "C:\\Users\\qkrgk\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+        "-s",
+        "-u",
+        "evaluation/recurring-trade-100/OWNER_BATCH_1575881874717548565/PARENT_HOLD_LAUNCH.py",
+        "C:/Users/qkrgk/AppData/Local/hermes/cache/scratch/round4_hold_1575912758547845241/maintenance_certphase_approved.json",
+        "C:/Users/qkrgk/AppData/Local/hermes/cache/scratch/round4_hold_1575912758547845241/route_certphase_approved.json",
+        "evaluation/recurring-trade-100/SCOPE_EXPANSION_1575830041672032368/selftest_fix/correction_v1/PARENT_ACCEPTED.json"
+      ]
+    },
+    {
+      "pid": 62512,
+      "ppid": 53092,
+      "create_time": 1795801851.8201797,
+      "name": "python.exe",
+      "cwd": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4",
+      "cmdline": [
+        "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.venv\\Scripts\\python.exe",
+        "-s",
+        "-u",
+        "evaluation/recurring-trade-100/OWNER_BATCH_1575881874717548565/PARENT_HOLD_LAUNCH.py",
+        "C:/Users/qkrgk/AppData/Local/hermes/cache/scratch/round4_hold_1575912758547845241/maintenance_certphase_approved.json",
+        "C:/Users/qkrgk/AppData/Local/hermes/cache/scratch/round4_hold_1575912758547845241/route_certphase_approved.json",
+        "evaluation/recurring-trade-100/SCOPE_EXPANSION_1575830041672032368/selftest_fix/correction_v1/PARENT_ACCEPTED.json"
+      ]
+    },
+    {
+      "pid": 66164,
+      "ppid": 55508,
+      "create_time": 1795565329.35038,
+      "name": "cloudflared.exe",
+      "cwd": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4",
+      "cmdline": [
+        "cloudflared",
+        "tunnel",
+        "--no-autoupdate",
+        "--url",
+        "http://127.0.0.1:18940"
+      ]
+    }
+  ],
+  "authority_files": {
+    "PARENT_HOLD_OWNER_AMENDMENT.json": {
+      "exists": true,
+      "sha256": "560cfca5835b5d847168087595243f2ad0d8d3abaaa3c8568b2a2e04b65ba440"
+    },
+    "PARENT_USER_AMENDMENT.json": {
+      "exists": true,
+      "sha256": "cfdec19be0cfe6dc54dfb2b0b8fb02c8a24e88c69c30cb1aee0b81257975d54b"
+    },
+    "HOLD_EXECUTION_APPROVAL_TEMPLATE.false.json": {
+      "exists": true,
+      "sha256": "9590d6c7c627e65d5368d6bcb7219b0cdf4bcb699dc4328693ce499d2cd65e71"
+    },
+    "PARENT_NEXT_WINDOW_CONTROL.json": {
+      "exists": true,
+      "sha256": "5207a3fe0fa009cacf785b2d2c0d749891b4f716c37a6846c1de85f576788ad9"
+    }
+  },
+  "venv_python": [
+    "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.venv\\Scripts\\python.exe"
+  ]
+}

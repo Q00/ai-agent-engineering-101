@@ -1,0 +1,22 @@
+test_closed_window_429_before_intent_no_liability (evaluation.recurring-trade-100.test_c2_vertical.Vertical.test_closed_window_429_before_intent_no_liability) ... ok
+test_first_cycle_quote_pay_confirm_inventory_guard_evidence_then_same_cycle_no_double_pay (evaluation.recurring-trade-100.test_c2_vertical.Vertical.test_first_cycle_quote_pay_confirm_inventory_guard_evidence_then_same_cycle_no_double_pay) ... ok
+test_prompt_fits_1500_with_every_mandatory_label_under_long_facts (evaluation.recurring-trade-100.test_c2_vertical.Vertical.test_prompt_fits_1500_with_every_mandatory_label_under_long_facts) ... ok
+test_real_signed_sold_unit_journal_does_not_block_new_stock (evaluation.recurring-trade-100.test_c2_vertical.Vertical.test_real_signed_sold_unit_journal_does_not_block_new_stock)
+Gee21123c's REAL journal keeps an uppercase SIGNED record for u-74c7fead8d43, an exactly verified sale ... FAIL
+test_refresh_discovers_new_own_settlement_and_caches_per_order_immutably (evaluation.recurring-trade-100.test_c2_vertical.Vertical.test_refresh_discovers_new_own_settlement_and_caches_per_order_immutably) ... ok
+test_unproven_signed_or_reserved_blocks_before_any_preintent (evaluation.recurring-trade-100.test_c2_vertical.Vertical.test_unproven_signed_or_reserved_blocks_before_any_preintent) ... ok
+test_worker_acl_denies_writes_outside_restock_records_and_other_roles (evaluation.recurring-trade-100.test_c2_vertical.Vertical.test_worker_acl_denies_writes_outside_restock_records_and_other_roles) ... ok
+
+======================================================================
+FAIL: test_real_signed_sold_unit_journal_does_not_block_new_stock (evaluation.recurring-trade-100.test_c2_vertical.Vertical.test_real_signed_sold_unit_journal_does_not_block_new_stock)
+Gee21123c's REAL journal keeps an uppercase SIGNED record for u-74c7fead8d43, an exactly verified sale
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\test_c2_vertical.py", line 151, in test_real_signed_sold_unit_journal_does_not_block_new_stock
+    self.assertNotEqual(r.get('reason'), 'conflicting_offer', 'native2 blocks a verified sold SIGNED unit')
+AssertionError: 'conflicting_offer' == 'conflicting_offer' : native2 blocks a verified sold SIGNED unit
+
+----------------------------------------------------------------------
+Ran 7 tests in 4.397s
+
+FAILED (failures=1)

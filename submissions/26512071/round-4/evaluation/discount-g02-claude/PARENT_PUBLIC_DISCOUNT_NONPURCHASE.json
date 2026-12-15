@@ -1,0 +1,67 @@
+{
+  "result": {
+    "task": {
+      "id": "6c7c4c68-86ae-44cb-a8c2-7f624d02173a",
+      "contextId": "08aba53f-1cac-402c-b3cc-c687b7e2ee15",
+      "status": {
+        "state": "TASK_STATE_INPUT_REQUIRED",
+        "message": {
+          "messageId": "ea81c267-0d6b-4055-b641-591e9ec33fbb",
+          "contextId": "08aba53f-1cac-402c-b3cc-c687b7e2ee15",
+          "taskId": "6c7c4c68-86ae-44cb-a8c2-7f624d02173a",
+          "role": "ROLE_AGENT",
+          "parts": [
+            {
+              "text": "요청하신 총각김치 2kg이 있습니다. 이번 대화에서 이 상품 1개에 한해 아래 조건으로 제안드릴 수 있습니다. 제안을 수락하시겠어요? 현재는 정보 문의로 이해했으며 구매나 예약을 진행하지 않습니다.\n[확인된 조건] 한상궁김치 총각김치 2kg/단단한 알타리 무김치 1개 / 5216 credits / 등급 C, 남은 기한 약 24.8시간"
+            }
+          ]
+        },
+        "timestamp": "2026-11-26T05:51:35.836579Z"
+      },
+      "artifacts": [
+        {
+          "artifactId": "c5132aab-c6e4-44c7-baa9-4d40595da862",
+          "name": "data",
+          "parts": [
+            {
+              "data": {
+                "desk": "ai",
+                "discount": {
+                  "quoted": true,
+                  "price": 5216.0
+                },
+                "offer": {
+                  "grade": "C",
+                  "name": "한상궁김치 총각김치 2kg/단단한 알타리 무김치",
+                  "remaining_hours": 24.8,
+                  "sku": "G02f9f99c",
+                  "price": 5216.0,
+                  "unit": "u-e5500db82f4b",
+                  "currency": "credits"
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "history": [
+        {
+          "messageId": "ca269e68e63e4ddab53336d163ca053a",
+          "contextId": "08aba53f-1cac-402c-b3cc-c687b7e2ee15",
+          "taskId": "6c7c4c68-86ae-44cb-a8c2-7f624d02173a",
+          "role": "ROLE_USER",
+          "parts": [
+            {
+              "text": "[운영 검증·구매 아님] 총각김치 2kg C등급과 짧은 남은 기한이 부담됩니다. 현재 허용된 범위에서 제시 가능한 고객별 할인가가 있으면 가격과 실제 등급만 안내해주세요. 이번에는 정보 문의만 하며 구매·예약·체크아웃·서명 발급을 절대로 요청하지 않습니다."
+            }
+          ],
+          "metadata": {
+            "from": "owner-discount-readback-diagnostic"
+          }
+        }
+      ]
+    }
+  },
+  "id": 1,
+  "jsonrpc": "2.0"
+}

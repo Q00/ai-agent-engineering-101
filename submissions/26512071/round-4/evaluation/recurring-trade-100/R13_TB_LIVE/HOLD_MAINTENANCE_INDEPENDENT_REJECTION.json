@@ -1,0 +1,16 @@
+{
+  "accepted": false,
+  "probes": {
+    "caller_flags_can_forge_verification": true,
+    "unbound_caller_approval_without_hash_owner_manifest_installs": true,
+    "handler_returns_none": false,
+    "original_sdk_card_roles_wallets_interfaces_preserved": false
+  },
+  "expected": {
+    "caller_flags_can_forge_verification": false,
+    "unbound_caller_approval_without_hash_owner_manifest_installs": false,
+    "handler_returns_none": true,
+    "original_sdk_card_roles_wallets_interfaces_preserved": true
+  },
+  "scope": "isolated synthetic acceptance counterexamples; no live HTTP/wallet/DB/actor"
+}

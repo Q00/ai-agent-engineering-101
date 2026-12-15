@@ -1,0 +1,177 @@
+{
+ "schema": "hold-window-opus-result-v1",
+ "model": "claude-opus-5-5",
+ "live_actions": {
+  "http_requests": 0,
+  "quotes": 0,
+  "payments": 0,
+  "actor_start_stop": 0,
+  "cron": 0,
+  "publication": 0,
+  "approval_activation": 0,
+  "git": 0,
+  "live_db": "mode=ro read only"
+ },
+ "real_purchase_claimed": false,
+ "changed_paths": {
+  "PARENT_NEXT_WINDOW_RUN.py": "614655c8e7e6b0f29c1ec840c685636383fbbd9bd1581e781bedae866fde337f",
+  "test_parent_next_window.py": "01cc7c1c25e976fc3a9e6abdc256c731f31cba24fc4efbf006fe37a826aff282",
+  "test_canonical_reply.py": "9a238088ad0dbf25c5afb74cf9cb63cf4a981d93e07ab2587f75e1e52d92c380"
+ },
+ "new_evidence_paths": {
+  "HOLD_EXECUTION_TESTS_HOLD_WINDOW_BASELINE.txt": "0648613fce07e1799b319c459a89618fe6b316c4429b5850fde0e45037fe5c23",
+  "HOLD_EXECUTION_TESTS_HOLD_WINDOW_FINAL.txt": "2ababa102008abb6f48970e3db3f44c476b21348b25df8cee3fa9c261a4389de",
+  "HOLD_EXECUTION_TESTS_HOLD_WINDOW_ORCH.txt": "a85fe546cf589d55cc5fb2859cc752a86f14efb17a1234c71d6db05316fe0903",
+  "HOLD_WINDOW_READONLY_LEDGER.json": "fb06c147a5bfd83e7b1ec26ea778ebc492485f833b115ae9e0d5ab917150768c",
+  "HOLD_EXECUTION_TESTS_BISECT_test_hold_maintenance.txt": "c566e138865ff2b3f4f0ff90db26cb389919a45d5ded5590dda66678d22528ee",
+  "HOLD_EXECUTION_TESTS_BISECT_test_hold_run_approved_sdk.txt": "6aadfc62741f55498baae8feacbc4d107fe9d45b4d57b1a0af74d9a3ade8dfba",
+  "HOLD_EXECUTION_TESTS_BISECT_test_owner_batch.txt": "b2db78d2e8d6f05ddf75429316b2639a87e3cdcc7d0e178d2031613a0f54d2e9",
+  "HOLD_EXECUTION_TESTS_BISECT_test_decision_transport.txt": "007fade529bdc413ed92cbdb113922e52bb03b6c1a61ed1ad1eb9a6ffc52332f",
+  "HOLD_EXECUTION_TESTS_BISECT_test_canonical_reply.txt": "b2cc0c56d94fdf84e2f1456b88ccf5fe6e8a7136340e11bc660775a91536211c",
+  "HOLD_EXECUTION_TESTS_BISECT_test_owner_hold_transport.txt": "f178a2581236da35e83ef3cde8ec91c9634f5c63e19fab8e3d531a605d8ba87c"
+ },
+ "preserved_history": [
+  "MAIN_CERT_TIMING_REGRESSIONS.txt unchanged (2 recorded failures)",
+  "MAIN_FIRST_LIVE_HOLD_EXECUTE.log unchanged"
+ ],
+ "source_manifest": {
+  "before": "69f168a8b2848789cf523453d8f4380ad0bd213f8d13508386e2b5144d0b3a14",
+  "after": "69f168a8b2848789cf523453d8f4380ad0bd213f8d13508386e2b5144d0b3a14",
+  "changed": false
+ },
+ "control_pins_now": {
+  "control_source_manifest_matches": true,
+  "control_script_sha_matches": false,
+  "new_script_sha256": "614655c8e7e6b0f29c1ec840c685636383fbbd9bd1581e781bedae866fde337f",
+  "note": "control NOT modified; acceptance is stale for the new runner; --run self-refuses (pin_mismatch_reapproval_required_no_quote) until parent re-approval"
+ },
+ "regressions": {
+  "initial_recorded": {
+   "file": "MAIN_CERT_TIMING_REGRESSIONS.txt",
+   "ran": 181,
+   "failures": [
+    "test_owner_hold.TestCertificate.test_quote_preview_without_cert_confirmed_signed_cert_required (2!=1)",
+    "test_canonical_reply.TestSameSnapshotFacts.test_actual_snapshot_all_buyers_and_exact_ready_join"
+   ]
+  },
+  "baseline_rerun_before_changes": {
+   "argv": [
+    "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.venv\\Scripts\\python.exe",
+    "HOLD_EXECUTION_run_tests.py",
+    "HOLD_WINDOW_BASELINE",
+    "test_hold_maintenance",
+    "test_hold_run_approved_sdk",
+    "test_owner_batch",
+    "test_owner_hold",
+    "test_decision_transport",
+    "test_canonical_reply",
+    "test_owner_hold_transport"
+   ],
+   "ran": 181,
+   "failures": 1,
+   "errors": 0,
+   "ok": false,
+   "exit": 0,
+   "summary": "FAIL: test_actual_snapshot_all_buyers_and_exact_ready_join (test_canonical_reply.TestSameSnapshotFacts.test_actual_snapshot_all_buyers_and_exact_ready_join)\nRan 181 tests in 14.057s\nFAILED (failures=1)",
+   "note": "owner_hold cert-timing failure no longer reproduces (test_owner_hold.py updated after the recorded run; not reproduced alone nor in 6 pairwise BISECT runs). Remaining failure: test hard-coded known_ready_skus of the live snapshot, which was legitimately re-prepared at 02:39 with known_ready_skus=[]"
+  },
+  "fixture_contract_fix": "test_canonical_reply: exact join asserted for the live declared list AND for the fixed 3-SKU list (+ an absent SKU that must be dropped) against the same real catalog; no behavioral assertion dropped; owner_batch protections untouched",
+  "final_full": {
+   "argv": [
+    "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.venv\\Scripts\\python.exe",
+    "HOLD_EXECUTION_run_tests.py",
+    "HOLD_WINDOW_FINAL",
+    "test_hold_maintenance",
+    "test_hold_run_approved_sdk",
+    "test_owner_batch",
+    "test_owner_hold",
+    "test_decision_transport",
+    "test_canonical_reply",
+    "test_owner_hold_transport"
+   ],
+   "ran": 181,
+   "failures": 0,
+   "errors": 0,
+   "ok": true,
+   "exit": 0,
+   "summary": "Ran 181 tests in 13.360s\nOK"
+  },
+  "orchestration": {
+   "argv": [
+    "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.venv\\Scripts\\python.exe",
+    "HOLD_EXECUTION_run_tests.py",
+    "HOLD_WINDOW_ORCH",
+    "test_parent_next_window"
+   ],
+   "ran": 13,
+   "failures": 0,
+   "errors": 0,
+   "ok": true,
+   "exit": 0,
+   "summary": "Ran 13 tests in 0.625s\nOK"
+  }
+ },
+ "runner_defects_fixed": [
+  "claim taken before window check consumed the one-shot claim on a closed deferral; now only for an open window with >=90s",
+  "UNKNOWN was a bare assert; now explicit UNKNOWN_allstop before any network and after execute",
+  "pins (accepted/owner/source manifest/script sha) checked before any window/market request, re-checked before execute; snapshot manifest pin checked after prepare",
+  "/api/restock, /api/catalog (list), /api/forum (list) shapes validated; non-buyer forum rows filtered (prepare requires buyer-only)",
+  "batch_cli globals restored after prepare/decide",
+  "decision capture_sha256 checked against verified sealed capture",
+  "model quantity must be int>=1; no runner SKU/qty policy",
+  "pay_limit excludes max_gas_wei reserve",
+  "filled execute approval is one-shot (copied to WINDOW_used_approval_*, previous restored/removed)",
+  "quote supply_closed:429 reported as deferred_supply_closed_429_no_retry, detail preserved, no retry",
+  "network/DB/output paths are module attributes so the whole orchestration runs offline"
+ ],
+ "readonly_ledger": {
+  "authority": [
+   [
+    "220c8154419839e0ba505ae653543794"
+   ]
+  ],
+  "ledger_status": {
+   "committed_wei": 17088820000000000000,
+   "remaining_wei": 82911180000000000000,
+   "unresolved": 0
+  },
+  "counts": {
+   "intents": 2,
+   "outcomes": 2,
+   "batch_units": 0,
+   "batch_outcomes": 0,
+   "batch_hold_receipts": 0
+  },
+  "outcome_status": [
+   [
+    "confirmed",
+    2
+   ]
+  ]
+ },
+ "readonly_ledger_note": "same init; intents 2 both confirmed; batch_units/batch_hold_receipts empty; unresolved 0; owner_batch.ledger_status: CAP 100e18 - committed 17.08882e18 = remaining 82.91118e18; no repayment inferred",
+ "next_parent": {
+  "prerequisites": [
+   "parent reviews changed sources (rawSHA256 above)",
+   "parent writes new accepted PARENT_NEXT_WINDOW_CONTROL.json with source_manifest_sha256=69f168a8b2848789cf523453d8f4380ad0bd213f8d13508386e2b5144d0b3a14 script_sha256=614655c8e7e6b0f29c1ec840c685636383fbbd9bd1581e781bedae866fde337f",
+   "source manifest UNCHANGED (69f168a8...): owner_batch/native_transport/server sources untouched, so existing certphase approvals stay source-matched and no server restart is required by this change; only the control script_sha256 is stale",
+   "run --check first; --run only by parent during an open official window"
+  ],
+  "cwd": "evaluation/recurring-trade-100/OWNER_BATCH_1575881874717548565",
+  "argv_check": [
+   "C:/Users/qkrgk/Projects/agent-course-round4/submissions/26512071/round-4/.venv/Scripts/python.exe",
+   "PARENT_NEXT_WINDOW_RUN.py",
+   "--check"
+  ],
+  "argv_run": [
+   "C:/Users/qkrgk/Projects/agent-course-round4/submissions/26512071/round-4/.venv/Scripts/python.exe",
+   "PARENT_NEXT_WINDOW_RUN.py",
+   "--run"
+  ]
+ },
+ "not_done": [
+  "--run never executed against live ROOT",
+  "no scheduling",
+  "no approval/control written"
+ ]
+}

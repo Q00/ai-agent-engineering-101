@@ -1,0 +1,27 @@
+F..{"adapter": "official agent_kit.Model", "auth": "fresh official join context per call", "base": "market", "bootstrap": {"author": "human-authored Hermes guidance; not model-generated tools or market evidence", "bytes": 15943, "schema": "human-strategy-bootstrap-v1", "sha256": "3bce661f44d95be11bd6f33112bf7041bb7afca2fe40c61b691ebef9b114d784", "source": "strategy_bootstrap_v1.json", "version": "salim-fit/1.0.0"}, "effective_model": "server-selected", "fallback": false, "personal_api_key": false}
+CHECK ONLY: no network/model/wallet. Opening: 2026-11-24 19:00 KST. Run strategy_candidate/verify_all.py for immutable offline receipts.
+.
+======================================================================
+FAIL: test_actual_main_context_preserves_world_bootstrap_and_shop_only (evaluation.test_market_runtime.MarketRuntimeTests.test_actual_main_context_preserves_world_bootstrap_and_shop_only)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\test_market_runtime.py", line 94, in test_actual_main_context_preserves_world_bootstrap_and_shop_only
+    with self.assertRaises(Boundary): rt.run_official(ROOT, 'synthetic-owner')
+                                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\market_runtime.py", line 81, in run_official
+    agent_kit.main()
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\test_market_runtime.py", line 67, in main
+    original_main()
+  File "C:\Users\qkrgk\Projects\agent-course-round4\scripts\round4\agent_kit.py", line 951, in main
+    {"starter": cmd_starter, "tools": cmd_tools, "run": cmd_run}[a.cmd](a)
+  File "C:\Users\qkrgk\Projects\agent-course-round4\scripts\round4\agent_kit.py", line 818, in cmd_run
+    serve(agent_app(d, a.name, mind, toolbox, public), port)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\test_market_runtime.py", line 75, in boundary
+    self.assertIs(type(mind).context, original_mind.context)
+AssertionError: <function wrap.<locals>.MemoryMind.context at 0x0000023718AB8720> is not <function Mind.context at 0x0000023718A80180>
+
+----------------------------------------------------------------------
+Ran 4 tests in 0.031s
+
+FAILED (failures=1)

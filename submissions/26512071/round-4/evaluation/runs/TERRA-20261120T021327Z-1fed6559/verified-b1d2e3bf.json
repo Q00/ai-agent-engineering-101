@@ -1,0 +1,81 @@
+{
+  "receipt_checks": "PASS",
+  "usage": {
+    "prompt_tokens": 42831,
+    "completion_tokens": 5534,
+    "total_tokens": 48365
+  },
+  "cached_input_tokens": 31119,
+  "estimated_api_usd_not_invoice": 0.04385545,
+  "pricing_source": "https://developers.openai.com/api/docs/models/gpt-6.1-terra.md",
+  "provider_calls": 10,
+  "models": [
+    "gpt-6.1-terra"
+  ],
+  "candidates": {
+    "terra-repaired": {
+      "forge_record": {
+        "tool": "fixture_memory",
+        "version": 2,
+        "forged_at": 1795140900,
+        "kit": "v5",
+        "sha256": {
+          "permission.yml": "4d61990fe71a0542282c5bbe1ca90b9fb1cce2be4af88b2bbc559a7599b50eb7",
+          "logic.py": "1d62d17c5bbeee9f208496870abda29a0554c617974cdef2d26c45798efb7d5a",
+          "test.py": "f7cfae91a1043ae592bd29a04e134964d6a35abaa4c32c790b19c8f1558efe47"
+        }
+      },
+      "independent_checks": [
+        {
+          "case": "temporal_persistent_memory",
+          "status": "PASS"
+        },
+        {
+          "case": "duplicate",
+          "status": "PASS"
+        },
+        {
+          "case": "unknown",
+          "status": "PASS"
+        },
+        {
+          "case": "wrong_binding_negative_controls",
+          "status": "PASS"
+        },
+        {
+          "case": "source_conflict_negative_control",
+          "status": "PASS"
+        },
+        {
+          "case": "corrupt_state_negative_controls",
+          "status": "PASS"
+        },
+        {
+          "case": "independent_reload_reuse",
+          "status": "PASS"
+        }
+      ]
+    }
+  },
+  "tool_env_keys_observed": [
+    "HOME",
+    "LANG",
+    "PATH",
+    "PYTHONIOENCODING",
+    "SYSTEMROOT",
+    "TEMP",
+    "TMP",
+    "TMPDIR"
+  ],
+  "counts": {
+    "terra-repaired": {
+      "PASS": 7,
+      "FAIL": 0
+    }
+  },
+  "provider_latency_seconds": {
+    "sum": 80.82799999998679,
+    "median": 2.9215000000003783,
+    "max": 22.765999999995984
+  }
+}

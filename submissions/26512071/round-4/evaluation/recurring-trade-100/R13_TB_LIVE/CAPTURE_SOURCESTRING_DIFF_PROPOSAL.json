@@ -1,0 +1,9 @@
+{
+  "status": "SAFETY_ONLY_PROPOSAL_NOT_FUNCTIONAL_CAPTURE_INTEGRATION",
+  "file": "owner_batch.py",
+  "applied": false,
+  "old_string": "def record_decision(con, raw_text, now):",
+  "new_string": "def record_decision(con, capture, now):\n    import batch_capture as bc\n    problems = bc.verify_capture(capture)\n    if problems:\n        raise Halt('trusted_capture_rejected:' + ','.join(problems))\n    raw_text = capture.raw_response_text",
+  "warning": "Current verify_capture deliberately rejects all captures because the candidate failed official provenance acceptance. This proposal closes raw-text stamping only; it is not a working positive integration. Do not apply while another child owns owner_batch.py. No paid route is authorized.",
+  "missing_positive_integration": "Actor-owned authenticated durable operator-event/response API holding real SDK Mind Event without marking done on timeout, full fixed request snapshot and actual response receipt; authenticated saved ctx access without join; decision_problem factual source binding then original immutable DB writer. Existing SDK exposes no queue polling endpoint."
+}

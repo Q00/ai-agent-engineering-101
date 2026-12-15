@@ -1,0 +1,30 @@
+{
+  "schema": "continuous-supervisor-yield/v1",
+  "observed_at": "2026-12-01T06:40:24.613522+00:00",
+  "phase": "YIELD_EXISTING_TRANSITION_LOCK",
+  "transition_lock": {
+    "record": {
+      "owner_id": "claude-code-sale-window-20261201",
+      "pid": 1542,
+      "at": "2026-12-01T15:39:24+09:00",
+      "note": "user-approved single sale window; supervisor must yield"
+    },
+    "pid_exists": false,
+    "birth_verified": false
+  },
+  "budget": {
+    "committed_wei": "31082820000000000000",
+    "remaining_wei": "68917180000000000000",
+    "remaining": "68.91718",
+    "unresolved": 1,
+    "confirmed_purchase_intents": 2,
+    "confirmed_batch_purchases": 0,
+    "new_paid_buys_this_tick": 0,
+    "sales_verified_this_tick": null
+  },
+  "reason": "Another integrator created the shared exclusive transition lock during this tick. Yield without changing source, approvals, service, financial ledger, authority or lock. Lock record lacks birth: PID alone is not verified ownership; do not steal. Prior correction receipt already consumed; no repeated paid author for identical exhausted failure.",
+  "next_action": "Consume owning integrator terminal receipt after lock is legitimately released; verify source and outer startup/live readback before sale readiness. UNKNOWN remains all-stop for payments.",
+  "production_transition_taken": false,
+  "financial_action_taken": false,
+  "provider_call_taken": false
+}

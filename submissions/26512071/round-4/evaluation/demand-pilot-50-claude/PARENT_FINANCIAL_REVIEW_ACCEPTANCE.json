@@ -1,0 +1,39 @@
+{
+  "verdict": "Fable final conditional approval accepted for SINGLE goods Ge7c7a1f6 qty1 ask20000; actual owner lifetime50/max3SKU unchanged",
+  "raw_vs_reviewed_text": {
+    "demand_pilot_guard.py": {
+      "raw_sha256": "9672cf7f8112053b03180c9f7c36adcd1462773c7dccb89386d0174c40331c70",
+      "reviewed_text_sha256": "a4e8739f195ca71e8c8699d31be24762e06854d248f075e232203e99f886004f",
+      "CRLF_count": 428
+    },
+    "demand_pilot.py": {
+      "raw_sha256": "854c484e030cbb714529905bd3d063215304c62e392c3c886af812cb1abb148d",
+      "reviewed_text_sha256": "842b2c1a0335e6a8f1602459cc0133fc972ee269bdfe596aee3a26824e73e647",
+      "CRLF_count": 145
+    },
+    "tools/safe_supply_demand/logic.py": {
+      "raw_sha256": "aac93bf268c9b86a895ab774a9cc036de656efe6cdcab82f1636ff1ce7a4aea6",
+      "reviewed_text_sha256": "c46bbf76b83c6321af36ec3fa4fe9ba0db2653b95715070360e73422c44057ad",
+      "CRLF_count": 32
+    },
+    "tools/generic_sku_checkout/logic.py": {
+      "raw_sha256": "8646abc77848b0627dbc58e635a63e6494a6fae901046fa508d3ff4dbba1598a",
+      "reviewed_text_sha256": "cb2afeb38e778e2eee74bdf756418f5b740249ff4acc9e581a7ca5dd00bfdac7",
+      "CRLF_count": 54
+    },
+    "evaluation/demand-pilot-50-claude/activate_demand.py": {
+      "raw_sha256": "1d87ff0c2e2bebe642c9f69f6180fbccad25d5825004ef79e7ba0ee4aa835338",
+      "reviewed_text_sha256": "6ae7d0f1c8021d2376687032611dfd8ba23f7588f0d6ab9ca6709f27db47a50b",
+      "CRLF_count": 122
+    }
+  },
+  "frozen_dependencies": "Exact prior-reviewed raw SHA pins verified; real-SDK fakeRPC/crypto tests exercise closures. No source modifications for the hash correction.",
+  "reviewer_hash_correction": "The advisor quoted normalized-text hashes c46bb.../cb2afe..., not raw file hashes aac93.../8646.... Parent activation MUST pin the verified RAW files. Permission-only upgrades preserved both RAW hashes.",
+  "conditional_spread_credits_before_actual_gas": 1366,
+  "no_realized_profit_claim": true,
+  "permission_upgrades_verified": {
+    "safe_supply_demand": "v4 wallet pay cap50000; raw body unchanged",
+    "generic_sku_checkout": "v4 wallet sign_jwt cap0; raw body unchanged"
+  },
+  "pending": "Publisher independent acceptance, full regression, parent initialization/activation/restart, actual q2 fresh-gas-profit check. No live payment yet."
+}

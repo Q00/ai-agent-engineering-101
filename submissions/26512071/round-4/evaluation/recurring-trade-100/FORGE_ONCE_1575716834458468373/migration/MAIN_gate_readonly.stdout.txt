@@ -1,0 +1,104 @@
+{
+ "gate": {
+  "marker": "FORGE_ONCE_1575716834458468373/forge_gate/v1",
+  "kind": "live",
+  "state": "COMPLETED",
+  "admission_exists": true,
+  "original_enter_exists": true,
+  "completion_exists": true,
+  "denied_events": 4,
+  "run_accepted": true
+ },
+ "admission": {
+  "args_sha256": "787daf2dff55d31cb36ad8dd7fde04d19fedc08e289eb9a191f8f5121e2d730f",
+  "at": 1795753519.470605,
+  "logic_sha256": "f3bd75a4b6219adc8f85d82ed79fd9acf04ebc313ed65bbfb6acebb46389b8c7",
+  "marker": "FORGE_ONCE_1575716834458468373/forge_gate/v1",
+  "name": "demand_quote_guard_100",
+  "permission": {
+   "identity": [
+    "shop"
+   ],
+   "network": [
+    "market.ourolabs.ai"
+   ],
+   "pay_limit": 100000,
+   "timeout": 120,
+   "wallet": [
+    "pay"
+   ],
+   "write": [
+    "restock_records"
+   ]
+  },
+  "pid": 43704,
+  "test_sha256": "8e15c8b796ee33ec0ba23758e051c26c2ea8134559d4c0f9a8c354b765466bcc"
+ },
+ "completion": {
+  "at": 1795753519.6602829,
+  "exception": null,
+  "installed_sha256": {
+   "forge.json": "1348533a30969f5b19a9d913b4e02e13302c37dc7bd08a60fe6172d57e22d709",
+   "logic.py": "c6f3e58c7044668d6792ca376cbe2a3373a616d2863434463b899397dad98976",
+   "permission.yml": "5a5bc75377787ecf443d4a6387fb7ee5c9aab6ead205da94704fde2681e3877c",
+   "test.py": "ae3ac331828b6efd70a2bcd15ec5316e65d1181aabb8ddeeae298c31f70ddda8"
+  },
+  "pid": 43704,
+  "result": {
+   "printed": null,
+   "result": null,
+   "test": "passed",
+   "tool": "demand_quote_guard_100",
+   "version": 1
+  }
+ },
+ "denied_count": 4,
+ "denied_reasons": [
+  "cap_exhausted_one_forge_total",
+  "name_not_allowed_in_gated_generation",
+  "permission_not_exact",
+  "run_blocked_parent_pin_required"
+ ],
+ "sdk_forge_attempts_since_gate": [],
+ "installed": {
+  "permission.yml": "5a5bc75377787ecf443d4a6387fb7ee5c9aab6ead205da94704fde2681e3877c",
+  "logic.py": "c6f3e58c7044668d6792ca376cbe2a3373a616d2863434463b899397dad98976",
+  "test.py": "ae3ac331828b6efd70a2bcd15ec5316e65d1181aabb8ddeeae298c31f70ddda8",
+  "forge.json": "1348533a30969f5b19a9d913b4e02e13302c37dc7bd08a60fe6172d57e22d709"
+ },
+ "static": {
+  "helper_pin_present": true,
+  "archive_pin_present": true,
+  "anchor_A_literal_once": true,
+  "insert_B_literal_once": true,
+  "real_crlf_normalization": true,
+  "testing_early_return": true
+ },
+ "request": {
+  "file_sha256": "104eb75f7224da9609b7791a6688ca12a013eebc67f657abb48993dea33ed02f",
+  "sent": {
+   "at": 1795753389.839094,
+   "request_sha256": "104eb75f7224da9609b7791a6688ca12a013eebc67f657abb48993dea33ed02f",
+   "chars": 1495,
+   "ctx": {
+    "generation_pid": 43704,
+    "marker_pid": 43704,
+    "gate": {
+     "marker": "FORGE_ONCE_1575716834458468373/forge_gate/v1",
+     "kind": "live",
+     "state": "OPEN",
+     "admission_exists": false,
+     "original_enter_exists": false,
+     "completion_exists": false,
+     "denied_events": 0,
+     "run_accepted": false
+    }
+   },
+   "transport": "operator_client.request POST /api/chat user=operator",
+   "retry": "NEVER"
+  },
+  "response_present": true,
+  "unknown_present": false
+ },
+ "issues": []
+}

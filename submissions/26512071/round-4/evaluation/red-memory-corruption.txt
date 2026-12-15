@@ -1,0 +1,16 @@
+test_corrupt_state_fails_closed (test_tuning.MemoryTests.test_corrupt_state_fails_closed) ... FAIL
+test_ingest_restart_dedupe (test_tuning.MemoryTests.test_ingest_restart_dedupe) ... ok
+
+======================================================================
+FAIL: test_corrupt_state_fails_closed (test_tuning.MemoryTests.test_corrupt_state_fails_closed)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\test_tuning.py", line 29, in test_corrupt_state_fails_closed
+    with self.assertRaises(ValueError):
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: ValueError not raised
+
+----------------------------------------------------------------------
+Ran 2 tests in 0.015s
+
+FAILED (failures=1)

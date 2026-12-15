@@ -1,0 +1,9 @@
+name: generic_sku_checkout
+description: 신규 SKU checkout SOURCE 안전 중단 버전. 실발급과 예약을 수행하지 않으며 등록부 스키마 검증 전 거절합니다.
+permission:
+  write: [demand_checkout_records]
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

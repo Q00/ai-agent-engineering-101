@@ -1,0 +1,12 @@
+name: shop_checkout_status
+description: 검증된 tools/.deprecated/shop_checkout_status@34 원본을 SHA 검증 후 메모리에서 정확히 한 번의 x.upper() 변환만 x로 치환해 위임합니다. 원본 HTTP 재고·가격·등급·checkout/hash 및 mixed 검사를 보존합니다. args는 기존 shop_checkout_status와 동일합니다.
+permission:
+  network: [market.ourolabs.ai, priced-expressed-glossary-starts.trycloudflare.com]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 30
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 36
+replaces: shop_checkout_status@35

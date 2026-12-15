@@ -1,0 +1,48 @@
+.................
+----------------------------------------------------------------------
+Ran 17 tests in 25.185s
+
+OK
+FFFF
+======================================================================
+FAIL: test_hmc_is_adopted_at_actual_launcher_import_location (test_parent_activation_rejection.ParentAcceptance.test_hmc_is_adopted_at_actual_launcher_import_location)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\SALE_ACTIVATION_OPUS_20261201\test_parent_activation_rejection.py", line 12, in test_hmc_is_adopted_at_actual_launcher_import_location
+    self.assertEqual(sa._sha(target),sa._sha(sa.HMC_CANDIDATE),'actual launcher imports D/hold_maintenance.py, not round Root/hold_maintenance.py')
+AssertionError: 'c63592aad6bfe46e38bc510a2ec1cafa74bc7aa45ba4376e35c1ade636e9f5bf' != 'bebccf7fc23a9c2f72a28f5ddce15f30348b24ca1199da805f3a978377eeaede'
+- c63592aad6bfe46e38bc510a2ec1cafa74bc7aa45ba4376e35c1ade636e9f5bf
++ bebccf7fc23a9c2f72a28f5ddce15f30348b24ca1199da805f3a978377eeaede
+ : actual launcher imports D/hold_maintenance.py, not round Root/hold_maintenance.py
+
+======================================================================
+FAIL: test_recovery_refuses_unexpected_foreign_postimage (test_parent_activation_rejection.ParentAcceptance.test_recovery_refuses_unexpected_foreign_postimage)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\SALE_ACTIVATION_OPUS_20261201\test_parent_activation_rejection.py", line 22, in test_recovery_refuses_unexpected_foreign_postimage
+    with self.assertRaises(sa.Refuse):sa.recover(p,self.key)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Refuse not raised
+
+======================================================================
+FAIL: test_other_process_writer_during_apply_is_not_overwritten (test_parent_activation_rejection.ParentAcceptance.test_other_process_writer_during_apply_is_not_overwritten)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\SALE_ACTIVATION_OPUS_20261201\test_parent_activation_rejection.py", line 37, in test_other_process_writer_during_apply_is_not_overwritten
+    with self.assertRaises(sa.Refuse):sa.apply(p,self.key,self.now,_fault=other_writer)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Refuse not raised
+
+======================================================================
+FAIL: test_empty_authority_key_cannot_authenticate_a_plan (test_parent_activation_rejection.ParentAcceptance.test_empty_authority_key_cannot_authenticate_a_plan)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\SALE_ACTIVATION_OPUS_20261201\test_parent_activation_rejection.py", line 28, in test_empty_authority_key_cannot_authenticate_a_plan
+    with self.assertRaises(sa.Refuse):sa.load_plan(p,b'')
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Refuse not raised
+
+----------------------------------------------------------------------
+Ran 4 tests in 7.678s
+
+FAILED (failures=4)

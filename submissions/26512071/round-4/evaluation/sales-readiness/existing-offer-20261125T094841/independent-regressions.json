@@ -1,0 +1,43 @@
+{
+  "fixture_only": true,
+  "cases": {
+    "gateway_real_units_schema": {
+      "expected": "completed exact pre-existing fixture offer",
+      "actual": {
+        "state": "rejected",
+        "reason": "inventory_terms"
+      },
+      "passed": false,
+      "claim_exists": false
+    },
+    "publisher_corrupt_claim": {
+      "expected": "no available offer",
+      "actual": {
+        "ok": true,
+        "products": 1,
+        "path": "card.json"
+      },
+      "passed": false
+    },
+    "helper_uses_official_routes": {
+      "expected": "only /api/inventory /api/shops /api/chain plus local authority",
+      "actual": {
+        "verified": false,
+        "reason": "invented_endpoint:https://fixture.invalid/api/shops/kimchyoungman/offer"
+      },
+      "passed": false
+    }
+  },
+  "sources": {
+    "shop_checkout_status": "0c08bb52de4c0a80b7c0968b4fb701000d1cd044bf5eb27fad917951fd2b7ac6",
+    "publish_shop_card": "25bac5aeec3d3ca0cd66cfea9a3d5f4a7c380cf200445bee5bdfefda44f48752",
+    "existing_offer_validate": "2d5ba2df197cfeb19db0e551f5b7d2af9f0582ff6d6e3bc3ef9905b670831dc2"
+  },
+  "mock_routes": [
+    "https://fixture.invalid/api/inventory",
+    "https://fixture.invalid/api/inventory",
+    "https://fixture.invalid/api/chain",
+    "https://fixture.invalid/api/shops/kimchyoungman/offer"
+  ],
+  "ready": false
+}

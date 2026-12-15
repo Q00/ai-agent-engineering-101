@@ -1,0 +1,92 @@
+{
+ "status": "active; live market-model customer desk verified on 2 public non-purchase probes; parent independent verification pending",
+ "active_generation": {
+  "pid": 66752,
+  "created": 1795609933.9971,
+  "public_url": "https://reconstruction-hundreds-nicholas-pickup.trycloudflare.com",
+  "tunnel_pid": 51876,
+  "tunnel_birth": 1795607309.4915,
+  "signer_class": "GasGuardedSigner",
+  "toolbox_class": "installed.<locals>.DeskToolbox",
+  "a2a_handler": "customer_desk"
+ },
+ "actor_alive_same_birth": true,
+ "replaced": [
+  {
+   "pid": 44628,
+   "birth": 1795607581.5504,
+   "gen": "public-recovery keyword handler"
+  },
+  {
+   "pid": 47040,
+   "birth": 1795609560.0029,
+   "gen": "desk v1, custom system prompt -> model_OSError fallback (live-probe-47040-fallback.json)"
+  }
+ ],
+ "tunnel": {
+  "pid": 51876,
+  "birth": 1795607309.4915,
+  "healthy": true,
+  "kept": true
+ },
+ "source_sha256": {
+  "customer_desk.py": "39fce910be185022818bd9cb9250e7ebe8598528f6005607a6afbf203bc25580",
+  "market_runtime.py": "1c31b77619b1690dd9997193a72db3dd42ee0489065ff02bd858c4fdee463b44",
+  "gas_budget_guard.py": "529c3bf09182820063046724222262138282f47d506cad2c34cf48541273ca2a",
+  "ops_memory.py": "b2db02b385453328ae6df5db1e7b418ce9e55a0304ef0f839b4cef46fe0c2a08",
+  "forge_utf8_runtime.py": "17dca451a23bb7f656a2573955182c67d25dbab7a864126afafb09b32db5588c",
+  "tools\\kimchi_customer_checkout\\logic.py": "72992bc3772b5f757f85a00306bec9f84ac844f10f3561c985e7c5e981f73d5e",
+  "tools\\kimchi_customer_checkout\\forge.json": "ecc0ff27d58859eb4349802e276f2d9b3247b7ddccdda3522410a72a697d2644",
+  "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\scripts\\round4\\agent_kit.py": "183166a7e4c13b8e77309e9b52f244f35dbeb41d2a0e48166d136a278e7217e8",
+  "evaluation\\ai-led-design-claude\\activate.py": "85165cb1556a977e0bdad2893e03ec7b2d47c328723a7384d0de78287ed38a94",
+  "evaluation\\public-recovery-claude\\transport.py": "32134b80a9f0d2664b962165f357c0d3b1dc3156815ec11ea13d838a7a21bea4"
+ },
+ "test_sha256": "44e7fb25370da04a2aa5108575159600e51bc46bad127e865babbd0c3fa149d0",
+ "protected_unchanged": {
+  "checkout_state_v3.json": "e783887ce8c6e9437062b02a26f6bd31e1158d7ac90d97e395cb717d6e18e0ad",
+  ".kit\\gas_budget_guard.sqlite3": "debd1996865a2b96fd6f0579733bef1987591decbad8ba2921ccf51ee54af975",
+  ".kit\\kimchi_one_unit_20261125.sqlite3": "eeb3e1cad7d1d8743373995a33a105615e1ff1f99487223a611bedf57f53b9de"
+ },
+ "kimchi_checkout_state_v1_exists": false,
+ "fixture_tests": {
+  "kind": "INJECTED scripted model + real forged kimchi_customer_checkout logic + ephemeral EIP191 key; not live AI",
+  "file": "evaluation/ai-led-design-claude/regressions-final.txt",
+  "result": "12 suites, 91 tests OK (desk 16)"
+ },
+ "live_model_proof": {
+  "kind": "REAL official market Model via public A2A URL",
+  "file": "evaluation/ai-led-design-claude/live-probe.json",
+  "results": [
+   {
+    "ask": "[진단용 문의, 구매 아님] 김치 있나요? 상품명, 가격, 등급, 남은 소비기한만 알려주세요. 지금은 사지 않을게요.",
+    "seconds": 7.8,
+    "state": "TASK_STATE_INPUT_REQUIRED",
+    "has_checkout_jwt": false,
+    "reply": "네, 김치가 있습니다.\n- 상품명: 한상궁김치 총각김치 2kg/단단한 알타리 무김치\n- 가격: 14,500 credits\n- 현재 등급: C등급\n- 남은 소비기한: 약 42.1시간",
+    "desk": "ai"
+   },
+   {
+    "ask": "상품 목록과 가격을 알려주세요",
+    "seconds": 6.7,
+    "state": "TASK_STATE_INPUT_REQUIRED",
+    "has_checkout_jwt": false,
+    "reply": "현재 상품 목록입니다.\n\n• 무타공 클립형 키친타올 걸이 행주 홀더 건조대 조리도구 거치대 주방 수건 걸이: 4,500 credits, A등급. 남은 기한 정보는 없으며, 다른 거래에 예약되어 현재 구매하실 수 없습니다.\n• 한상궁김치 총각김치 2kg/단단한 알타리 무김치: 14,500 credits, C등급, 남은 시간 약 42.1시간. 현재 구매 가능합니다.",
+    "desk": "ai"
+   }
+  ],
+  "runtime_log_trace": [
+   "21:32:48 [desk] model_ms=5232 -> replied",
+   "21:32:54 [desk] model_ms=4680 -> replied"
+  ],
+  "no_jwt_no_reservation_no_pay": true
+ },
+ "root_cause_of_first_live_failure": "market model desk serves only calls whose first message is the kit system text (ROUND4.md: not_the_kit); fixed by system=kit.WORLD+\"\n\n\"+kit.FORMAT; an intermediate patch had literal newlines (compile error) fixed by fix_literals.py before restart",
+ "unverified_limits": [
+  "No live positive checkout (by design: no real-unit purchase). Signed path proven only on fixtures.",
+  "Live latency under concurrent Mind model calls / long model stalls not measured beyond two ~5 s calls; on model failure desk falls back (labelled fallback), never checks out.",
+  "Whether any pre-existing real kimchi JWT exists without a state file is not provable here; kimchi_checkout_state_v1.json absent, desk relies on forged tool exclusivity from now on.",
+  "card.json skills empty (agent-authored; kit warns non-spec-compliant); Mind still believes sales paused and may write cards accordingly.",
+  "Holder q4 checkout signed for old dead URL: desk marks holder unit unavailable; not re-signed."
+ ],
+ "approvals": "user: '설계 클로드로 바꿔', '클로드를 통해서'; operating model unchanged AGENT_LLM_BASE=market"
+}

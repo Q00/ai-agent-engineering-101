@@ -1,0 +1,180 @@
+EEEEEEEEETraceback (most recent call last):
+  File "<string>", line 1, in <module>
+AttributeError: module 'sale_service' has no attribute 'claim_unit'
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+AttributeError: Traceback (most recent call last):
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+module 'sale_service' has no attribute 'claim_unit'  File "<string>", line 1, in <module>
+AttributeError: module 'sale_service' has no attribute 'claim_unit'
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+AttributeError
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+: module 'sale_service' has no attribute 'claim_unit'AttributeError
+: module 'sale_service' has no attribute 'claim_unit'AttributeError
+: module 'sale_service' has no attribute 'claim_unit'
+FEEE
+======================================================================
+ERROR: test_a_default_hold_without_activation (test_sale_service.SaleService.test_a_default_hold_without_activation)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_sale_service.py", line 150, in test_a_default_hold_without_activation
+    self.rig(act=False)
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_sale_service.py", line 104, in rig
+    rt = ss.SaleRuntime(box, agent_kit.Toolbox, self.root, self.sd, 'fixture', clock=lambda: type(self).now, shop=SHOP,
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+TypeError: SaleRuntime.__init__() got an unexpected keyword argument 'authority_key'
+
+======================================================================
+ERROR: test_b_positive_then_duplicate_then_departure (test_sale_service.SaleService.test_b_positive_then_duplicate_then_departure)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_sale_service.py", line 160, in test_b_positive_then_duplicate_then_departure
+    self.rig()
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_sale_service.py", line 103, in rig
+    ss._wj(self.sd / 'SALE_SERVICE_ACTIVATION.json', act if isinstance(act, dict) else self.activation())
+                                                                                       ^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_sale_service.py", line 90, in activation
+    price, src = ss.provide_price(self.root, SKU, UNIT, 'C', self.clock, 'fixture')     # REAL native price_reader run
+                 ^^^^^^^^^^^^^^^^
+AttributeError: module 'sale_service' has no attribute 'provide_price'
+
+======================================================================
+ERROR: test_c_concurrent_duplicate_orders (test_sale_service.SaleService.test_c_concurrent_duplicate_orders)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_sale_service.py", line 176, in test_c_concurrent_duplicate_orders
+    self.rig()
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_sale_service.py", line 103, in rig
+    ss._wj(self.sd / 'SALE_SERVICE_ACTIVATION.json', act if isinstance(act, dict) else self.activation())
+                                                                                       ^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_sale_service.py", line 90, in activation
+    price, src = ss.provide_price(self.root, SKU, UNIT, 'C', self.clock, 'fixture')     # REAL native price_reader run
+                 ^^^^^^^^^^^^^^^^
+AttributeError: module 'sale_service' has no attribute 'provide_price'
+
+======================================================================
+ERROR: test_d_negatives_zero_sign (test_sale_service.SaleService.test_d_negatives_zero_sign)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_sale_service.py", line 192, in test_d_negatives_zero_sign
+    self.rig()
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_sale_service.py", line 103, in rig
+    ss._wj(self.sd / 'SALE_SERVICE_ACTIVATION.json', act if isinstance(act, dict) else self.activation())
+                                                                                       ^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_sale_service.py", line 90, in activation
+    price, src = ss.provide_price(self.root, SKU, UNIT, 'C', self.clock, 'fixture')     # REAL native price_reader run
+                 ^^^^^^^^^^^^^^^^
+AttributeError: module 'sale_service' has no attribute 'provide_price'
+
+======================================================================
+ERROR: test_e_rollback_other_process_closes_loaded_runtime (test_sale_service.SaleService.test_e_rollback_other_process_closes_loaded_runtime)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_sale_service.py", line 244, in test_e_rollback_other_process_closes_loaded_runtime
+    self.rig()
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_sale_service.py", line 103, in rig
+    ss._wj(self.sd / 'SALE_SERVICE_ACTIVATION.json', act if isinstance(act, dict) else self.activation())
+                                                                                       ^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_sale_service.py", line 90, in activation
+    price, src = ss.provide_price(self.root, SKU, UNIT, 'C', self.clock, 'fixture')     # REAL native price_reader run
+                 ^^^^^^^^^^^^^^^^
+AttributeError: module 'sale_service' has no attribute 'provide_price'
+
+======================================================================
+ERROR: test_f_authority_fail_closed (test_sale_service_slices.Slices.test_f_authority_fail_closed)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_sale_service_slices.py", line 19, in test_f_authority_fail_closed
+    self.rig(); self.assertIn('authority_key_absent', self.load_problems)
+    ^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_sale_service.py", line 103, in rig
+    ss._wj(self.sd / 'SALE_SERVICE_ACTIVATION.json', act if isinstance(act, dict) else self.activation())
+                                                                                       ^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_sale_service.py", line 90, in activation
+    price, src = ss.provide_price(self.root, SKU, UNIT, 'C', self.clock, 'fixture')     # REAL native price_reader run
+                 ^^^^^^^^^^^^^^^^
+AttributeError: module 'sale_service' has no attribute 'provide_price'
+
+======================================================================
+ERROR: test_g_cost_contract_real_fields (test_sale_service_slices.Slices.test_g_cost_contract_real_fields)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_sale_service_slices.py", line 39, in test_g_cost_contract_real_fields
+    c = ss.cost_check(inv(), 9692, UNIT)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+TypeError: cost_check() missing 1 required positional argument: 'mode'
+
+======================================================================
+ERROR: test_h_handoff_drift_withholds_jwt_keeps_obligation (test_sale_service_slices.Slices.test_h_handoff_drift_withholds_jwt_keeps_obligation)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_sale_service_slices.py", line 56, in test_h_handoff_drift_withholds_jwt_keeps_obligation
+    self.rig()
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_sale_service.py", line 103, in rig
+    ss._wj(self.sd / 'SALE_SERVICE_ACTIVATION.json', act if isinstance(act, dict) else self.activation())
+                                                                                       ^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_sale_service.py", line 90, in activation
+    price, src = ss.provide_price(self.root, SKU, UNIT, 'C', self.clock, 'fixture')     # REAL native price_reader run
+                 ^^^^^^^^^^^^^^^^
+AttributeError: module 'sale_service' has no attribute 'provide_price'
+
+======================================================================
+ERROR: test_i_card_one_sku_and_honest_conversation (test_sale_service_slices.Slices.test_i_card_one_sku_and_honest_conversation)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_sale_service_slices.py", line 76, in test_i_card_one_sku_and_honest_conversation
+    self.rig(act=False)
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_sale_service.py", line 104, in rig
+    rt = ss.SaleRuntime(box, agent_kit.Toolbox, self.root, self.sd, 'fixture', clock=lambda: type(self).now, shop=SHOP,
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+TypeError: SaleRuntime.__init__() got an unexpected keyword argument 'authority_key'
+
+======================================================================
+ERROR: test_k_same_task_never_signs_twice (test_sale_service_slices.Slices.test_k_same_task_never_signs_twice)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_sale_service_slices.py", line 100, in test_k_same_task_never_signs_twice
+    self.rig()
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_sale_service.py", line 103, in rig
+    ss._wj(self.sd / 'SALE_SERVICE_ACTIVATION.json', act if isinstance(act, dict) else self.activation())
+                                                                                       ^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_sale_service.py", line 90, in activation
+    price, src = ss.provide_price(self.root, SKU, UNIT, 'C', self.clock, 'fixture')     # REAL native price_reader run
+                 ^^^^^^^^^^^^^^^^
+AttributeError: module 'sale_service' has no attribute 'provide_price'
+
+======================================================================
+ERROR: test_l_native_price_provider (test_sale_service_slices.Slices.test_l_native_price_provider)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_sale_service_slices.py", line 109, in test_l_native_price_provider
+    price, src = ss.provide_price(self.root, SKU, UNIT, 'C', self.clock, 'fixture')
+                 ^^^^^^^^^^^^^^^^
+AttributeError: module 'sale_service' has no attribute 'provide_price'
+
+======================================================================
+ERROR: test_m_cli_subprocess_serve_sale_and_rollback (test_sale_service_slices.Slices.test_m_cli_subprocess_serve_sale_and_rollback)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_sale_service_slices.py", line 140, in test_m_cli_subprocess_serve_sale_and_rollback
+    price, src = ss.provide_price(root2, SKU, UNIT, 'C', time.time(), 'fixture')
+                 ^^^^^^^^^^^^^^^^
+AttributeError: module 'sale_service' has no attribute 'provide_price'
+
+======================================================================
+FAIL: test_j_cross_process_atomic_claim (test_sale_service_slices.Slices.test_j_cross_process_atomic_claim)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_sale_service_slices.py", line 96, in test_j_cross_process_atomic_claim
+    self.assertEqual(out.count('won'), 1); self.assertEqual(out.count('taken'), 5)
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 0 != 1
+
+----------------------------------------------------------------------
+Ran 13 tests in 7.798s
+
+FAILED (failures=1, errors=12)

@@ -1,0 +1,25 @@
+test_parse_rejects_two_or_unknown_fields (__main__.Constraints.test_parse_rejects_two_or_unknown_fields) ... ok
+test_unspecified_conditions_are_null_not_fabricated (__main__.Constraints.test_unspecified_conditions_are_null_not_fabricated) ... ok
+test_unverifiable_grade_life_kind_fail (__main__.Constraints.test_unverifiable_grade_life_kind_fail) ... ok
+test_checkout_unregistered_holds_before_executor (__main__.Ordering.test_checkout_unregistered_holds_before_executor) ... ok
+test_decision_then_execute_order_and_single_use (__main__.Ordering.test_decision_then_execute_order_and_single_use) ... ok
+test_execute_before_decision_never_calls_executor (__main__.Ordering.test_execute_before_decision_never_calls_executor) ... ok
+test_fixture_decision_cannot_execute_via_session (__main__.Ordering.test_fixture_decision_cannot_execute_via_session) ... ok
+test_no_session_refused_and_old_tool_passthrough (__main__.Ordering.test_no_session_refused_and_old_tool_passthrough) ... ok
+test_caller_official_flag_refused (__main__.Provenance.test_caller_official_flag_refused) ... ok
+test_customer_event_text_cannot_decide (__main__.Provenance.test_customer_event_text_cannot_decide) ... ok
+test_decision_without_owned_lease_or_nonce_refused (__main__.Provenance.test_decision_without_owned_lease_or_nonce_refused) ... ok
+test_lease_swap_refused (__main__.Provenance.test_lease_swap_refused) ... ok
+test_owned_writer_records_official_and_replay_refused (__main__.Provenance.test_owned_writer_records_official_and_replay_refused) ... ok
+test_snapshot_older_than_1800_refused (__main__.Provenance.test_snapshot_older_than_1800_refused) ... ok
+test_token_single_use_and_not_transferable (__main__.Provenance.test_token_single_use_and_not_transferable) ... ok
+test_approved_source_pins (__main__.StatusSignerSources.test_approved_source_pins) ... ok
+test_composed_signer_over_chain_not_factory (__main__.StatusSignerSources.test_composed_signer_over_chain_not_factory) ... ok
+test_registration_staging_is_not_ready (__main__.StatusSignerSources.test_registration_staging_is_not_ready) ... ok
+test_runtime_signer_candidate_without_pins_is_live_path (__main__.StatusSignerSources.test_runtime_signer_candidate_without_pins_is_live_path) ... ok
+test_status_uses_global_snapshot (__main__.StatusSignerSources.test_status_uses_global_snapshot) ... ok
+
+----------------------------------------------------------------------
+Ran 20 tests in 21.422s
+
+OK

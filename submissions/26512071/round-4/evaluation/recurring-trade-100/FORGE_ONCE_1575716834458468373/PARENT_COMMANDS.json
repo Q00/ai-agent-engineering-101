@@ -1,0 +1,22 @@
+{
+  "cwd": "C:/Users/qkrgk/Projects/agent-course-round4/submissions/26512071/round-4",
+  "python": "C:/Users/qkrgk/Projects/agent-course-round4/submissions/26512071/round-4/.venv/Scripts/python.exe",
+  "stage": "evaluation/recurring-trade-100/FORGE_ONCE_1575716834458468373",
+  "safe_readonly": [
+    ["-I", "evaluation/recurring-trade-100/FORGE_ONCE_1575716834458468373/parent_restart.py", "readback"],
+    ["-I", "evaluation/recurring-trade-100/FORGE_ONCE_1575716834458468373/verify_gate_state.py"],
+    ["-I", "evaluation/recurring-trade-100/FORGE_ONCE_1575716834458468373/apply_release.py", "--check-only"]
+  ],
+  "isolated_repeatable_native_tests": [
+    ["-s", "evaluation/recurring-trade-100/FORGE_ONCE_1575716834458468373/tests/test_official_wrapper.py", "--receipt", "evaluation/recurring-trade-100/FORGE_ONCE_1575716834458468373/logs/OFFICIAL_FORGE_RECEIPT.json"],
+    ["-s", "evaluation/recurring-trade-100/FORGE_ONCE_1575716834458468373/tests/parent_native_supplement.py"]
+  ],
+  "never_repeat": ["send_forge_request_once.py: already sent; actual original forge admitted1", "parent_restart.py replace: authorized one replacement consumed", "parent_live_cap_probe.py: already completed; live denial events preserved"],
+  "parent_only_apply_syntax_NOT_AUTHORIZED_HERE": ["-I", "evaluation/recurring-trade-100/FORGE_ONCE_1575716834458468373/apply_release.py", "--apply", "--approval", "evaluation/recurring-trade-100/FORGE_ONCE_1575716834458468373/PARENT_APPROVAL.json"],
+  "before_apply": ["Parent independently accepts final immutable wrapper and candidate closure", "Migrate historical activation producer to new conditional dependency pins and retain immutable signed-sold regression fixtures", "Reconcile affected35 baseline2 and candidate extra activation-producer failure without weakening assertions"],
+  "production_run_pin": "PARENT_RUN_ACCEPTANCE.json absent; must stay absent until parent explicit acceptance. No run or live wallet diagnostic allowed.",
+  "cron": "Existing b70bd19b7859 left untouched; restoration remains parent-only. No new cron.",
+  "actor": {"pid": 43704, "birth": 1795753323.085732},
+  "tunnel": {"pid": 51876, "birth": 1795607309.4914808},
+  "public_url": "https://reconstruction-hundreds-nicholas-pickup.trycloudflare.com"
+}

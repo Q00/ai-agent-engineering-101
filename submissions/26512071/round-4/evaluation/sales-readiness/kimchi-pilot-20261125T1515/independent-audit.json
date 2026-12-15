@@ -1,0 +1,102 @@
+{
+  "timestamp": "2026-11-25T15:40:37.551151",
+  "complete": false,
+  "purchase_approved": true,
+  "audit_pass": false,
+  "kimchi_checkout": {
+    "receipt": {
+      "tool": "kimchi_checkout",
+      "version": 1,
+      "forged_at": 1795587547,
+      "kit": "v5.1",
+      "sha256": {
+        "permission.yml": "f38b38d9d1360b5570b6765fea4d56108a0e39bd4b2f143676afd98f4c481436",
+        "logic.py": "49782f87d45a86a66527d6914e376188ad7c26b81bbaf72ca1b07f6ae20bac63",
+        "test.py": "c550f258de2403f4d5bc6566d69220d670e57091c56a4851af9dba1faa254eff"
+      }
+    },
+    "hashes_match": true
+  },
+  "kimchi_customer_checkout": {
+    "receipt": {
+      "tool": "kimchi_customer_checkout",
+      "version": 1,
+      "forged_at": 1795588165,
+      "kit": "v5.1",
+      "sha256": {
+        "permission.yml": "457350ab0b064d0e7392dba0eb9123df48487e5c6be65726f18f7944f5adc1d2",
+        "logic.py": "854d104329e00ca671c6bf79b2317a28af81bb760ef9245bebe0357d013b2732",
+        "test.py": "d2d429c84bbe3e0e5dc60313640fd5ee69618d336b764aef9a7635d6f2d6c36b"
+      }
+    },
+    "hashes_match": true
+  },
+  "safe_supply_kimchi": {
+    "receipt": {
+      "tool": "safe_supply_kimchi",
+      "version": 1,
+      "forged_at": 1795587626,
+      "kit": "v5.1",
+      "sha256": {
+        "permission.yml": "c400ebabd2868637577de1ad1f6558d14b60c26279707e4c6bee3437d79537af",
+        "logic.py": "a63ffe025f9a298a7b3da504ca6caa70ff1cd41091bc4ef7e3df9f50d5dbf904",
+        "test.py": "13530f97158c00fab4e2c68c9e7de0b06d9a2a0ab7d4e0cae6a0779bc873e1ea"
+      }
+    },
+    "hashes_match": true
+  },
+  "supply_execute_probe": {
+    "ok": false,
+    "reason": "execution_disabled_pending_audit"
+  },
+  "checkout_invalid_payload_probe": {
+    "ok": true,
+    "fake_sign_count": 1,
+    "signed_payload_keys": [
+      "state",
+      "sku",
+      "qty",
+      "customer_ref",
+      "quote_id",
+      "price_credits",
+      "credit_wei",
+      "expires_at"
+    ],
+    "real_wallet_used": false,
+    "live_io_used": false
+  },
+  "original_protected": {
+    ".kit\\gas_budget_guard.sqlite3": "debd1996865a2b96fd6f0579733bef1987591decbad8ba2921ccf51ee54af975",
+    "checkout_state_v3.json": "e783887ce8c6e9437062b02a26f6bd31e1158d7ac90d97e395cb717d6e18e0ad"
+  },
+  "new_financial_guard_exists": false,
+  "kimchi_supply_intent_exists": false,
+  "kimchi_customer_authority_exists": false,
+  "preserved_v1_validation_artifact": {
+    "qty": 1,
+    "quote_id": "q1",
+    "quote_sha256": "6afc761e1870cbf830362940fadb9c36cc9ee0d002ef7772c6d6fdd83b4fe5db",
+    "sku": "G02f9f99c",
+    "state": "validated",
+    "validated_at": 1795587547
+  },
+  "public_card_fetched": true,
+  "model_errors_since_pilot": [
+    "15:18:15 [mind] model call failed: OSError: model_desk_request_failed; no provider fallback",
+    "15:23:07 [mind] model call failed: OSError: model_desk_request_failed; no provider fallback",
+    "15:28:37 [mind] model call failed: OSError: model_desk_request_failed; no provider fallback",
+    "15:30:42 [mind] model call failed: OSError: model_desk_request_failed; no provider fallback",
+    "15:34:03 [mind] model call failed: OSError: model_desk_request_failed; no provider fallback",
+    "15:36:29 [mind] model call failed: OSError: model_desk_request_failed; no provider fallback",
+    "15:37:36 [mind] model call failed: OSError: model_desk_request_failed; no provider fallback",
+    "15:38:42 [mind] model call failed: OSError: model_desk_request_failed; no provider fallback",
+    "15:39:50 [mind] model call failed: OSError: model_desk_request_failed; no provider fallback"
+  ],
+  "blocking_findings": [
+    "Supply v1 explicitly rejects execute=True and has no kit.pay branch.",
+    "Customer checkout v1 signs invented non-clearing payload before persistence, accepts caller price/expiry without inventory, and can sign with testing=True.",
+    "Customer checkout v2 attempts failed tests; installed version is still v1.",
+    "Professor-model repeated model_desk_request_failed; no provider switch permitted.",
+    "No independent safe positive procurement/checkout path, so no GO or payment was issued."
+  ]
+}

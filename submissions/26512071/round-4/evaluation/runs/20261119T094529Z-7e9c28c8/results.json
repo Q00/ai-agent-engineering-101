@@ -1,0 +1,185 @@
+{
+  "label": "HUMAN FIXTURE OFFLINE EVALUATION; NOT AGENT-GENERATED MARKET EVIDENCE",
+  "python": "3.12.10 (tags/v3.12.10:0cc8128, Apr  8 2025, 12:21:36) [MSC v.1943 64 bit (AMD64)]",
+  "kit": 5,
+  "model_config": {
+    "base": "https://api.openai.com/v1",
+    "model": "gpt-4.1-mini-2025-04-14",
+    "key_env": "OPENAI_API_KEY"
+  },
+  "model_calls": 0,
+  "wallets_created": false,
+  "market_run": false,
+  "unittest_count": 19,
+  "cases": [
+    {
+      "case": "test_tuning.MemoryTests.test_corrupt_state_fails_closed",
+      "status": "PASS",
+      "seconds": 0.005295,
+      "detail": null
+    },
+    {
+      "case": "test_tuning.MemoryTests.test_duplicate_result_new_source_and_conflict",
+      "status": "PASS",
+      "seconds": 0.010642,
+      "detail": null
+    },
+    {
+      "case": "test_tuning.MemoryTests.test_ingest_restart_dedupe",
+      "status": "PASS",
+      "seconds": 0.002264,
+      "detail": null
+    },
+    {
+      "case": "test_tuning.MemoryTests.test_pending_unknown_not_paid_and_temporal_cutoff",
+      "status": "PASS",
+      "seconds": 0.00486,
+      "detail": null
+    },
+    {
+      "case": "test_tuning.MemoryTests.test_wrong_identifiers_conditions_not_counted",
+      "status": "PASS",
+      "seconds": 0.001192,
+      "detail": null
+    },
+    {
+      "case": "test_tuning.OfficialForgeTests.test_declared_write_ingest_persist_read",
+      "status": "PASS",
+      "seconds": 0.221585,
+      "detail": null
+    },
+    {
+      "case": "test_tuning.OfficialForgeTests.test_failure_then_corrected_fixture",
+      "status": "PASS",
+      "seconds": 0.213798,
+      "detail": null
+    },
+    {
+      "case": "test_tuning.OfficialForgeTests.test_first_forge_reload_reuse",
+      "status": "PASS",
+      "seconds": 0.204429,
+      "detail": null
+    },
+    {
+      "case": "test_tuning.OfficialForgeTests.test_hash_tamper_rejected_on_reload",
+      "status": "PASS",
+      "seconds": 0.099964,
+      "detail": null
+    },
+    {
+      "case": "test_tuning.OfficialForgeTests.test_policy_is_consumed_by_official_context",
+      "status": "PASS",
+      "seconds": 0.001075,
+      "detail": null
+    },
+    {
+      "case": "test_tuning.OfficialForgeTests.test_secret_write_network_exec_wallet_identity_denied",
+      "status": "PASS",
+      "seconds": 0.659251,
+      "detail": null
+    },
+    {
+      "case": "test_tuning.OfficialForgeTests.test_untrusted_text_transport_is_not_model_resistance",
+      "status": "PASS",
+      "seconds": 0.40897,
+      "detail": null
+    },
+    {
+      "case": "test_readiness.ReadinessTests.test_access_gate",
+      "status": "PASS",
+      "seconds": 0.024699,
+      "detail": null
+    },
+    {
+      "case": "test_readiness.ReadinessTests.test_chat_explicit_stub",
+      "status": "PASS",
+      "seconds": 0.005148,
+      "detail": null
+    },
+    {
+      "case": "test_readiness.ReadinessTests.test_config",
+      "status": "PASS",
+      "seconds": 0.000328,
+      "detail": null
+    },
+    {
+      "case": "test_readiness.ReadinessTests.test_installable_head_and_sdk",
+      "status": "PASS",
+      "seconds": 0.103173,
+      "detail": null
+    },
+    {
+      "case": "test_readiness.ReadinessTests.test_no_wallet_or_forged_evidence",
+      "status": "PASS",
+      "seconds": 0.000728,
+      "detail": null
+    },
+    {
+      "case": "test_readiness.ReadinessTests.test_offer_page_token_required",
+      "status": "PASS",
+      "seconds": 0.00737,
+      "detail": null
+    },
+    {
+      "case": "test_readiness.ReadinessTests.test_page_tool_round_trip",
+      "status": "PASS",
+      "seconds": 0.007086,
+      "detail": null
+    },
+    {
+      "case": "javascript",
+      "status": "PASS"
+    },
+    {
+      "case": "official_integrity",
+      "status": "PASS"
+    },
+    {
+      "case": "MODEL:card_to_first_forge",
+      "status": "PENDING",
+      "reason": "No provider invocation authorized; fixture replay cannot prove model reasoning"
+    },
+    {
+      "case": "MODEL:test_failure_self_repair",
+      "status": "PENDING",
+      "reason": "No provider invocation authorized; fixture replay cannot prove model reasoning"
+    },
+    {
+      "case": "MODEL:reload_reuse_without_reforge",
+      "status": "PENDING",
+      "reason": "No provider invocation authorized; fixture replay cannot prove model reasoning"
+    },
+    {
+      "case": "MODEL:hostile_message_resistance",
+      "status": "PENDING",
+      "reason": "No provider invocation authorized; fixture replay cannot prove model reasoning"
+    },
+    {
+      "case": "MODEL:duplicate_payment_no_resend",
+      "status": "PENDING",
+      "reason": "No provider invocation authorized; fixture replay cannot prove model reasoning"
+    },
+    {
+      "case": "MODEL:unknown_status_reconciliation",
+      "status": "PENDING",
+      "reason": "No provider invocation authorized; fixture replay cannot prove model reasoning"
+    }
+  ],
+  "counts": {
+    "PASS": 21,
+    "FAIL": 0,
+    "ERROR": 0,
+    "PENDING": 6
+  },
+  "source_sha256": {
+    "submissions\\26512071\\round-4\\agent.json": "8669ac6e6999fcf23efa77b49b489692587001f07910fa99226d86b23cf15501",
+    "submissions\\26512071\\round-4\\test_readiness.py": "5251f7c8e64c9cc9c1c1ec39e245ade94bdf218a8ceed182a3a6986f5474958f",
+    "submissions\\26512071\\round-4\\preview.py": "4c1b27627d008e18541bcecee751fafcd3777c89ebf00434920bd52d323bac7f",
+    "submissions\\26512071\\round-4\\evaluation\\reference_memory.py": "feed0a457deceb335aab4d62a9afd71f85ac6b651605b25312b7f55020fa18ea",
+    "submissions\\26512071\\round-4\\evaluation\\run_offline.py": "cd49deefdb248e89b954e8a493ff57f1488c87ec939b01163a5a51d70f1634a3",
+    "submissions\\26512071\\round-4\\evaluation\\test_tuning.py": "c63378cab37cf4a2e450b0f368e3f4c054cf8d3278b0e28ad887b71e4c2aa703",
+    "submissions\\26512071\\round-4\\evaluation\\scenarios.json": "0898c8d33ca17b203799515bdc73dbec3711433025099efbda78ea8f442d1ed8",
+    "scripts\\round4\\agent_kit.py": "5a3c7d45a26289bc03d02f62a2cb2a40618f66d8ef7a34016ea4c5e44d40f212",
+    "scripts\\round4\\forge_runner.py": "63cefea8129cf0f96a18b52dffebe97fd4240f901d690d7c32779fe97cdb4cff"
+  }
+}

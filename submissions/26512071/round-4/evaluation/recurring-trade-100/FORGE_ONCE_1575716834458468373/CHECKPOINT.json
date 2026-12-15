@@ -1,0 +1,7 @@
+{"task":"FORGE_ONCE_1575716834458468373","phase":"inspected","author_model":"claude-opus-5-5",
+ "findings":{"kit_main_dispatch":"main() builds {'run': cmd_run} at call time -> hook kit.cmd_run (module global) after market_runtime.installed+forge_utf8 installed are active",
+  "installed_toolbox":"market_runtime.installed.<locals>.DeskToolbox -> TestIsolatedToolbox -> ops_memory MemoryToolbox -> kit.Toolbox; forge only on kit.Toolbox",
+  "forge_routes":"Mind.run_once forge_tool -> toolbox.forge; Toolbox.forge -> self.run(name,'test',d=.new-name); Mind tool call -> toolbox.call -> self.run -> signer.grant",
+  "live_actor":{"launcher_pid":5956,"python_pid":65312,"interpreter":"ROOT/.venv/Scripts/python.exe (3.12.10; no .venv3.12 dir exists)","tunnel_pid":51876},
+  "activate_side_effect":"activate.py writes OUT/generation.json at import-time before --preview; never run preview"},
+ "writes":"TASK only","live_changes":"none"}

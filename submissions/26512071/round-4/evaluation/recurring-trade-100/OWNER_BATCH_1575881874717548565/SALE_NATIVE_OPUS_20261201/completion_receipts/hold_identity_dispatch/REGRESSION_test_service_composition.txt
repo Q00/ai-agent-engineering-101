@@ -1,0 +1,9 @@
+COMPOSE {"ready": false, "blockers": ["hold_maintenance_not_installed_for_this_kit", "hold_maintenance.enable_sale_phase_absent: sell_phase.enable_sale_phase calls a hook the HOLD module does not define, so no released exact sale can pass HOLD Toolbox/Signer.do denial", "no_fresh_official_price: proposal9692 TTL expired; pricing_patch_proposal not integrated", "public_app_to_toolbox_to_sign_chain_not_exercised"]}
+HOLD_EXACT_PERMIT {'error': 'MaintenanceClosed: Signer.do(sign_jwt) denied: maintenance hold active'}
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.545s
+
+OK
+argv: ../../../../.venv/Scripts/python.exe -m unittest test_service_composition
+exit: 0

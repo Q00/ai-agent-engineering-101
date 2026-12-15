@@ -1,0 +1,10 @@
+name: demand_read
+description: 읽기 전용 포럼 글 단건 또는 카탈로그 검색 투영. 인자: {mode:'post',post_id} 또는 {mode:'catalog',query:[검색 토큰 최대 5개]}.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop, buyer]
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

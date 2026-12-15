@@ -1,0 +1,37 @@
+test_approval_valid_under_real_contract (test_parent_next_window.TestOrchestration.test_approval_valid_under_real_contract) ... {"state": "execution_returned_verify_receipts", "nonce": "od-n1", "market_decision": {"sku": "Gmodel01", "proposed_purchase_qty": 3, "expected_resale_credits": 2400, "lease_id": "od-lease-x"}, "execution": {"ok": true, "executed": true}, "held_receipt_readback": [], "ledger_after": {"committed_wei": 0, "remaining_wei": 100000000000000000000, "unresolved": 0}}
+ok
+test_check_mode_read_only (test_parent_next_window.TestOrchestration.test_check_mode_read_only) ... {"check_only": true, "ledger": {"committed_wei": 0, "remaining_wei": 100000000000000000000, "unresolved": 0}, "public_closed": true, "source_manifest": "912ebad174e70ffe9f196f97436dee8c6e77b809d3845de2867f2681d677aeae"}
+ok
+test_closed_window_defers_without_claim_or_decision (test_parent_next_window.TestOrchestration.test_closed_window_defers_without_claim_or_decision) ... {"state": "deferred_closed_window_no_quote", "window": {"round": 4, "now": 1800000000, "open": false, "opens_at": 1800000600, "closes_at": 1800000780}, "new_quotes": 0, "new_payments": 0}
+ok
+test_invalid_model_quantity_no_execute (test_parent_next_window.TestOrchestration.test_invalid_model_quantity_no_execute) ... {"state": "model_quantity_invalid_no_quote", "market_decision": {"sku": "Gmodel01", "proposed_purchase_qty": 0, "expected_resale_credits": 2400, "lease_id": "od-lease-x"}, "new_quotes": 0, "new_payments": 0}
+{"state": "model_quantity_invalid_no_quote", "market_decision": {"sku": "Gmodel01", "proposed_purchase_qty": "3", "expected_resale_credits": 2400, "lease_id": "od-lease-x"}, "new_quotes": 0, "new_payments": 0}
+{"state": "model_quantity_invalid_no_quote", "market_decision": {"sku": "Gmodel01", "proposed_purchase_qty": null, "expected_resale_credits": 2400, "lease_id": "od-lease-x"}, "new_quotes": 0, "new_payments": 0}
+{"state": "model_quantity_invalid_no_quote", "market_decision": {"sku": "Gmodel01", "proposed_purchase_qty": 2.0, "expected_resale_credits": 2400, "lease_id": "od-lease-x"}, "new_quotes": 0, "new_payments": 0}
+ok
+test_no_model_decision_no_execute (test_parent_next_window.TestOrchestration.test_no_model_decision_no_execute) ... {"state": "no_valid_market_decision_no_quote", "decision_result": {"ok": true, "decision_available": false, "query_error": "fixture"}, "new_quotes": 0, "new_payments": 0}
+ok
+test_open_window_fresh_model_decision_executes_exactly_once (test_parent_next_window.TestOrchestration.test_open_window_fresh_model_decision_executes_exactly_once) ... {"state": "execution_returned_verify_receipts", "nonce": "od-n1", "market_decision": {"sku": "Gmodel01", "proposed_purchase_qty": 3, "expected_resale_credits": 2400, "lease_id": "od-lease-x"}, "execution": {"ok": true, "executed": true}, "held_receipt_readback": [], "ledger_after": {"committed_wei": 0, "remaining_wei": 100000000000000000000, "unresolved": 0}}
+ok
+test_second_run_refused_at_most_one_execute (test_parent_next_window.TestOrchestration.test_second_run_refused_at_most_one_execute) ... {"state": "execution_returned_verify_receipts", "nonce": "od-n1", "market_decision": {"sku": "Gmodel01", "proposed_purchase_qty": 3, "expected_resale_credits": 2400, "lease_id": "od-lease-x"}, "execution": {"ok": true, "executed": true}, "held_receipt_readback": [], "ledger_after": {"committed_wei": 0, "remaining_wei": 100000000000000000000, "unresolved": 0}}
+ok
+test_short_window_no_claim (test_parent_next_window.TestOrchestration.test_short_window_no_claim) ... {"state": "deferred_insufficient_window_time_no_quote", "window": {"round": 4, "now": 1800000000, "open": true, "opens_at": 1799999990, "closes_at": 1800000030}, "new_quotes": 0, "new_payments": 0}
+ok
+test_stale_or_mismatched_pins_zero_window_activity (test_parent_next_window.TestOrchestration.test_stale_or_mismatched_pins_zero_window_activity) ... {"state": "pin_mismatch_reapproval_required_no_quote", "problems": ["script_sha_stale"], "new_quotes": 0, "new_payments": 0}
+{"state": "pin_mismatch_reapproval_required_no_quote", "problems": ["source_manifest_stale"], "new_quotes": 0, "new_payments": 0}
+{"state": "pin_mismatch_reapproval_required_no_quote", "problems": ["control_not_accepted"], "new_quotes": 0, "new_payments": 0}
+{"state": "pin_mismatch_reapproval_required_no_quote", "problems": ["control_owner_mismatch"], "new_quotes": 0, "new_payments": 0}
+ok
+test_supply_closed_429_is_deferral_without_retry (test_parent_next_window.TestOrchestration.test_supply_closed_429_is_deferral_without_retry) ... {"state": "deferred_supply_closed_429_no_retry", "nonce": "od-n1", "market_decision": {"sku": "Gmodel01", "proposed_purchase_qty": 3, "expected_resale_credits": 2400, "lease_id": "od-lease-x"}, "execution": {"ok": false, "executed": "halted_see_ledger", "error": "Halt", "detail": "quote_refused:supply_closed:429", "http_status": 500}, "held_receipt_readback": [], "ledger_after": {"committed_wei": 0, "remaining_wei": 100000000000000000000, "unresolved": 0}}
+ok
+test_unknown_after_execute_is_allstop (test_parent_next_window.TestOrchestration.test_unknown_after_execute_is_allstop) ... {"state": "UNKNOWN_allstop", "nonce": "od-n1", "market_decision": {"sku": "Gmodel01", "proposed_purchase_qty": 3, "expected_resale_credits": 2400, "lease_id": "od-lease-x"}, "execution": {"ok": true, "executed": true}, "held_receipt_readback": [], "ledger_after": {"committed_wei": 0, "remaining_wei": 100000000000000000000, "unresolved": 1}}
+ok
+test_unknown_before_is_allstop (test_parent_next_window.TestOrchestration.test_unknown_before_is_allstop) ... {"state": "UNKNOWN_allstop_no_quote", "ledger": {"committed_wei": 0, "remaining_wei": 100000000000000000000, "unresolved": 1}, "new_quotes": 0, "new_payments": 0}
+ok
+test_window_closing_before_execute_no_execute (test_parent_next_window.TestOrchestration.test_window_closing_before_execute_no_execute) ... {"state": "window_ended_before_execution_no_quote", "decision_result": {"ok": true, "nonce": "od-n1", "decision_available": true, "capture_sha256": "eabb572e64d22ad57bcceb31e0cf2cc8f68417260976226e9a153a0a350f5491"}, "window": {"round": 4, "now": 1800000000, "open": true, "opens_at": 1799999990, "closes_at": 1800000005}, "new_quotes": 0, "new_payments": 0}
+ok
+
+----------------------------------------------------------------------
+Ran 13 tests in 0.831s
+
+OK

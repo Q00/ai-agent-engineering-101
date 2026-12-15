@@ -1,0 +1,18 @@
+{
+  "at": 1795749786.0293627,
+  "argv": [
+    "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.venv\\Scripts\\python.exe",
+    "-c",
+    "import sys,unittest; sys.path[:0]=['C:\\\\Users\\\\qkrgk\\\\Projects\\\\agent-course-round4\\\\submissions\\\\26512071\\\\round-4', 'C:\\\\Users\\\\qkrgk\\\\Projects\\\\agent-course-round4\\\\submissions\\\\26512071\\\\round-4\\\\evaluation\\\\recurring-trade-100', 'C:\\\\Users\\\\qkrgk\\\\Projects\\\\agent-course-round4\\\\scripts\\\\round4']; import recurring_trade_runtime as rt; print('RUNTIME_PATH='+rt.__file__); s=unittest.defaultTestLoader.loadTestsFromNames(['test_parent_native_financial_safety', 'test_parent_sold_journal_quote', 'test_c2_vertical', 'test_b1_restock_price', 'test_parent_new_lot_price_gate', 'test_parent_operational_scripts', 'test_c3_refresh_caller', 'test_opus_facts_01']); flatten=lambda x: [x] if isinstance(x,unittest.TestCase) else [t for c in x for t in flatten(c)]; ids=[x.id() for x in flatten(s)]; print('EXECUTIONS='+str(len(ids))+' UNIQUE='+str(len(set(ids)))); r=unittest.TextTestRunner(verbosity=2).run(s); sys.exit(not r.wasSuccessful())"
+  ],
+  "cwd": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4",
+  "returncode": 1,
+  "summary": [
+    "RUNTIME_PATH=C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\recurring_trade_runtime.py",
+    "EXECUTIONS=35 UNIQUE=35",
+    "FAIL: test_verified_sold_permanent_signed_record_allows_unpaid_quote (test_parent_sold_journal_quote.SoldJournal.test_verified_sold_permanent_signed_record_allows_unpaid_quote)",
+    "FAIL: test_real_signed_sold_unit_journal_does_not_block_new_stock (test_c2_vertical.Vertical.test_real_signed_sold_unit_journal_does_not_block_new_stock)",
+    "Ran 35 tests in 19.412s",
+    "FAILED (failures=2)"
+  ]
+}

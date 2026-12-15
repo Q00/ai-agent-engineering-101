@@ -1,0 +1,12 @@
+name: publish_shop_card
+description: 현재 인증 재고와 고정 SHA 검증된 checkout gateway를 읽어 실제 상품명·SKU·등급·가격·tOKRW 환산을 포함한 상점 카드를 원자적으로 게시하고 공개 카드 readback을 확인합니다. 결제·서명·구매는 수행하지 않습니다. args는 빈 객체입니다.
+permission:
+  network: [market.ourolabs.ai, priced-expressed-glossary-starts.trycloudflare.com]
+  write: [card.json, card.json.tmp]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 12
+replaces: publish_shop_card@11

@@ -1,0 +1,47 @@
+test_decision_transport (unittest.loader._FailedTest.test_decision_transport) ... ERROR
+test_canonical_reply (unittest.loader._FailedTest.test_canonical_reply) ... ERROR
+
+======================================================================
+ERROR: test_decision_transport (unittest.loader._FailedTest.test_decision_transport)
+----------------------------------------------------------------------
+ImportError: Failed to import test module: test_decision_transport
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\AppData\Roaming\uv\python\cpython-3.11-windows-x86_64-none\Lib\unittest\loader.py", line 162, in loadTestsFromName
+    module = __import__(module_name)
+             ^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\test_decision_transport.py", line 15, in <module>
+    import agent_kit  # noqa: E402
+    ^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\scripts\round4\agent_kit.py", line 55, in <module>
+    import maroo  # noqa: E402
+    ^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\scripts\round4\maroo.py", line 15, in <module>
+    from eth_account import Account
+ModuleNotFoundError: No module named 'eth_account'
+
+
+======================================================================
+ERROR: test_canonical_reply (unittest.loader._FailedTest.test_canonical_reply)
+----------------------------------------------------------------------
+ImportError: Failed to import test module: test_canonical_reply
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\AppData\Roaming\uv\python\cpython-3.11-windows-x86_64-none\Lib\unittest\loader.py", line 162, in loadTestsFromName
+    module = __import__(module_name)
+             ^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\test_canonical_reply.py", line 7, in <module>
+    import test_decision_transport as T
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\test_decision_transport.py", line 15, in <module>
+    import agent_kit  # noqa: E402
+    ^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\scripts\round4\agent_kit.py", line 55, in <module>
+    import maroo  # noqa: E402
+    ^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\scripts\round4\maroo.py", line 15, in <module>
+    from eth_account import Account
+ModuleNotFoundError: No module named 'eth_account'
+
+
+----------------------------------------------------------------------
+Ran 2 tests in 0.000s
+
+FAILED (errors=2)

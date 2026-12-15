@@ -1,0 +1,161 @@
+{
+  "public": [
+    {
+      "url": "https://market.ourolabs.ai/entities/wholesale/.well-known/agent-card.json",
+      "at": "2026-11-27T11:09:55.165201+00:00",
+      "method": "GET",
+      "status": 200,
+      "file": "market_facts\\0.json",
+      "sha256": "51f34dec9a06a700e7e0a9840bc660ee0e65c0900730498e866ba322288f98e8",
+      "bytes": 5558,
+      "shape": [
+        "name",
+        "description",
+        "version",
+        "provider",
+        "supportedInterfaces",
+        "capabilities",
+        "defaultInputModes",
+        "defaultOutputModes",
+        "documentationUrl",
+        "conventions",
+        "card",
+        "skills"
+      ]
+    },
+    {
+      "url": "https://market.ourolabs.ai/entities/forum/.well-known/agent-card.json",
+      "at": "2026-11-27T11:09:55.625757+00:00",
+      "method": "GET",
+      "status": 200,
+      "file": "market_facts\\1.json",
+      "sha256": "c67258fe28ffdef271f339b439a96690e6077c78237fde8be92892413d735352",
+      "bytes": 3271,
+      "shape": [
+        "name",
+        "description",
+        "version",
+        "provider",
+        "supportedInterfaces",
+        "capabilities",
+        "defaultInputModes",
+        "defaultOutputModes",
+        "documentationUrl",
+        "conventions",
+        "card",
+        "skills"
+      ]
+    },
+    {
+      "url": "https://market.ourolabs.ai/entities/model/.well-known/agent-card.json",
+      "at": "2026-11-27T11:09:56.119636+00:00",
+      "method": "GET",
+      "status": 200,
+      "file": "market_facts\\2.json",
+      "sha256": "04a0ae4945cd57806e60d4a9ce09511be346d6641c585a9347930263fb821efb",
+      "bytes": 1897,
+      "shape": [
+        "name",
+        "description",
+        "version",
+        "provider",
+        "supportedInterfaces",
+        "capabilities",
+        "defaultInputModes",
+        "defaultOutputModes",
+        "documentationUrl",
+        "conventions",
+        "card",
+        "skills"
+      ]
+    },
+    {
+      "url": "https://market.ourolabs.ai/api/catalog",
+      "at": "2026-11-27T11:09:56.542389+00:00",
+      "method": "GET",
+      "status": 200,
+      "file": "market_facts\\3.json",
+      "sha256": "26e6d479cd3843ab83805b56467497d6f1694829baf80471256aa9aaff4db3b6",
+      "bytes": 1208171,
+      "shape": {
+        "type": "list",
+        "count": 5629
+      }
+    },
+    {
+      "url": "https://market.ourolabs.ai/api/forum?role=buyer",
+      "at": "2026-11-27T11:09:57.919790+00:00",
+      "method": "GET",
+      "status": 200,
+      "file": "market_facts\\4.json",
+      "sha256": "6770df50a8d268d9fab5cfde341101ab24ba67f908542bd41e77fd43e7390b56",
+      "bytes": 41919,
+      "shape": {
+        "type": "list",
+        "count": 100
+      }
+    },
+    {
+      "url": "https://market.ourolabs.ai/api/chain",
+      "at": "2026-11-27T11:09:58.708497+00:00",
+      "method": "GET",
+      "status": 200,
+      "file": "market_facts\\5.json",
+      "sha256": "2bc21db2c59f75fc4fe4cb81c8f135140daacad068c3874ea10f78faf030af7d",
+      "bytes": 431,
+      "shape": [
+        "provider",
+        "network",
+        "chain_id",
+        "asset",
+        "rpc",
+        "explorer",
+        "faucet",
+        "credit_wei",
+        "market_fee_bps",
+        "network_fee_credits",
+        "from_round",
+        "market_address",
+        "customers_on_chain",
+        "paid_this_round"
+      ]
+    },
+    {
+      "url": "https://market.ourolabs.ai/api/agents",
+      "at": "2026-11-27T11:09:59.149087+00:00",
+      "method": "GET",
+      "status": 200,
+      "file": "market_facts\\6.json",
+      "sha256": "0394c749d5b279d5751807d3550efc01276736eb536dc7c091e3591d3d062d40",
+      "bytes": 41165,
+      "shape": [
+        "round",
+        "agents"
+      ]
+    }
+  ],
+  "own_observation_count": 188,
+  "sources": {
+    "ops_memory": {
+      "excluded_ambiguous_human": 282,
+      "excluded_unknown_channel": 0,
+      "excluded_kind": 0,
+      "excluded_future_time": 0,
+      "state": "ok",
+      "rows": 128
+    },
+    "forum": {
+      "file_mtime_age_s": 655,
+      "mtime_is_not_observation_time": true,
+      "baseline_ts_utc": "2026-11-25T14:49:42Z",
+      "newest_post_age_s": 4343,
+      "stale": false,
+      "excluded_future_or_untimed": 0,
+      "cached_buyers": 60,
+      "coverage": "capped_snapshot_not_full_forum",
+      "omitted_from_forum": "unknown",
+      "state": "ok",
+      "rows": 60
+    }
+  }
+}

@@ -1,0 +1,159 @@
+{
+ "schema": "sale-native-opus-20261201-v1",
+ "production_deployed": false,
+ "paid_trade": false,
+ "live_signatures": 0,
+ "payments_sent": 0,
+ "scope": "staged sale-only gate around the immutable native generic_sku_checkout v9 -> .deprecated v6 -> frozen-checkout-v9 (route of sealed sales seq14103/14108)",
+ "changed_existing_files": [],
+ "preimages": "none: no existing file was edited; protected sha256 in PROTECTED_BEFORE.json re-verified unchanged",
+ "new_files": {
+  "sale_native.py": "3800cbb744cbd50a27f6c0f773101d08e51fb385f8b922cf022e3ced711674c6",
+  "test_sale_native.py": "4d882fb9226af052df927b618d4e271e6b1ead88b176530ceb77fcfda55bfe0d",
+  "make_report.py": "d77f18458bb0b700133270f35cfbb7010907f1060cdfd43a1d71b0039846ac0f",
+  "PROTECTED_BEFORE.json": "b4bc101c1f3b411ef99b14d55fdde8ea6ced885c2893c5060880b7342a817a09"
+ },
+ "market_pubkey_anchor": {
+  "pin": "0x1230f5E026d62cA6435D586B10E276d65A937270",
+  "derivation": "EIP-191 recovery over market_kit.canon(cert) of all 3 real certs in immutable demand_checkout_records journals incl. Gee21123c (sealed settled seq14103); single signer == pin",
+  "live_certs_recovered_to_pin": "3/3"
+ },
+ "cert_projection_finding": "decision_transport_launch.INV_CERT_KEYS covers every real cert body key, so the readonly projection stays cryptographically verifiable; live Ge7c7a1f6 cert == immutable supply cert",
+ "executed": [
+  {
+   "argv": ".venv/Scripts/python.exe evaluation/recurring-trade-100/OWNER_BATCH_1575881874717548565/SALE_NATIVE_OPUS_20261201/sale_native.py readback --release Ge7c7a1f6:u-dd53f4c44960 --out evaluation/recurring-trade-100/OWNER_BATCH_1575881874717548565/SALE_NATIVE_OPUS_20261201/private/readback.json",
+   "exit": 0,
+   "receipt": "RECEIPT_readback.txt",
+   "network": "authenticated readonly batch_cli._rpc('GET','inventory'), no extra args"
+  },
+  {
+   "argv": ".venv/Scripts/python.exe evaluation/recurring-trade-100/OWNER_BATCH_1575881874717548565/SALE_NATIVE_OPUS_20261201/test_sale_native.py",
+   "exit": 0,
+   "result": "Ran 6 tests OK",
+   "receipt": "RECEIPT_tests.txt"
+  },
+  {
+   "argv": ".venv/Scripts/python.exe evaluation/recurring-trade-100/OWNER_BATCH_1575881874717548565/SALE_NATIVE_OPUS_20261201/sale_native.py start --release Ge7c7a1f6:u-dd53f4c44960 --task parent-sale-0001",
+   "exit": 2,
+   "result": "refused:price_ttl_expired, signatures 0",
+   "receipt": "RECEIPT_start_preflight.txt"
+  },
+  {
+   "argv": ".venv/Scripts/python.exe evaluation/recurring-trade-100/OWNER_BATCH_1575881874717548565/SALE_NATIVE_OPUS_20261201/sale_native.py rollback",
+   "exit": 0,
+   "result": "protected_changed []",
+   "receipt": "RECEIPT_rollback_check.txt"
+  }
+ ],
+ "negatives": {
+  "held_same_sku_outside_release": "PASS, 0 signatures (release names another unit; and 2 same-SKU units where native would sign the first)",
+  "arbitrary_jwt_on_allowed_tool": "PASS, 0 signatures (JWT in args -> helper refuses; arbitrary bearer JWT straight into native Toolbox.call -> mock 401 -> native price_unavailable)",
+  "expired_native_price_ttl": "PASS, 0 signatures (helper price_ttl_expired; native through Toolbox at the real clock -> price_unavailable)"
+ },
+ "sandbox_clock_note": "positives run the forge_runner subprocess with a test-only time offset to proposal.generated_at+600; SDK/Toolbox/Signer/native code unchanged. Sandbox readiness, NOT live freshness.",
+ "units": {
+  "G0026722f": {
+   "unit": "u-668328692249",
+   "grade": "C",
+   "expires_at": null,
+   "cert_crypto_verified": true,
+   "cert_grade": "A",
+   "cert_grade_consistent": false,
+   "cert_shop": "kimchyoungman",
+   "gate": "refused:sku_not_released",
+   "price_cost": {
+    "reader_mode": "active",
+    "reader_price": null,
+    "proposal_price": null,
+    "proposal_unit": null,
+    "proposal_grade": null,
+    "proposal_generated_at": 1795799991,
+    "ttl_expires_at": 1795803591,
+    "ttl_expired": true,
+    "registry_price": null,
+    "bound_unit": null,
+    "all_in_cost": null,
+    "cost_upper": null,
+    "acq_tx": null,
+    "floor": null,
+    "ceiling": null
+   },
+   "sandbox_signer": "not run (gate refuses: cert_grade_vs_inventory_grade_mismatch)",
+   "verdict": "BLOCKED: no checkout_registry entry, cost bound, proposal price or permission.write path; signed cert grade A != inventory grade C"
+  },
+  "Ge7c7a1f6": {
+   "unit": "u-dd53f4c44960",
+   "grade": "C",
+   "expires_at": null,
+   "cert_crypto_verified": true,
+   "cert_grade": "C",
+   "cert_grade_consistent": true,
+   "cert_shop": "kimchyoungman",
+   "gate": "refused:price_ttl_expired",
+   "price_cost": {
+    "reader_mode": "active",
+    "reader_price": null,
+    "proposal_price": 9692,
+    "proposal_unit": "u-dd53f4c44960",
+    "proposal_grade": "C",
+    "proposal_generated_at": 1795799991,
+    "ttl_expires_at": 1795803591,
+    "ttl_expired": true,
+    "registry_price": 9692,
+    "bound_unit": "u-dd53f4c44960",
+    "all_in_cost": 8757.175,
+    "cost_upper": 8927.41,
+    "acq_tx": null,
+    "floor": 9231,
+    "ceiling": 20000,
+    "supply_settle_tx": "0x85d1756a6e930dd3196febd07f2ac2fffda276b7f351be217a6ef2144e571adc (demand_supply_records/demand_supply_intent_Ge7c7a1f6.json, state SETTLED, unit cost 7742)"
+   },
+   "sandbox_signer": "PASS: 1 sign_jwt through unchanged Signer.do (ephemeral key); JWT verified by market_kit.jwt_payload; payload unit/item/price/claim = u-dd53f4c44960/Ge7c7a1f6/9692/C; cert re-verified",
+   "identical_retry": "PASS: same jwt_sha256, signature count stays 1",
+   "negatives": "3/3 PASS, 0 signatures",
+   "verdict": "SANDBOX_READY; LIVE_BLOCKED (native price TTL expired at real clock; needs a fresh parent market-AI proposal)"
+  },
+  "Gfb75cab6": {
+   "unit": "u-01bc1130a878",
+   "grade": "B",
+   "expires_at": 1797911019.0,
+   "cert_crypto_verified": true,
+   "cert_grade": null,
+   "cert_grade_consistent": true,
+   "cert_shop": "kimchyoungman",
+   "gate": "refused:sku_not_released",
+   "price_cost": {
+    "reader_mode": "active",
+    "reader_price": null,
+    "proposal_price": 7523,
+    "proposal_unit": "u-01bc1130a878",
+    "proposal_grade": "A",
+    "proposal_generated_at": 1795799991,
+    "ttl_expires_at": 1795803591,
+    "ttl_expired": true,
+    "registry_price": 9900,
+    "bound_unit": "u-01bc1130a878",
+    "all_in_cost": 6712,
+    "cost_upper": 6882,
+    "acq_tx": "0x5d380587d54eba2368a555a12e24842298b26ca3d114dd438ce3c9d91d117880",
+    "floor": 7164,
+    "ceiling": 9900
+   },
+   "sandbox_signer": "not run (gate refuses at fresh clock: reader_price_unavailable)",
+   "verdict": "BLOCKED: proposal grade A != held grade B so reader rejects even at fresh clock; registry 9900 vs proposal 7523 (registry price is legacy, used only in reader staging mode); needs fresh proposal for the grade B unit"
+  }
+ },
+ "blockers": [
+  "fresh market-AI proposal required (adaptive_price_proposal.json TTL expired at 1795803591); producing it is a parent-only write",
+  "Gfb75cab6: proposal grade A != held grade B",
+  "G0026722f: no registry/cost bound/price/permission.write",
+  "TOCTOU: native re-fetches inventory and signs the first unit of the SKU; pre-gate + post_verify refuse to deliver a mismatched JWT, but a signed journal reservation would remain (parent journal cleanup)",
+  "public HOLD true / maintenance: nothing can sell live until the parent releases"
+ ],
+ "parent_integration_patch_proposal": [
+  "1. Parent runs the existing price snapshot producer to refresh adaptive_price_proposal.json (parent-only write)",
+  "2. Parent: .venv/Scripts/python.exe evaluation/recurring-trade-100/OWNER_BATCH_1575881874717548565/SALE_NATIVE_OPUS_20261201/sale_native.py start --release Ge7c7a1f6:u-dd53f4c44960 --task <id>  -> gate must be pass",
+  "3. In the live runtime process (where Toolbox and ctx exist), route the sale through sale_native.native_sale(toolbox, ROOT, inventory_from_rpc, {\"Ge7c7a1f6\": \"u-dd53f4c44960\"}, args, shop_name, shop_address, time.time()) instead of a bare toolbox.call; deliver the JWT only on success",
+  "4. Rollback: nothing is installed; .venv/Scripts/python.exe evaluation/recurring-trade-100/OWNER_BATCH_1575881874717548565/SALE_NATIVE_OPUS_20261201/sale_native.py rollback must print protected_changed []; remove the integration call to revert"
+ ]
+}

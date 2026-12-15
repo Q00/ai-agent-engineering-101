@@ -1,0 +1,60 @@
+{
+  "window_id": "r4_1796174739",
+  "kind": "blocked",
+  "reason": "no_admission:execution_returned_verify_receipts",
+  "runner_state": "execution_returned_verify_receipts",
+  "total": {
+    "paid_units": 0,
+    "hold_receipts": 0,
+    "ready_false": 0
+  },
+  "new": {
+    "paid_units": 0,
+    "hold_receipts": 0,
+    "ready_false": 0
+  },
+  "new_receipts": [],
+  "remaining_wei": 82911180000000000000,
+  "market_decision": {
+    "sku": "G42d033fd",
+    "proposed_purchase_qty": 1,
+    "expected_resale_credits": null
+  },
+  "runner_out": {
+    "state": "execution_returned_verify_receipts",
+    "nonce": "od-f43ba94b01a34adccc79f814161a6ddc",
+    "market_decision": {
+      "catalog_snapshot_sha256": "3524043f358b3e2d5e716de5284170755aaf8b9646eb0aed485e3549be57e4fa",
+      "customer_conditions": {
+        "grade": null,
+        "max_credits": null,
+        "min_life_s": null
+      },
+      "customer_explicit_qty": null,
+      "demand_kind": "customer_request",
+      "demand_source_id": "22845",
+      "demand_source_sha256": "45522c11ea394f0f933b5f65c1f063790e22ce4aabc3fd7254ebe15cc8383fcd",
+      "lease_id": "od-lease-d13e82b83f0ccfca",
+      "proposed_purchase_qty": 1,
+      "proposed_purchase_qty_label": "inventory_estimate_not_customer_order",
+      "rationale": "\ubd80\ucd94 1kg \uad6c\ub9e4\uac00 \uc7ac\uace0 \ubd80\uc871\uc73c\ub85c \ubb34\uc0b0\ub41c \uac8c\uc2dc\uae00\uacfc \uc77c\uce58\ud558\uba70, \ub2e8\uc704 \uc218\ub294 \uba85\uc2dc\ub418\uc9c0 \uc54a\uc544 1\uac1c\ub9cc \ucd94\uc815\ud55c\ub2e4.",
+      "resale_credits": 9900,
+      "schema": "owner-batch-market-decision-v1",
+      "server_nonce": "od-f43ba94b01a34adccc79f814161a6ddc",
+      "sku": "G42d033fd"
+    },
+    "execution": {
+      "ok": false,
+      "executed": "halted_see_ledger",
+      "error": "Halt",
+      "detail": "quote_gate:non_positive_net_or_below_cost",
+      "http_status": 500
+    },
+    "held_receipt_readback": [],
+    "ledger_after": {
+      "committed_wei": 17088820000000000000,
+      "remaining_wei": 82911180000000000000,
+      "unresolved": 0
+    }
+  }
+}

@@ -1,0 +1,40 @@
+{
+ "schema": "owned-decision-snapshot-v1",
+ "prepared_at": 1796174638.9350607,
+ "files": {
+  "facts.json": "1fc46cc60d45e1abb6418583ddb24d9ce92ef646fcc0cd817bb2a361a74023f1",
+  "catalog_raw.json": "3524043f358b3e2d5e716de5284170755aaf8b9646eb0aed485e3549be57e4fa",
+  "demand_observations.json": "45522c11ea394f0f933b5f65c1f063790e22ce4aabc3fd7254ebe15cc8383fcd"
+ },
+ "catalog_snapshot_sha256": "3524043f358b3e2d5e716de5284170755aaf8b9646eb0aed485e3549be57e4fa",
+ "catalog_count": 5629,
+ "demand_source_sha256": "45522c11ea394f0f933b5f65c1f063790e22ce4aabc3fd7254ebe15cc8383fcd",
+ "demand_source_count": 100,
+ "lease_id": "od-lease-d13e82b83f0ccfca",
+ "source_manifest_sha256": "9a0c7d11cef490ea5213db96540c9820de46d255f4991158e125f780f097c658",
+ "prepared": true,
+ "snapshot_sha256": "9c14a968fabcc60904b9cf42b7251007c91020b2f5ab156ab6cf78226683f12c"
+}
+{
+ "ok": true,
+ "nonce": "od-f43ba94b01a34adccc79f814161a6ddc",
+ "capture_sha256": "86a6967f00ca1abc816588f05c726bd607f29baaed0a0cb8556f6119487bcf15",
+ "decision_available": true,
+ "query_error": null,
+ "stage2_frame_error": null,
+ "response_sha256": "e441d3728d0412fb15a15909e575f7a5b9387c3b625a6bea409c8e703e5277c6",
+ "snapshot_sha256": "9c14a968fabcc60904b9cf42b7251007c91020b2f5ab156ab6cf78226683f12c",
+ "queries": 12,
+ "rejected_queries": 6,
+ "candidates": 26,
+ "decision_parse_problem": null,
+ "http_status": 200
+}
+{
+ "ok": false,
+ "executed": "halted_see_ledger",
+ "error": "Halt",
+ "detail": "quote_gate:non_positive_net_or_below_cost",
+ "http_status": 500
+}
+{"state": "execution_returned_verify_receipts", "nonce": "od-f43ba94b01a34adccc79f814161a6ddc", "market_decision": {"catalog_snapshot_sha256": "3524043f358b3e2d5e716de5284170755aaf8b9646eb0aed485e3549be57e4fa", "customer_conditions": {"grade": null, "max_credits": null, "min_life_s": null}, "customer_explicit_qty": null, "demand_kind": "customer_request", "demand_source_id": "22845", "demand_source_sha256": "45522c11ea394f0f933b5f65c1f063790e22ce4aabc3fd7254ebe15cc8383fcd", "lease_id": "od-lease-d13e82b83f0ccfca", "proposed_purchase_qty": 1, "proposed_purchase_qty_label": "inventory_estimate_not_customer_order", "rationale": "부추 1kg 구매가 재고 부족으로 무산된 게시글과 일치하며, 단위 수는 명시되지 않아 1개만 추정한다.", "resale_credits": 9900, "schema": "owner-batch-market-decision-v1", "server_nonce": "od-f43ba94b01a34adccc79f814161a6ddc", "sku": "G42d033fd"}, "execution": {"ok": false, "executed": "halted_see_ledger", "error": "Halt", "detail": "quote_gate:non_positive_net_or_below_cost", "http_status": 500}, "held_receipt_readback": [], "ledger_after": {"committed_wei": 17088820000000000000, "remaining_wei": 82911180000000000000, "unresolved": 0}}

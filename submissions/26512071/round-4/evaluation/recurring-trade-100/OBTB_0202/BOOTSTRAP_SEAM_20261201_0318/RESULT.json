@@ -1,0 +1,40 @@
+{
+ "task": "BOOTSTRAP_SEAM_20261201_0318 parent-callable sale bootstrap seam",
+ "model": "claude-opus-5-5",
+ "status": "SOURCE_ONLY_CANDIDATE_FIXTURE_PASS_NOT_DEPLOYED",
+ "production_ready": false,
+ "installed_anywhere": false,
+ "live_actions": {"cli_start": false, "network_beyond_127_0_0_1_fixture": false, "payment": false, "live_signature": false, "activation_written": false, "restart": false, "git": false},
+ "files": {
+  "bootstrap_candidate.py": "e6af46606a40f6ab298a18afee8e853e31ed6b88372ed6cb84613a8819e21156",
+  "test_bootstrap_candidate.py": "16876f4ef28d39771cd9ab0a06005f169612637108a0a5c91ea8accb98f63f85"
+ },
+ "inputs_hashes": {"before": "logs/source_hashes_before.json", "after": "logs/source_hashes_after.json", "identical": true, "in_test_before_after_stable": true},
+ "tests": {
+  "test_bootstrap_candidate": {"ran": 12, "result": "OK", "exit": 0, "log": "logs/test_run1.txt"},
+  "regression_test_hold_identity_dispatch": {"ran": 1, "result": "OK", "exit": 0, "log": "logs/regression_test_hold_identity_dispatch.txt", "note": "first launch with -I was a harness import error (script dir dropped); rerun with -E -s"}
+ },
+ "seam": "bc.install(kit, candidate_hmc, root, mode, state_dir, authority_key, acceptance, shop_url, signer_class, runtime_ref) -> {'installed', 'cmd_run'}; parent passes cmd_run as scope install_hook(after=...) or calls it; wraps the ORIGINAL cmd_run captured at install. Inside the call only kit.Mind and kit.serve (NOT pinned by candidate HMC refs) are wrapped and restored in finally; binding happens at SDK Mind(...) construction with the HOLD-guarded toolbox; SaleRuntime(hold_ext=candidate HMC).load() registers an extension phase; serve() gets ss.service_app over the same HOLD app only when COMPOSED.",
+ "implemented_and_fixture_tested": [
+  "order HOLD install -> seam installed -> original cmd_run -> SDK-order Toolbox -> bind -> runtime loaded -> serve(service_app) (trace asserted exactly)",
+  "candidate HMC install_ready true after runtime load; HMC refs identical; _BOX_GUARDS instance funcs exact (chm._guarded)",
+  "default HOLD: generic box.call still MaintenanceClosed; signer sign_jwt without permit refused (signer not unwrapped); closing runtime returns handler to HOLD",
+  "kit.cmd_run never rebound by the seam; kit.Mind/kit.serve restored after call",
+  "pre-capability rejection with zero SaleRuntime constructions: missing activation, price<=0, bad price_source, URL mismatch, missing key, foreign/forged acceptance MAC, production mode on fixture root/price, wrong root, non-candidate HOLD module double",
+  "bind-time re-validation: activation removed after install -> HOLD, served app is the unchanged HMC HOLD app, no runtime; wrong ctx signer class -> HOLD"
+ ],
+ "NOT_TESTED": [
+  "real agent_kit.Mind constructor (capability-free MindDouble used) and real agent_kit.serve/uvicorn through the seam",
+  "real SDK cmd_run (stub mirrors agent_kit.py lines 805-818 construction order only)",
+  "real main_launch/scope install_hook(after=...) wiring: no source in the chain currently passes this seam as `after`; parent must wire it",
+  "end-to-end HTTP POST -> service tool -> native_sale -> sign_jwt through the seam-served app (covered previously only by existing test_sale_service suites, not via this seam)",
+  "production mode positive (requires parent fresh official price, real root, real kit and parent key; deliberately not exercised)",
+  "PARENT_HOLD_LAUNCH currently installs root hold_maintenance.py, not candidate_hold_maintenance; seam refuses non-candidate HOLD (hold_module_not_candidate_hmc)"
+ ],
+ "concrete_remaining_blockers": [
+  "PARENT_HOLD_LAUNCH/bootstrap_hold installs root hold_maintenance; the seam requires the corrected candidate HMC to be the installed HOLD (parent decision/approval)",
+  "SDK cmd_run ctx has no shop_url; seam sets ctx['shop_url'] via setdefault from the parent-supplied URL that must equal the HMAC-bound activation URL (refuses on mismatch). Parent must confirm this is acceptable",
+  "parent must construct ctx signer from ss.service_signer_class(...) with the runtime_ref it passes; otherwise bind refuses (HOLD)",
+  "parent must wire returned cmd_run as install_hook(after=...) in main_launch path"
+ ]
+}

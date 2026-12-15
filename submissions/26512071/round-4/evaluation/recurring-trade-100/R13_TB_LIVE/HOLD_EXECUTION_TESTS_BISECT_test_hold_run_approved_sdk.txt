@@ -1,0 +1,39 @@
+{"argv": ["C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.venv\\Scripts\\python.exe", "HOLD_EXECUTION_run_tests.py", "BISECT_test_hold_run_approved_sdk", "test_hold_run_approved_sdk", "test_owner_hold"], "sys_path_prefix": ["C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565", "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4", "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100", "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\SCOPE_EXPANSION_1575830041672032368", "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\scripts\\round4"], "TMPDIR": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565\\HOLD_EXECUTION_fixture_tmp", "module_counts": {"test_hold_run_approved_sdk": 10, "test_owner_hold": 23}, "unique_count": 33, "ran": 33, "failures": 0, "errors": 0, "ok": true}
+test_absent_maintenance_fails_closed_before_db (test_hold_run_approved_sdk.TestNegatives.test_absent_maintenance_fails_closed_before_db) ... ok
+test_false_approval (test_hold_run_approved_sdk.TestNegatives.test_false_approval) ... ok
+test_install_binding_wrong_init_lifetime_owner (test_hold_run_approved_sdk.TestNegatives.test_install_binding_wrong_init_lifetime_owner) ... ok
+test_invented_sdk_namespace_is_not_actual_class (test_hold_run_approved_sdk.TestNegatives.test_invented_sdk_namespace_is_not_actual_class) ... ok
+test_maintenance_false_result_stops_before_quote (test_hold_run_approved_sdk.TestNegatives.test_maintenance_false_result_stops_before_quote) ... ok
+test_raw_snapshot_tamper (test_hold_run_approved_sdk.TestNegatives.test_raw_snapshot_tamper) ... ok
+test_unknown_broadcast_blocks_rest (test_hold_run_approved_sdk.TestNegatives.test_unknown_broadcast_blocks_rest) ... ok
+test_wrong_cert (test_hold_run_approved_sdk.TestNegatives.test_wrong_cert) ... ok
+test_wrong_grade (test_hold_run_approved_sdk.TestNegatives.test_wrong_grade) ... ok
+test_two_unit_hold_actual_signer_do_and_revocation (test_hold_run_approved_sdk.TestPositive.test_two_unit_hold_actual_signer_do_and_revocation) ... ok
+test_catalog_mismatch_zero (test_owner_hold.TestAdmission.test_catalog_mismatch_zero) ... ok
+test_food_kind_admitted (test_owner_hold.TestAdmission.test_food_kind_admitted) ... ok
+test_unsupported_kind_and_duplicate_sku_zero (test_owner_hold.TestAdmission.test_unsupported_kind_and_duplicate_sku_zero) ... ok
+test_forged_fields_denied_zero_quote (test_owner_hold.TestAuthority.test_forged_fields_denied_zero_quote) ... ok
+test_raw_mode_without_approval_denied_zero_quote (test_owner_hold.TestAuthority.test_raw_mode_without_approval_denied_zero_quote) ... ok
+test_valid_source_bound_approval_holds (test_owner_hold.TestAuthority.test_valid_source_bound_approval_holds) ... ok
+test_invalid_cert_zero_intent_pay (test_owner_hold.TestCertificate.test_invalid_cert_zero_intent_pay) ... ok
+test_post_confirm_uncertified_inventory_unknown_allstop (test_owner_hold.TestCertificate.test_post_confirm_uncertified_inventory_unknown_allstop) ... ok
+test_quote_and_confirm_without_cert_unknown_not_verified_hold (test_owner_hold.TestCertificate.test_quote_and_confirm_without_cert_unknown_not_verified_hold) ... ok
+test_quote_preview_without_cert_confirmed_signed_cert_required (test_owner_hold.TestCertificate.test_quote_preview_without_cert_confirmed_signed_cert_required) ... ok
+test_hold_requires_native_kit (test_owner_hold.TestDefaultModeUnchanged.test_hold_requires_native_kit) ... ok
+test_sell_ready_still_strict (test_owner_hold.TestDefaultModeUnchanged.test_sell_ready_still_strict) ... ok
+test_grade_expiry_negative_roi_zero (test_owner_hold.TestGate.test_grade_expiry_negative_roi_zero) ... ok
+test_pay_unknown_allstop (test_owner_hold.TestHoldExecution.test_pay_unknown_allstop) ... ok
+test_qty_above_20_no_arbitrary_cap (test_owner_hold.TestHoldExecution.test_qty_above_20_no_arbitrary_cap) ... ok
+test_two_same_sku_held_real_signer_fakerpc (test_owner_hold.TestHoldExecution.test_two_same_sku_held_real_signer_fakerpc) ... ok
+test_additive_migration_on_existing_batch_db (test_owner_hold.TestMigration.test_additive_migration_on_existing_batch_db) ... ok
+test_hold_mode_refused_without_migration (test_owner_hold.TestMigration.test_hold_mode_refused_without_migration) ... ok
+test_authenticated_cert_grade_mismatch_zero_intent (test_owner_hold.TestParentHardening.test_authenticated_cert_grade_mismatch_zero_intent) ... ok
+test_confirmed_food_life_is_rechecked_at_confirmation_time (test_owner_hold.TestParentHardening.test_confirmed_food_life_is_rechecked_at_confirmation_time) ... ok
+test_fresh_budget_rechecked_each_unit_and_bounds_held_spend (test_owner_hold.TestParentHardening.test_fresh_budget_rechecked_each_unit_and_bounds_held_spend) ... ok
+test_hold_receipt_write_failure_keeps_unknown_liability (test_owner_hold.TestParentHardening.test_hold_receipt_write_failure_keeps_unknown_liability) ... ok
+test_unregistered_held_sku_cannot_enter_existing_publisher (test_owner_hold.TestParentHardening.test_unregistered_held_sku_cannot_enter_existing_publisher) ... ok
+
+----------------------------------------------------------------------
+Ran 33 tests in 4.282s
+
+OK

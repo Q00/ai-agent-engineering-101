@@ -1,0 +1,98 @@
+EF.F.FFF
+======================================================================
+ERROR: test_actual_held_row_removes_card_and_prevents_signing (test_parent_hold_http.ParentHoldHTTP.test_actual_held_row_removes_card_and_prevents_signing)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_parent_hold_http.py", line 96, in test_actual_held_row_removes_card_and_prevents_signing
+    rec,rt,box=self.begin_actual();self.seed_held()
+               ^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_parent_hold_http.py", line 49, in begin_actual
+    rt=self._rt(box)
+       ^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_hold_identity_dispatch.py", line 38, in _rt
+    ss._wj(self.sd / 'SALE_SERVICE_ACTIVATION.json', act or self.activation())
+                                                            ^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_sale_service.py", line 92, in activation
+    price, src = ss.provide_price(self.root, SKU, UNIT, 'C', self.clock, 'fixture')     # REAL native price_reader run
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\sale_service.py", line 366, in provide_price
+    and m.get('quantity') == 1 and type(m.get('min_price_credits')) is int and _num(m.get('expires_at'))):
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+sale_native.Refuse: price_reader_not_active
+
+======================================================================
+FAIL: test_actual_installer_http_native_signer_and_rollback (test_parent_hold_http.ParentHoldHTTP.test_actual_installer_http_native_signer_and_rollback)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_parent_hold_http.py", line 63, in test_actual_installer_http_native_signer_and_rollback
+    rec,rt,box=self.begin_actual()
+               ^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_parent_hold_http.py", line 48, in begin_actual
+    _,rec,box=self._install()
+              ^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_hold_identity_dispatch.py", line 32, in _install
+    r = chm.install(agent_kit, self.root, ap); self.assertTrue(r['installed'], r)
+                                               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: False is not true : {'installed': False, 'reason': 'already installed'}
+
+======================================================================
+FAIL: test_foreign_grant_and_pay_ops_zero_sign_and_zero_rpc (test_parent_hold_http.ParentHoldHTTP.test_foreign_grant_and_pay_ops_zero_sign_and_zero_rpc)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_parent_hold_http.py", line 135, in test_foreign_grant_and_pay_ops_zero_sign_and_zero_rpc
+    rec,rt,box=self.begin_actual();holder={}
+               ^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_parent_hold_http.py", line 48, in begin_actual
+    _,rec,box=self._install()
+              ^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_hold_identity_dispatch.py", line 32, in _install
+    r = chm.install(agent_kit, self.root, ap); self.assertTrue(r['installed'], r)
+                                               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: False is not true : {'installed': False, 'reason': 'already installed'}
+
+======================================================================
+FAIL: test_missing_phase_authority_zero_sign (test_parent_hold_http.ParentHoldHTTP.test_missing_phase_authority_zero_sign)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_parent_hold_http.py", line 113, in test_missing_phase_authority_zero_sign
+    rec,rt,box=self.begin_actual();(self.sd/'SALE_SERVICE_ACTIVATION.json').unlink()
+               ^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_parent_hold_http.py", line 48, in begin_actual
+    _,rec,box=self._install()
+              ^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_hold_identity_dispatch.py", line 32, in _install
+    r = chm.install(agent_kit, self.root, ap); self.assertTrue(r['installed'], r)
+                                               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: False is not true : {'installed': False, 'reason': 'already installed'}
+
+======================================================================
+FAIL: test_original_sdk_pointer_survives_reviewed_alias_replacement (test_parent_hold_http.ParentHoldHTTP.test_original_sdk_pointer_survives_reviewed_alias_replacement)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_parent_hold_http.py", line 163, in test_original_sdk_pointer_survives_reviewed_alias_replacement
+    self.fixture_db();_,rec,box=self._install()
+                                ^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_hold_identity_dispatch.py", line 32, in _install
+    r = chm.install(agent_kit, self.root, ap); self.assertTrue(r['installed'], r)
+                                               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: False is not true : {'installed': False, 'reason': 'already installed'}
+
+======================================================================
+FAIL: test_phase_source_drift_zero_sign (test_parent_hold_http.ParentHoldHTTP.test_phase_source_drift_zero_sign)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_parent_hold_http.py", line 123, in test_phase_source_drift_zero_sign
+    rec,rt,box=self.begin_actual()
+               ^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_parent_hold_http.py", line 48, in begin_actual
+    _,rec,box=self._install()
+              ^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_hold_identity_dispatch.py", line 32, in _install
+    r = chm.install(agent_kit, self.root, ap); self.assertTrue(r['installed'], r)
+                                               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: False is not true : {'installed': False, 'reason': 'already installed'}
+
+----------------------------------------------------------------------
+Ran 8 tests in 1.584s
+
+FAILED (failures=5, errors=1)

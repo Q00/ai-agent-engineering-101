@@ -1,0 +1,56 @@
+..........................................................FFFF.F..................................................................
+======================================================================
+FAIL: test_no_activation_or_bad_journal_or_hash_drift_means_g02_only (test_desk_route.DeskRouteTests.test_no_activation_or_bad_journal_or_hash_drift_means_g02_only) [not_accepted]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\demand-pilot-50-claude\test_desk_route.py", line 131, in test_no_activation_or_bad_journal_or_hash_drift_means_g02_only
+    self.assertEqual(o[G02]['price'], 7500)
+AssertionError: 7375 != 7500
+
+======================================================================
+FAIL: test_no_activation_or_bad_journal_or_hash_drift_means_g02_only (test_desk_route.DeskRouteTests.test_no_activation_or_bad_journal_or_hash_drift_means_g02_only) [corrupt_journal]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\demand-pilot-50-claude\test_desk_route.py", line 131, in test_no_activation_or_bad_journal_or_hash_drift_means_g02_only
+    self.assertEqual(o[G02]['price'], 7500)
+AssertionError: 7375 != 7500
+
+======================================================================
+FAIL: test_no_activation_or_bad_journal_or_hash_drift_means_g02_only (test_desk_route.DeskRouteTests.test_no_activation_or_bad_journal_or_hash_drift_means_g02_only) [journal_id]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\demand-pilot-50-claude\test_desk_route.py", line 131, in test_no_activation_or_bad_journal_or_hash_drift_means_g02_only
+    self.assertEqual(o[G02]['price'], 7500)
+AssertionError: 7375 != 7500
+
+======================================================================
+FAIL: test_no_activation_or_bad_journal_or_hash_drift_means_g02_only (test_desk_route.DeskRouteTests.test_no_activation_or_bad_journal_or_hash_drift_means_g02_only) [issuer_drift]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\demand-pilot-50-claude\test_desk_route.py", line 131, in test_no_activation_or_bad_journal_or_hash_drift_means_g02_only
+    self.assertEqual(o[G02]['price'], 7500)
+AssertionError: 7375 != 7500
+
+======================================================================
+FAIL: test_routes_from_accepted_registry_and_g02_unchanged (test_desk_route.DeskRouteTests.test_routes_from_accepted_registry_and_g02_unchanged)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\demand-pilot-50-claude\test_desk_route.py", line 84, in test_routes_from_accepted_registry_and_g02_unchanged
+    self.assertEqual((o[G02]['price'], o[G02]['checkout_available']), (7500, True))
+AssertionError: Tuples differ: (7375, True) != (7500, True)
+
+First differing element 0:
+7375
+7500
+
+- (7375, True)
+?   --
+
++ (7500, True)
+?    ++
+
+
+----------------------------------------------------------------------
+Ran 127 tests in 48.825s
+
+FAILED (failures=5)

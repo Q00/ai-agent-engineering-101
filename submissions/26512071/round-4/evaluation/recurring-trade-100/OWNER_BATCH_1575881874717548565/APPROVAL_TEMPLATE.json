@@ -1,0 +1,21 @@
+{
+  "schema": "owner-batch-approval-v1",
+  "batch_id": "owner-batch-1575881874717548565",
+  "accepted": false,
+  "approver": null,
+  "init_id": "220c8154419839e0ba505ae653543794",
+  "db": ".kit/recurring_trade_100_v1.sqlite3",
+  "max_units_per_lease": null,
+  "lease_ttl_s": null,
+  "owner_bound": "existing lifetime 100 tOKRW cap; no new funding; no sale-proceeds recycling",
+  "owner_batch_py_sha256": "29e37f28c0b9bf110275779559033a8dd7eea66e382a643c5c22e3347db73890",
+  "max_units_note": "arbitrary MAX_UNITS_PER_LEASE=20 removed; finite bound = Market-AI proposed_purchase_qty, per-unit all-in budget, lifetime cap (MAX_FINITE_UNITS = CAP_WEI // CREDIT_WEI)",
+  "native_transport_py_sha256": "602813c3f01ed6343b0171eccdd4d8ef3f15146f627831deb96249969ae51c05",
+  "install_requires": [
+    "authority row == (original SCOPE, init_id)",
+    "exact original RecurringLedger schema present",
+    "anchor == .kit/recurring_trade_100_v1.sqlite3.init.json (scope, init_id, db)",
+    "install record accepted is True (this template stays accepted=false until owner approval)"
+  ],
+  "ledger_closure_metadata_by": "claude-opus-5-5 (fixture-only; production execution NOT approved)"
+}

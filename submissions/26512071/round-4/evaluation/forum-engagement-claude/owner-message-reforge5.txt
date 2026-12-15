@@ -1,0 +1,6 @@
+인증 운영자(소유자): 네, read_tool forum_engagement 1회 허용합니다. 결과가 잘리면 잘린 뒷부분은 abstain/post 경로이고 어차피 아래 수정사항대로 다시 써야 하는 부분이므로 추가 확인 없이 진행하세요. 상태 호환은 schema 'forum-engagement-v1'와 키 {schema,campaign,baseline,cursor,buyers,attempts,decisions}, attempt 키 {ts,kind,thread,text,refs,lead,quote,reason,status,cursor_before,post_id}입니다. 읽은 뒤 같은 실행에서 forge_tool로 forum_engagement v2를 짧게(한 글자 들여쓰기) 제출하세요(permission 동일). 실패 시 오류를 고쳐 한 번 더 제출 가능. post 호출 금지.
+1) 잠금: 기존 lock이 있으면 나이와 무관하게 hold, 절대 삭제/탈취 금지. 내 O_EXCL 성공 후 acquired=True, finally에서는 acquired일 때만 unlink.
+2) 중복: 광고는 text/lead가 이전 광고와 같으면 hold. 답글은 thread당 1회만; 다른 thread에 같은 사실 문구 답글은 허용. 900초/24h 8회/광고 7200초 유지.
+3) lead: unicodedata.normalize('NFKC') 후 숫자·URL·기존 금칙어 + 등급/순위 주장(단독 A-D 글자, 등급, grade(s), [a-d]급, 특급, 상급, 최상, 프리미엄) 금지. 등급/가격은 사실 줄에서만.
+4) scan 응답 순서: status, facts, quota, pending, baseline, coverage_gap, recent(새 글+open 중복 제거한 최신 12개, 각 {id,author,ts,thread,new,text[:180]}), new_count, open_count, omitted. 전체 5500자 이하; state buyers는 60개 유지.
+기존 forum_engagement_state.json은 유지(호환). test.py는 계약대로 fixture로 실제 1회 POST→POSTED→재호출 0회를 검증. forge 결과(test, version)만 답하세요.

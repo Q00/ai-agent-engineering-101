@@ -1,0 +1,23 @@
+test_desk_facts_follow_reader_mode (evaluation.market-pricing-claude.test_price_consumers.Desk.test_desk_facts_follow_reader_mode) ... ok
+test_active_refresh_then_throttled_and_single_flight (evaluation.market-pricing-claude.test_price_consumers.Hook.test_active_refresh_then_throttled_and_single_flight) ... FAIL
+test_failed_refresh_supersedes_and_fails_closed (evaluation.market-pricing-claude.test_price_consumers.Hook.test_failed_refresh_supersedes_and_fails_closed) ... ok
+test_inactive_in_staging (evaluation.market-pricing-claude.test_price_consumers.Hook.test_inactive_in_staging) ... ok
+test_active_positive_and_price_for (evaluation.market-pricing-claude.test_price_consumers.Reader.test_active_positive_and_price_for) ... ok
+test_self_reported_metadata_is_rechecked (evaluation.market-pricing-claude.test_price_consumers.Reader.test_self_reported_metadata_is_rechecked) ... ok
+test_staging_keeps_only_legacy_and_closed_fails (evaluation.market-pricing-claude.test_price_consumers.Reader.test_staging_keeps_only_legacy_and_closed_fails) ... ok
+
+======================================================================
+FAIL: test_active_refresh_then_throttled_and_single_flight (evaluation.market-pricing-claude.test_price_consumers.Hook.test_active_refresh_then_throttled_and_single_flight)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\market-pricing-claude\test_price_consumers.py", line 136, in test_active_refresh_then_throttled_and_single_flight
+    self.assertEqual(hook.maybe_refresh(self.root, self.call_tool, fetch=self.fetch(), background=False), 'accepted')
+AssertionError: 'rejected' != 'accepted'
+- rejected
++ accepted
+
+
+----------------------------------------------------------------------
+Ran 7 tests in 1.446s
+
+FAILED (failures=1)

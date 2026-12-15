@@ -1,0 +1,45 @@
+{
+  "schema": "parent-accepted-engineering-correction-v1",
+  "authors": {
+    "engineering": {
+      "actual_assistant_models": [
+        "claude-opus-5-5"
+      ],
+      "exact_model_verified": true,
+      "result_subtype": "success",
+      "num_turns": 48,
+      "session_id": "6054ee56-ebd1-4e82-89ef-c5f0dca1639d",
+      "stream_sha256": "61c4ee0782f7abeee8d4cdf04de315b1d90fc57d12b450b50a9fb63699c2f3b7"
+    },
+    "correction": {
+      "actual_assistant_models": [
+        "claude-opus-5-5"
+      ],
+      "exact_model_verified": true,
+      "result_subtype": "error_max_turns",
+      "num_turns": 26,
+      "session_id": "0f32e708-43a1-4f75-a651-50487816bdc8",
+      "stream_sha256": "8877d0fba003b8e9a8bc4d90f69dd2a5ac295bb9effbc31100b9384c57a5bb86"
+    },
+    "finalize": {
+      "actual_assistant_models": [
+        "claude-opus-5-5"
+      ],
+      "exact_model_verified": true,
+      "result_subtype": "error_max_turns",
+      "num_turns": 11,
+      "session_id": "aa82e4d6-19be-49e9-9e2c-81fbc9e0246c",
+      "stream_sha256": "fb989aa29ff34cc3d01ff0b401ef070be87e26a7a79a69b41814e3caaa86ac3e"
+    }
+  },
+  "artifact_acceptance": "independent tests pass; engineering source checkpoint only",
+  "parent_role": "independent adversarial probes, test execution, factual receipt metadata recovery and command transport only",
+  "counterexamples_fixed": [
+    "2-second aligned-slot boundary admission",
+    "valid catalog SKU not selected by trusted AI decision",
+    "explicit life condition dropped on goods/null expiry",
+    "unknown kind/current grade missing"
+  ],
+  "safety_source_parent_authored": false,
+  "accepted_for_execution": false
+}

@@ -1,0 +1,11 @@
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\strategy_candidate\verify_marketing.py", line 68, in <module>
+    result=evaluate(run)
+           ^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\strategy_candidate\verify_marketing.py", line 50, in evaluate
+    after,after_raw=call('new-paid',request)
+                    ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\strategy_candidate\verify_marketing.py", line 29, in call
+    assert p.returncode==0,(name,p.stdout,p.stderr)
+           ^^^^^^^^^^^^^^^
+AssertionError: ('new-paid', b'{"policy_version":"offline-candidate/1","purchase_authorized":false,"reason":"funnel observation predates exact evidence","schema":"strategy-response-v1","side_effects":[],"status":"FAIL_CLOSED"}\r\n', b'')

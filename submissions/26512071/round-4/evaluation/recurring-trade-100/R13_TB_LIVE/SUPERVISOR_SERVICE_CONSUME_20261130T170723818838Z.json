@@ -1,0 +1,45 @@
+{
+  "observed_at": "2026-11-30T17:07:23.818838+00:00",
+  "owner": {
+    "owner_id": "service-consume-20261130T170723818838Z",
+    "pid": 43072,
+    "birth": 1796058443.7333472
+  },
+  "active_authors": [],
+  "artifacts": [
+    {
+      "path": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565\\SALE_NATIVE_OPUS_20261201\\SERVICE_IMPLEMENT_RESULT.json",
+      "sha256": "5d6be401efaa7941c1c5929bb83cd0228193e055bb99b61e2d4080bdcfe9972e"
+    },
+    {
+      "path": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565\\SALE_NATIVE_OPUS_20261201\\SERVICE_PARENT_VERIFICATION.json",
+      "sha256": "99e7ec29f91a97ae14eab0ceb849d21a13ddeaeae2041d09465d6e0bed312381"
+    },
+    {
+      "path": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565\\SUPERVISOR_SERVICE_ACCEPTANCE_20261130T170636913288Z.json",
+      "sha256": "3d3d511f0551fc78b3746ee286c5198e12251561b1d0bd69e6f74f4a4200960c"
+    }
+  ],
+  "offline_test_exit": 0,
+  "service_overall": "PARTIAL_OFFLINE_SEAM_VERIFIED_NOT_READY_FOR_PRODUCTION",
+  "operational_missing": [
+    "Parent activation provenance/source hash/owner grant validation (opened_by=parent string alone is not authority)",
+    "Actual production launcher/bootstrap and CLI service start; current start only installs activation",
+    "Executable parent fresh official price artifact provider and consumer integration; historical fixture only",
+    "Authenticated buyer binding, not merely claimed_from in a server record",
+    "Fresh post-sign/pre-delivery inventory+storage bound verification",
+    "Cross-process duplicate-order exclusion; current runtime uses threading lock only",
+    "Cost due contract and conservative short-time delivery upper bound; intentionally blocked"
+  ],
+  "committed_wei": "31082820000000000000",
+  "remaining": "68.91718",
+  "unresolved": 1,
+  "confirmed_purchase_intents": 2,
+  "confirmed_batch_purchases": 0,
+  "new_paid_buys": 0,
+  "sales_verified_this_tick": null,
+  "reason": "Consumed new SERVICE_IMPLEMENT_RESULT and independently reran isolated real-wire service tests (5 PASS). Not production-ready: start does not launch listener, fresh official price provider absent, parent activation provenance and post-sign inventory/storage validation incomplete, cross-process issuance exclusion unproven. Author ended without final receipt after 420s; no duplicate paid retry of unchanged failure. Financial UNKNOWN and missing specific reconciliation authorization persist.",
+  "financial_action_taken": false,
+  "provider_call_taken": false,
+  "production_transition_taken": false
+}

@@ -1,0 +1,13 @@
+{
+  "status": "OFFICIAL_ORIGINAL_FORGE_FAILED_AT_OWNED_SELFTEST_DISPATCH",
+  "transport_result": "GENERATION_RESPONSE.reply=null; not a failure/success verdict by itself",
+  "actual_gate": {"original": "COMPLETED", "correction": "OPEN", "correction_admitted": false, "run_accepted": false},
+  "actual_original_result": {"test": "failed", "error": "scope_precheck:args_malformed"},
+  "native_tool_installed": false,
+  "source_boundary": "Official SDK Toolbox.forge invokes self.run(name,'test',d=tmp) with args=None. Candidate DeskToolbox.run forwarded that test into production scope_run, which rejected args=None before the isolated self-test could execute.",
+  "next_bounded_engineering": {"delegation": "deleg_cbe1212a", "subagent": "sa-0-1232c473", "author": "claude-opus-5-5", "target": "Trusted official forge selftest routing only, with actual SDK/forge_runner regression and spoofed mode negatives"},
+  "parent_next_gate": "Independently verify saved correction, rebind exact candidate source closure, retain original completion and consumed slot, explicitly admit at most the remaining correction generation; never reset a gate or infer permission from a caller testing flag.",
+  "live_db_migrated": false,
+  "expanded_procurement_enabled": false,
+  "new_budget_or_payment": false
+}

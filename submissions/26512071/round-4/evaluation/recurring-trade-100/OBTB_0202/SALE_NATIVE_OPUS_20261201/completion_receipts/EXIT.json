@@ -1,0 +1,108 @@
+{
+  "pid": 61084,
+  "expected_model": "claude-opus-5-5",
+  "init_verified": true,
+  "deadline_seconds": 1500,
+  "actual_model": "claude-opus-5-5",
+  "result": {
+    "duration_api_ms": 553213,
+    "stop_reason": "end_turn",
+    "session_id": "f575c940-52e4-4aa8-835e-68c3e31c53bc",
+    "total_cost_usd": 2.4795785999999995,
+    "usage": {
+      "input_tokens": 48,
+      "cache_creation_input_tokens": 108436,
+      "cache_read_input_tokens": 1893593,
+      "output_tokens": 61659,
+      "output_tokens_details": {
+        "thinking_tokens": 21128
+      },
+      "server_tool_use": {
+        "web_search_requests": 0,
+        "web_fetch_requests": 0
+      },
+      "service_tier": "standard",
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 108436,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "inference_geo": "global",
+      "iterations": [
+        {
+          "input_tokens": 2,
+          "output_tokens": 1704,
+          "cache_read_input_tokens": 120785,
+          "cache_creation_input_tokens": 4531,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 4531
+          },
+          "type": "message"
+        }
+      ],
+      "speed": "standard",
+      "fallback_credit": null
+    },
+    "modelUsage": {
+      "claude-opus-5-5": {
+        "inputTokens": 48,
+        "outputTokens": 61659,
+        "cacheReadInputTokens": 1893593,
+        "cacheCreationInputTokens": 108436,
+        "webSearchRequests": 0,
+        "costUSD": 2.4795785999999995,
+        "contextWindow": 1000000,
+        "maxOutputTokens": 128000,
+        "thinkingTokens": 21128,
+        "canonicalModel": "claude-opus-5-5",
+        "provider": "firstParty",
+        "costBasis": "list"
+      }
+    },
+    "permission_denials": [],
+    "terminal_reason": "completed",
+    "fast_mode_state": "off",
+    "fast_mode_disabled_reason": "sdk_opt_in_required",
+    "subagent_stats": {
+      "spawned": 0,
+      "requested": {
+        "background": 0,
+        "foreground": 0,
+        "unset": 0
+      },
+      "started_in_background": 0,
+      "max_depth": 0,
+      "spawned_by_subagents": 0,
+      "completed": 0,
+      "failed": 0,
+      "killed": {
+        "parent": 0,
+        "user": 0,
+        "system": 0
+      },
+      "refused": {
+        "depth_limit": 0,
+        "concurrency_limit": 0,
+        "budget": 0
+      },
+      "by_type": {}
+    },
+    "safety_stops": 0,
+    "is_error": false,
+    "num_turns": 26,
+    "subtype": "success",
+    "api_error_status": null,
+    "result": "`sale_service.py` is a step closer to a deployment candidate, but it is **not complete and not deployed**. The new tests and the original regression suites all pass, but a production start still ends in HOLD, and no fresh official price exists yet. As you asked, I ran no git commands and wrote nothing outside the owned `SALE_NATIVE_OPUS_20261201` folder.\n\n**Tests** (logs, stdout/stderr and exit codes are in `completion_receipts/slices/`):\n- **Before the change:** 13 tests, 12 errors and 1 failure.\n- **After:** `test_sale_service` plus the new `test_sale_service_slices` pass, 13 of 13.\n- **Original suites:** `test_sale_native`, `test_boundary_ownership`, `test_boundary_toolbox`, `test_hermes_correction` and `test_service_composition` ran 21 tests, all OK. That is 21, not the 26 you mentioned; I didn't work out which other tests make up the 26.\n- **Two test-side fixes on the way to green:**\n  - My new fixture market returned inventory for the listings request too; fixed to match the original fixture market.\n  - On Windows the venv `python.exe` launches the real interpreter as a child process, so the server's PID differs from the one the test started. The test now checks that the PID the server reports at startup matches the PID in the rollback acknowledgement.\n- **Old fixture updated:** the old fake cost approval is replaced by a fixture market that returns the corrected inventory fields. No assertions were relaxed.\n\n**What works, slice by slice:**\n1. **Start:** `start --mode fixture` really runs a server: HTTP → SDK Toolbox → original forge_runner → HTTP Signer. The card keeps the original identity, interfaces and wallets, and shows only Ge7c7a1f6 / C / native price with a typed input schema. Plain conversation is rejected as `unsupported_request`. A test runs the whole thing as a separate process: start, sale over HTTP, separate rollback process, acknowledgement, server exits 0.\n2. **Price:** the original `price_reader.state` actually runs. The activation is bound to the exact proposal file hash and its original expiry; extending the expiry, a changed proposal, expired prices, and wrong SKU, unit or grade are all rejected. Run against the real Root, it refuses with `price_reader_not_active` (exit 4), as expected, because 9692 has expired.\n3. **Authority:** `opened_by='parent'` is replaced by a parent-only HMAC tied to the exact Root, wallet, shop URL, market, source files and generation. A missing, tampered, foreign or drifted activation fails closed. A unit claim is a file created atomically in the shared state folder, so it works across processes. It is never released or taken over. A durable sign journal means the same task never signs twice.\n4. **Cost:** `DUE_CONTRACT_VERIFIED` and the wrong due keys are gone. The check uses the real fields (`storage_due_with_next_lot`, `storage_per_day`, `storage_charged_every_seconds`, per-unit `cost`/`kind`). The shop-wide due is treated as an upper bound for this unit, not a verified allocation, and the report says so. Missing fields are refused rather than treated as zero. The check runs again before signing and right before handing over the JWT. If something has changed, the JWT is withheld but the signed obligation is kept.\n\n**Still open:**\n- **Production start** returns HOLD (`production_serve_requires_parent_hold_launch_composition`). It isn't yet wired into the existing parent launcher (`PARENT_HOLD_LAUNCH` / `decision_transport_launch`).\n- **Fresh official price:** it needs the parent to run the original price producer. Also not built: seal checks on the localhost price RPC, rejecting a forged or wrong-recipient move, and atomic generation publish/rollback.\n- **Generation checks:** the activation's generation number is not checked to only go up.\n- **Shared claims:** they only work if every service uses the same `--state-dir`.\n- **Fixture clock:** because 9692 has expired, the separate-process test uses a test-only clock setting, the same approach as the existing in-process tests.\n- **Protected files:** 25 of 26 match `PROTECTED_BEFORE.json`. `decision_transport_launch.py` differs. It is the file the parent changed for the inventory fix, and its timestamp is older than this session. I didn't write to it, but I can't prove who changed it.\n\nActual cost and exit should be confirmed from outside; I claim nothing beyond the logged test output.\n\nFiles are in `completion_receipts/`:\n- COMPLETION_20261201_REPORT.ko.md — Korean report with exact start/provider/rollback commands, placeholders where parent authority is needed\n- slices/SOURCE_MANIFEST.json — paths and SHA of the full candidate\n- slices/PROTECTED_AFTER.json",
+    "ttft_ms": 2844,
+    "type": "result",
+    "duration_ms": 705941,
+    "uuid": "d81ef1a2-4ce7-4e58-987e-8cb640e78314",
+    "ttft_stream_ms": 2326,
+    "time_to_request_ms": 501,
+    "first_content_frame_ms": 2326,
+    "queued_turn_count": 0,
+    "result_index": 0
+  },
+  "exit_code": 0,
+  "elapsed_seconds": 707.265999999945
+}

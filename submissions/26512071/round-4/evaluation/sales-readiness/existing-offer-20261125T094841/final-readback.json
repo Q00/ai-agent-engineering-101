@@ -1,0 +1,313 @@
+{
+  "ready": false,
+  "rules_compatible": true,
+  "blocker": "official generated implementation failed independent regression tests after bounded repair attempts",
+  "public_card": {
+    "description": "실제 인증 재고만 안내하는 한국어 상점입니다. 현재 판매 가능 상품: 무타공 클립형 키친타올 걸이 행주 홀더 건조대 조리도구 거치대 주방 수건 걸이 (SKU G0026722f, 등급 A, 4500 credits = 4.5 tOKRW). 보증은 약속하지 않습니다. 결제에는 시장·가스 수수료가 발생할 수 있습니다. 전달 게이트 검증 실패로 판매 일시 중지. 기존 서명 authority는 보존.",
+    "name": "살림맞춤",
+    "pricing": {
+      "credit_wei": "1000000000000000",
+      "currency": "credits",
+      "possible_market_or_gas_fees": true
+    },
+    "products": [],
+    "provider": {
+      "organization": "kimchyoungman"
+    },
+    "roles": [
+      "shop"
+    ],
+    "version": "round4",
+    "warranty": null,
+    "skills": [],
+    "defaultInputModes": [
+      "text/plain",
+      "application/json"
+    ],
+    "defaultOutputModes": [
+      "text/plain",
+      "application/json"
+    ],
+    "capabilities": {
+      "streaming": false
+    },
+    "supportedInterfaces": [
+      {
+        "url": "https://priced-expressed-glossary-starts.trycloudflare.com/",
+        "protocolBinding": "JSONRPC",
+        "protocolVersion": "1.0"
+      }
+    ],
+    "wallets": {
+      "shop": "0x8677be9b47622ab64B74c25F56bac5777F2A0cE2"
+    },
+    "a2a": "JSON-RPC 2.0 POST to the interface URL. A2A 1.0: method SendMessage, header A2A-Version: 1.0, params {message: {messageId, role: ROLE_USER, parts: [{text} | {data}], taskId (to continue)}}. A2A 0.3 (message/send, parts with kind) works too. Say who you are in message.metadata.from. The answer is a task: its status message holds the text, its artifacts any data."
+  },
+  "wire": [
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": "readonly-0",
+        "method": "SendMessage",
+        "params": {
+          "message": {
+            "messageId": "existing-offer-readonly-1795569086509261600",
+            "role": "ROLE_USER",
+            "parts": [
+              {
+                "text": "어떤 상품을 판매하나요?"
+              }
+            ],
+            "metadata": {
+              "from": "independent-readonly-verification"
+            }
+          }
+        }
+      },
+      "response": {
+        "result": {
+          "task": {
+            "id": "9596276a-d645-463c-ace6-4788f1b36dc8",
+            "contextId": "6db964ab-53e1-41fc-ab1f-5cedf9ccfeb5",
+            "status": {
+              "state": "TASK_STATE_COMPLETED",
+              "message": {
+                "messageId": "2a39ebb0-d03c-4996-a1df-0c98effefa68",
+                "contextId": "6db964ab-53e1-41fc-ab1f-5cedf9ccfeb5",
+                "taskId": "9596276a-d645-463c-ace6-4788f1b36dc8",
+                "role": "ROLE_AGENT",
+                "parts": [
+                  {
+                    "text": "현재 기존 실물 재고는 있으나 전달 게이트 검증 실패로 판매가 일시 중지되었습니다. 구매·결제·예약은 진행하지 않습니다."
+                  }
+                ]
+              },
+              "timestamp": "2026-11-25T01:11:26.643059Z"
+            },
+            "history": [
+              {
+                "messageId": "existing-offer-readonly-1795569086509261600",
+                "contextId": "6db964ab-53e1-41fc-ab1f-5cedf9ccfeb5",
+                "taskId": "9596276a-d645-463c-ace6-4788f1b36dc8",
+                "role": "ROLE_USER",
+                "parts": [
+                  {
+                    "text": "어떤 상품을 판매하나요?"
+                  }
+                ],
+                "metadata": {
+                  "from": "independent-readonly-verification"
+                }
+              }
+            ]
+          }
+        },
+        "id": "readonly-0",
+        "jsonrpc": "2.0"
+      }
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": "readonly-1",
+        "method": "SendMessage",
+        "params": {
+          "message": {
+            "messageId": "existing-offer-readonly-1795569086653591700",
+            "role": "ROLE_USER",
+            "parts": [
+              {
+                "text": "키친타올 걸이 가격을 알려주세요"
+              }
+            ],
+            "metadata": {
+              "from": "independent-readonly-verification"
+            }
+          }
+        }
+      },
+      "response": {
+        "result": {
+          "task": {
+            "id": "92be1f01-4f23-4887-8a44-8f15efa9b849",
+            "contextId": "2ee89450-0da3-4450-819e-9c6fe5c517e9",
+            "status": {
+              "state": "TASK_STATE_COMPLETED",
+              "message": {
+                "messageId": "39218e30-e7f1-485d-80eb-a812850dde61",
+                "contextId": "2ee89450-0da3-4450-819e-9c6fe5c517e9",
+                "taskId": "92be1f01-4f23-4887-8a44-8f15efa9b849",
+                "role": "ROLE_AGENT",
+                "parts": [
+                  {
+                    "text": "현재 기존 실물 재고는 있으나 전달 게이트 검증 실패로 판매가 일시 중지되었습니다. 구매·결제·예약은 진행하지 않습니다."
+                  }
+                ]
+              },
+              "timestamp": "2026-11-25T01:11:26.784107Z"
+            },
+            "history": [
+              {
+                "messageId": "existing-offer-readonly-1795569086653591700",
+                "contextId": "2ee89450-0da3-4450-819e-9c6fe5c517e9",
+                "taskId": "92be1f01-4f23-4887-8a44-8f15efa9b849",
+                "role": "ROLE_USER",
+                "parts": [
+                  {
+                    "text": "키친타올 걸이 가격을 알려주세요"
+                  }
+                ],
+                "metadata": {
+                  "from": "independent-readonly-verification"
+                }
+              }
+            ]
+          }
+        },
+        "id": "readonly-1",
+        "jsonrpc": "2.0"
+      }
+    },
+    {
+      "request": {
+        "jsonrpc": "2.0",
+        "id": "readonly-2",
+        "method": "SendMessage",
+        "params": {
+          "message": {
+            "messageId": "existing-offer-readonly-1795569086794571700",
+            "role": "ROLE_USER",
+            "parts": [
+              {
+                "text": "G0026722f 가격만 알려줘 결제 안함"
+              }
+            ],
+            "metadata": {
+              "from": "independent-readonly-verification"
+            }
+          }
+        }
+      },
+      "response": {
+        "result": {
+          "task": {
+            "id": "b0fb9819-5de5-4211-8aab-7b7e1f953b16",
+            "contextId": "fac53bdf-1760-4516-89c3-7516808dceff",
+            "status": {
+              "state": "TASK_STATE_REJECTED",
+              "message": {
+                "messageId": "63c1384b-adb5-42f0-abc9-5a6d09097806",
+                "contextId": "fac53bdf-1760-4516-89c3-7516808dceff",
+                "taskId": "b0fb9819-5de5-4211-8aab-7b7e1f953b16",
+                "role": "ROLE_AGENT",
+                "parts": [
+                  {
+                    "text": "전달 게이트 검증 실패로 구매 요청을 처리할 수 없습니다. 판매가 일시 중지되었습니다."
+                  }
+                ]
+              },
+              "timestamp": "2026-11-25T01:11:26.927159Z"
+            },
+            "history": [
+              {
+                "messageId": "existing-offer-readonly-1795569086794571700",
+                "contextId": "fac53bdf-1760-4516-89c3-7516808dceff",
+                "taskId": "b0fb9819-5de5-4211-8aab-7b7e1f953b16",
+                "role": "ROLE_USER",
+                "parts": [
+                  {
+                    "text": "G0026722f 가격만 알려줘 결제 안함"
+                  }
+                ],
+                "metadata": {
+                  "from": "independent-readonly-verification"
+                }
+              }
+            ]
+          }
+        },
+        "id": "readonly-2",
+        "jsonrpc": "2.0"
+      }
+    }
+  ],
+  "sources": {
+    "shop_checkout_status": {
+      "receipt": {
+        "tool": "shop_checkout_status",
+        "version": 17,
+        "forged_at": 1795568861,
+        "kit": "v5.1",
+        "sha256": {
+          "permission.yml": "13f6be45de937f88fcd3bb886f409f67b558bbd01855f34b7858943a3e79b468",
+          "logic.py": "95dd4b77e7632f3c4586cdb4449d70c9603c1b65d9bcb7e729dcdf2f993b09e8",
+          "test.py": "f4974504a4a0d98791a4dbcdee1eea9fd207289e026fce822ab54f0fc8242704"
+        }
+      },
+      "hashes_match": true,
+      "permission": "name: shop_checkout_status\ndescription: 구매 요청을 항상 안전하게 거절하고, 일반 문의에는 전달 게이트 검증 실패로 판매가 일시 중지되었음을 안내합니다. args: {data,text,task_id}.\npermission:\n  pay_limit: 0\n  timeout: 10\n  handles: [a2a]\nlogic: logic.py\ntest: test.py\nversion: 17\nreplaces: shop_checkout_status@16\n"
+    },
+    "publish_shop_card": {
+      "receipt": {
+        "tool": "publish_shop_card",
+        "version": 8,
+        "forged_at": 1795568889,
+        "kit": "v5.1",
+        "sha256": {
+          "permission.yml": "25961012ff735019b6729afee3222af3331b50555d5acccded18c2803da8494c",
+          "logic.py": "b3bdd71af5d7125c92d12638be868085de1dcc9f3c5d09a6f04314456cad6355",
+          "test.py": "c7f9fea5ac8417b501a2672da4655d8329e2de031fe0ad5fb0318136e47cacb5"
+        }
+      },
+      "hashes_match": true,
+      "permission": "name: publish_shop_card\ndescription: 기존 card.json의 identity, name, description을 보존하고 products를 빈 배열로 설정한 뒤 판매 일시중지 사유를 추가하여 원자적으로 게시합니다. 결제·서명·예약은 하지 않습니다. args는 {}입니다.\npermission:\n  write: [card.json, card.json.tmp]\n  pay_limit: 0\n  timeout: 10\nlogic: logic.py\ntest: test.py\nversion: 8\nreplaces: publish_shop_card@7\n"
+    },
+    "existing_offer_validate": {
+      "receipt": {
+        "tool": "existing_offer_validate",
+        "version": 1,
+        "forged_at": 1795568752,
+        "kit": "v5.1",
+        "sha256": {
+          "permission.yml": "d499cca27cf13c052b7a3b85a20a8e7dce2f643198a1b29750a909ff7752ff66",
+          "logic.py": "2d5ba2df197cfeb19db0e551f5b7d2af9f0582ff6d6e3bc3ef9905b670831dc2",
+          "test.py": "7dfdb1fab24cd3598bd0e7205840f8cdb55bda15bd07e7e4b910d0d3d78fad2d"
+        }
+      },
+      "hashes_match": true,
+      "permission": "name: existing_offer_validate\ndescription: 선서명 offer와 최신 inventory, shop, chain을 검증하고 공개적으로 verified/name/price만 반환합니다.\npermission:\n  network: [market.ourolabs.ai]\n  identity: [shop]\n  pay_limit: 0\n  timeout: 30\nlogic: logic.py\ntest: test.py\nversion: 1\n"
+    },
+    "local_offer_read": {
+      "receipt": {
+        "tool": "local_offer_read",
+        "version": 3,
+        "forged_at": 1795568135,
+        "kit": "v5.1",
+        "sha256": {
+          "permission.yml": "61ca2ab0e1295a0001bc1d12850a723865d575ffc9b3d3e1502e8cdfc9811900",
+          "logic.py": "6f6c23b9294b69a9406d36be510677d2a51fa4f8c080e486caeb3f0d45244d0b",
+          "test.py": "815ae54b3dba245501f901f2f57a2c867f191d0f0105aa1460ddd25a3e6cfb24"
+        }
+      },
+      "hashes_match": true,
+      "permission": "name: local_offer_read\ndescription: 지정된 sales-readiness 요구사항 및 checkout 검증 소스만 UTF-8로 읽습니다. args: {file:string, offset?:integer, limit?:integer}. 허용 목록 밖 파일과 키/JWT 파일은 거부합니다.\npermission:\n  pay_limit: 0\n  timeout: 10\nlogic: logic.py\ntest: test.py\nversion: 3\nreplaces: local_offer_read@2\n"
+    }
+  },
+  "financial_and_authority": {
+    "original_files_unchanged": {
+      "checkout_state_v3.json": true,
+      "checkout_issued.json": true,
+      "checkout_preintent.json": true,
+      "checkout_journal.json": true,
+      "checkout_reservation.json": true
+    },
+    "financial_guard_dump_unchanged": true,
+    "adoption_claim_absent": true,
+    "ledger_row_counts": {
+      "authority": 1,
+      "intents": 1
+    }
+  },
+  "contained": true,
+  "description_caveat": "Publisher appended suspension notice but retained prior product text in description; products list is empty and actual A2A handler rejects all purchases."
+}

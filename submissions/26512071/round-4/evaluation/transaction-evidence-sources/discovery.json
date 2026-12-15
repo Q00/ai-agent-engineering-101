@@ -1,0 +1,76 @@
+{
+  "observed_at": "2026-11-24T10:18:21.186474+00:00",
+  "results": [
+    {
+      "repo": "Q00/meshkit",
+      "commit": "44a364c03c5651d260c5b11fc06ce5747d8ac252",
+      "url": "https://codeload.github.com/Q00/meshkit/zip/44a364c03c5651d260c5b11fc06ce5747d8ac252",
+      "archive_sha256": "61cc59bf134a8f9405ab7cf2691a71f7313d4d6be841192a5a69c639c69adc5e",
+      "text_files_scanned": 158,
+      "hits": []
+    },
+    {
+      "repo": "Q00/ai-agent-engineering-101",
+      "commit": "edddee6d96d234c2e87b464851e58a0634f15c30",
+      "url": "https://codeload.github.com/Q00/ai-agent-engineering-101/zip/edddee6d96d234c2e87b464851e58a0634f15c30",
+      "archive_sha256": "910b67de59ffc6feacf7e134bb83ad597fd22079fc814a396f874dfa08d1ad87",
+      "text_files_scanned": 477,
+      "hits": [
+        {
+          "path": "ai-agent-engineering-101-edddee6d96d234c2e87b464851e58a0634f15c30/week-13-en.html",
+          "saved": "ai-agent-engineering-101__week-13-en.html",
+          "sha256": "6ee5d8ec8a0e944f5994e1ba7764a93300588a07b7e22a870f503b53e606f463",
+          "lines": [
+            {
+              "n": 421,
+              "text": "    <p>The first element of a verifiable trade record is the <strong>receipt or settlement event (receipt/settlement event)</strong>. A good event does not duplicate the terms the way a new contract would. Instead it carries <code class=\"inline\">contract_id</code> and <code class=\"inline\">contract_hash</code>, the payment amount, the settlement result and the time of occurrence, so that \"which agreement this event was based on\" can be checked against the original contract. The canonical event format in this course is <code class=\"inline\">meshkit.transaction-event/v1</code>, and it is kept separate from the contract schema <code class=\"inline\">meshkit.transaction-contract/v1</code>. The contract records the agreement, and the event records what actually happened after that agreement.</p>"
+            },
+            {
+              "n": 716,
+              "text": "    <span class=\"kw\">if</span> body[<span class=\"st\">\"schema\"</span>] != <span class=\"st\">\"meshkit.transaction-contract/v1\"</span>:"
+            },
+            {
+              "n": 727,
+              "text": "        <span class=\"st\">\"schema\"</span>: <span class=\"st\">\"meshkit.transaction-event/v1\"</span>,"
+            },
+            {
+              "n": 768,
+              "text": "        <li>Does the W13 code only append <code class=\"inline\">meshkit.transaction-event/v1</code> events, without redefining or modifying contract fields?</li>"
+            },
+            {
+              "n": 790,
+              "text": "        <p><strong>Deliverable 1: an end-to-end trade record.</strong> Submit the full log of one trade that your team's mini app completed once through negotiation\u2192contract\u2192payment\u2192settlement\u2192record. The log must contain, in order, (1) the negotiated agreement text, (2) the <code class=\"inline\">meshkit.transaction-contract/v1</code> contract wrapper, (3) the routing decision, (4) the ledger entries of the three accounts after settlement and the sum of their balances (it must be 0), and (5) the <code class=\"inline\">meshkit.transaction-event/v1</code> event carrying the contract ID, the hash and the platform authentication tag. A third party (the TA) who receives only this log and replays it must be able to verify independently that the trade proceeded according to the rules.</p>"
+            }
+          ]
+        },
+        {
+          "path": "ai-agent-engineering-101-edddee6d96d234c2e87b464851e58a0634f15c30/week-13.html",
+          "saved": "ai-agent-engineering-101__week-13.html",
+          "sha256": "f6a1f184d8006a75a633012a0526a61b49a1c4fe5ca7652714a4dc62bd436676",
+          "lines": [
+            {
+              "n": 422,
+              "text": "    <p>\uac80\uc99d \uac00\ub2a5\ud55c \uac70\ub798 \uae30\ub85d\uc758 \uccab \uc694\uc18c\ub294 <strong>\uc601\uc218\uc99d \ub610\ub294 \uc815\uc0b0 \uc774\ubca4\ud2b8(receipt/settlement event)</strong>\ub2e4. \uc88b\uc740 \uc774\ubca4\ud2b8\ub294 \uc0c8 \uacc4\uc57d\ucc98\ub7fc \uc870\uac74\uc744 \ubcf5\uc81c\ud558\uc9c0 \uc54a\ub294\ub2e4. \ub300\uc2e0 <code class=\"inline\">contract_id</code>\uc640 <code class=\"inline\">contract_hash</code>, \uacb0\uc81c \uae08\uc561, \uc815\uc0b0 \uacb0\uacfc, \ubc1c\uc0dd \uc2dc\uac01\uc744 \ub2f4\uc544 \"\uc774 \uc0ac\uac74\uc774 \uc5b4\ub5a4 \ud569\uc758\uc5d0 \uadfc\uac70\ud588\ub294\uac00\"\ub97c \uc6d0 \uacc4\uc57d\uacfc \ub300\uc870\ud560 \uc218 \uc788\uac8c \ud55c\ub2e4. \uc774 \uc218\uc5c5\uc758 \uc774\ubca4\ud2b8 \uc815\ubcf8\uc740 <code class=\"inline\">meshkit.transaction-event/v1</code>\uc774\uba70, \uacc4\uc57d \uc2a4\ud0a4\ub9c8 <code class=\"inline\">meshkit.transaction-contract/v1</code>\uacfc \ubd84\ub9ac\ud55c\ub2e4. \uacc4\uc57d\uc740 \ud569\uc758\ub97c, \uc774\ubca4\ud2b8\ub294 \uadf8 \ud569\uc758 \uc774\ud6c4 \uc2e4\uc81c\ub85c \uc77c\uc5b4\ub09c \uc77c\uc744 \uae30\ub85d\ud55c\ub2e4.</p>"
+            },
+            {
+              "n": 717,
+              "text": "    <span class=\"kw\">if</span> body[<span class=\"st\">\"schema\"</span>] != <span class=\"st\">\"meshkit.transaction-contract/v1\"</span>:"
+            },
+            {
+              "n": 728,
+              "text": "        <span class=\"st\">\"schema\"</span>: <span class=\"st\">\"meshkit.transaction-event/v1\"</span>,"
+            },
+            {
+              "n": 769,
+              "text": "        <li>W13 \ucf54\ub4dc\uac00 \uacc4\uc57d \ud544\ub4dc\ub97c \ub2e4\uc2dc \uc815\uc758\ud558\uac70\ub098 \uc218\uc815\ud558\uc9c0 \uc54a\uace0 <code class=\"inline\">meshkit.transaction-event/v1</code> \uc774\ubca4\ud2b8\ub9cc append\ud558\ub294\uac00.</li>"
+            },
+            {
+              "n": 791,
+              "text": "        <p><strong>\uc81c\ucd9c\ubb3c 1 \u2014 \uc5d4\ub4dc\ud22c\uc5d4\ub4dc \uac70\ub798 \uae30\ub85d.</strong> \ud300 \ubbf8\ub2c8\uc571\uc5d0\uc11c \ud611\uc0c1\u2192\uacc4\uc57d\u2192\uacb0\uc81c\u2192\uc815\uc0b0\u2192\uae30\ub85d\uc744 \ud55c \ubc88 \uc644\uacb0\ud55c \uac70\ub798\uc758 \uc804\uccb4 \ub85c\uadf8\ub97c \uc81c\ucd9c\ud55c\ub2e4. \ub85c\uadf8\uc5d0\ub294 (1) \ud611\uc0c1 \ud569\uc758\ubb38, (2) <code class=\"inline\">meshkit.transaction-contract/v1</code> \uacc4\uc57d wrapper, (3) \ub77c\uc6b0\ud305 \ud310\uc815 \uacb0\uacfc, (4) \uc815\uc0b0 \ud6c4 \uc138 \uacc4\uc815\uc758 \uc7a5\ubd80 \ud56d\ubaa9\uacfc \uc794\uace0 \ud569(0\uc774\uc5b4\uc57c \ud568), (5) \uacc4\uc57d ID\u00b7\ud574\uc2dc\uc640 \ud50c\ub7ab\ud3fc \uc778\uc99d \ud0dc\uadf8\ub97c \ub2f4\uc740 <code class=\"inline\">meshkit.transaction-event/v1</code> \uc774\ubca4\ud2b8\uac00 \uc21c\uc11c\ub300\ub85c \ub2f4\uaca8\uc57c \ud55c\ub2e4. \uc81c3\uc790(\uc870\uad50)\uac00 \uc774 \ub85c\uadf8\ub9cc \ubc1b\uc544 \uc7ac\uc0dd\ud588\uc744 \ub54c \uac70\ub798\uac00 \uaddc\uce59\ub300\ub85c \uc9c4\ud589\ub418\uc5c8\uc74c\uc744 \ub3c5\ub9bd\uc801\uc73c\ub85c \uac80\uc99d\ud560 \uc218 \uc788\uc5b4\uc57c \ud55c\ub2e4.</p>"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

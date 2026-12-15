@@ -1,0 +1,43 @@
+COMMAND: ['C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.venv\\Scripts\\python.exe', '-m', 'unittest', 'discover', '-s', 'evaluation/gas-guard-opus', '-p', 'test_slice*.py', '-v']
+EXIT: 1
+test_cap_boundary_below_at_above_legacy (test_slice1_validation.ValidationTests.test_cap_boundary_below_at_above_legacy) ... ok
+test_cap_boundary_eip1559_uses_max_fee (test_slice1_validation.ValidationTests.test_cap_boundary_eip1559_uses_max_fee) ... ok
+test_constants_match_official_denomination (test_slice1_validation.ValidationTests.test_constants_match_official_denomination) ... ok
+test_frozen_copy_defeats_mutation (test_slice1_validation.ValidationTests.test_frozen_copy_defeats_mutation) ... ok
+test_gas_padding_counts_padded_limit (test_slice1_validation.ValidationTests.test_gas_padding_counts_padded_limit) ... ok
+test_malformed_rejected (test_slice1_validation.ValidationTests.test_malformed_rejected) ... ok
+test_preimage_canonical_and_hex_data_equivalent (test_slice1_validation.ValidationTests.test_preimage_canonical_and_hex_data_equivalent) ... ok
+test_db_failure_after_signing_raises_and_returns_nothing (test_slice2_ledger.LedgerTests.test_db_failure_after_signing_raises_and_returns_nothing) ... ok
+test_expected_request_binding (test_slice2_ledger.LedgerTests.test_expected_request_binding) ... ok
+test_fixed_path_full_sync_and_signed_hash_persisted (test_slice2_ledger.LedgerTests.test_fixed_path_full_sync_and_signed_hash_persisted) ... ok
+test_ledger_rows_immutable (test_slice2_ledger.LedgerTests.test_ledger_rows_immutable) ... ok
+test_lock_contention_bounded_and_fail_closed (test_slice2_ledger.LedgerTests.test_lock_contention_bounded_and_fail_closed) ... ok
+test_malformed_and_overcap_consume_nothing (test_slice2_ledger.LedgerTests.test_malformed_and_overcap_consume_nothing) ... ok
+test_one_lifetime_intent_even_after_restart (test_slice2_ledger.LedgerTests.test_one_lifetime_intent_even_after_restart) ... ok
+test_preimage_durable_before_signature (test_slice2_ledger.LedgerTests.test_preimage_durable_before_signature) ... ok
+test_preintent_failure_never_signs (test_slice2_ledger.LedgerTests.test_preintent_failure_never_signs) ... ok
+test_signer_exceptions_consume_intent_and_fail_closed_on_restart (test_slice2_ledger.LedgerTests.test_signer_exceptions_consume_intent_and_fail_closed_on_restart) ... ok
+test_two_processes_at_most_one_account_call (test_slice2_ledger.LedgerTests.test_two_processes_at_most_one_account_call) ... ok
+test_exact_cap_pay_through_standard_kit_pay_and_official_maroo_pay (test_slice3_integration.IntegrationTests.test_exact_cap_pay_through_standard_kit_pay_and_official_maroo_pay) ... ok
+test_one_wei_over_cap_after_gas_padding_never_signs (test_slice3_integration.IntegrationTests.test_one_wei_over_cap_after_gas_padding_never_signs) ... ok
+test_other_pay_paths_rejected_before_any_rpc (test_slice3_integration.IntegrationTests.test_other_pay_paths_rejected_before_any_rpc) ... ok
+test_runtime_installs_and_restores_guarded_signer (test_slice3_integration.IntegrationTests.test_runtime_installs_and_restores_guarded_signer) ... ok
+test_sandbox_test_pay_still_official_and_consumes_nothing (test_slice3_integration.IntegrationTests.test_sandbox_test_pay_still_official_and_consumes_nothing) ... ok
+test_second_pay_rejected_after_success_revert_or_broadcast_failure (test_slice3_integration.IntegrationTests.test_second_pay_rejected_after_success_revert_or_broadcast_failure) ... ok
+test_sign_and_jwt_unaffected (test_slice3_integration.IntegrationTests.test_sign_and_jwt_unaffected) ... ok
+test_subclass_of_official_signer (test_slice3_integration.IntegrationTests.test_subclass_of_official_signer) ... FAIL
+test_every_immutable_column_rejected_during_transition (test_slice4_transition.TransitionTests.test_every_immutable_column_rejected_during_transition) ... ok
+test_legitimate_transition_still_allowed_once (test_slice4_transition.TransitionTests.test_legitimate_transition_still_allowed_once) ... ok
+
+======================================================================
+FAIL: test_subclass_of_official_signer (test_slice3_integration.IntegrationTests.test_subclass_of_official_signer)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\gas-guard-opus\test_slice3_integration.py", line 87, in test_subclass_of_official_signer
+    self.assertIs(self.Signer.grant, kit.Signer.grant)
+AssertionError: <function guarded_signer.<locals>.Signer.grant at 0x0000023A87263C40> is not <function Signer.grant at 0x0000023A871FCF40>
+
+----------------------------------------------------------------------
+Ran 28 tests in 8.244s
+
+FAILED (failures=1)

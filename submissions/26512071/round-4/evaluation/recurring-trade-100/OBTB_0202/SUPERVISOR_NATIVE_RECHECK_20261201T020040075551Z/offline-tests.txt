@@ -1,0 +1,322 @@
+test_bounds_cost_one_rejected_even_resealed (test_native_candidate_evidence.EvidenceTests.test_bounds_cost_one_rejected_even_resealed) ... ok
+test_changed_current_grade_rejected (test_native_candidate_evidence.EvidenceTests.test_changed_current_grade_rejected) ... ok
+test_expired_goods_rejected_even_resealed (test_native_candidate_evidence.EvidenceTests.test_expired_goods_rejected_even_resealed) ... ok
+test_fake_native_output_rejected_even_resealed (test_native_candidate_evidence.EvidenceTests.test_fake_native_output_rejected_even_resealed) ... ok
+test_foreign_context_in_signed_pointer (test_native_candidate_evidence.EvidenceTests.test_foreign_context_in_signed_pointer) ... ok
+test_foreign_current_actor_wallet (test_native_candidate_evidence.EvidenceTests.test_foreign_current_actor_wallet) ... ok
+test_forged_A_certificate_rejected_even_resealed (test_native_candidate_evidence.EvidenceTests.test_forged_A_certificate_rejected_even_resealed) ... ok
+test_hold (test_native_candidate_evidence.EvidenceTests.test_hold) ... ok
+test_missing_current_cost_is_refused_not_raised (test_native_candidate_evidence.EvidenceTests.test_missing_current_cost_is_refused_not_raised) ... ERROR
+test_model_cannot_forge (test_native_candidate_evidence.EvidenceTests.test_model_cannot_forge) ... ok
+test_model_error_sealed_without_secret_message (test_native_candidate_evidence.EvidenceTests.test_model_error_sealed_without_secret_message) ... ok
+test_not_completed (test_native_candidate_evidence.EvidenceTests.test_not_completed) ... ok
+test_real_producer_reader_model_and_replay (test_native_candidate_evidence.EvidenceTests.test_real_producer_reader_model_and_replay) ... ok
+test_response_after_deadline_is_not_selected (test_native_candidate_evidence.EvidenceTests.test_response_after_deadline_is_not_selected) ... ok
+test_source_digest_tamper_rejected (test_native_candidate_evidence.EvidenceTests.test_source_digest_tamper_rejected) ... ok
+test_stale_original_native_generation_rejected (test_native_candidate_evidence.EvidenceTests.test_stale_original_native_generation_rejected) ... ok
+test_wrong_model_digest (test_native_candidate_evidence.EvidenceTests.test_wrong_model_digest) ... ok
+test_wrong_model_grade (test_native_candidate_evidence.EvidenceTests.test_wrong_model_grade) ... ok
+test_wrong_model_nonce (test_native_candidate_evidence.EvidenceTests.test_wrong_model_nonce) ... ok
+test_wrong_model_price (test_native_candidate_evidence.EvidenceTests.test_wrong_model_price) ... ok
+test_wrong_model_unit (test_native_candidate_evidence.EvidenceTests.test_wrong_model_unit) ... ok
+test_wrong_outer_to (test_native_candidate_evidence.EvidenceTests.test_wrong_outer_to) ... ok
+test_foreign_certificate_and_expiry_never_admit (test_parent_offer_rejection.ParentForgery.test_foreign_certificate_and_expiry_never_admit) ... ok
+test_duplicate_keys (test_native_offer_approval.TestNegatives.test_duplicate_keys) ... ERROR
+test_model_error_sealed_no_retry (test_native_offer_approval.TestNegatives.test_model_error_sealed_no_retry) ... ERROR
+test_not_completed_or_prose (test_native_offer_approval.TestNegatives.test_not_completed_or_prose) ... ERROR
+test_price_mismatch (test_native_offer_approval.TestNegatives.test_price_mismatch) ... ERROR
+test_tampered_seal (test_native_offer_approval.TestNegatives.test_tampered_seal) ... ERROR
+test_wrong_digest (test_native_offer_approval.TestNegatives.test_wrong_digest) ... ERROR
+test_wrong_to (test_native_offer_approval.TestNegatives.test_wrong_to) ... ERROR
+test_wrong_unit_grade (test_native_offer_approval.TestNegatives.test_wrong_unit_grade) ... ERROR
+test_below_cost_upper (test_native_offer_approval.TestPreInference.test_below_cost_upper) ... FAIL
+test_consumer_disagrees (test_native_offer_approval.TestPreInference.test_consumer_disagrees) ... FAIL
+test_grade (test_native_offer_approval.TestPreInference.test_grade) ... FAIL
+test_no_pointer (test_native_offer_approval.TestPreInference.test_no_pointer) ... FAIL
+test_reader_hash (test_native_offer_approval.TestPreInference.test_reader_hash) ... FAIL
+test_real_stage_fails_closed (test_native_offer_approval.TestPreInference.test_real_stage_fails_closed) ... FAIL
+test_real_stage_no_native_p (test_native_offer_approval.TestPreInference.test_real_stage_no_native_p) ... FAIL
+test_result_tamper (test_native_offer_approval.TestPreInference.test_result_tamper) ... FAIL
+test_stale (test_native_offer_approval.TestPreInference.test_stale) ... FAIL
+test_client_route_no_pointer_zero_calls (test_native_offer_approval.TestRoute.test_client_route_no_pointer_zero_calls) ... C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_native_offer_approval.py:242: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+  from starlette.testclient import TestClient
+FAIL
+test_client_route_select (test_native_offer_approval.TestRoute.test_client_route_select) ... ERROR
+test_route_rejects_body_query_and_no_key (test_native_offer_approval.TestRoute.test_route_rejects_body_query_and_no_key) ... ok
+test_hold_sealed (test_native_offer_approval.TestSelect.test_hold_sealed) ... ERROR
+test_select_p_sealed_single_sdk_call (test_native_offer_approval.TestSelect.test_select_p_sealed_single_sdk_call) ... ERROR
+
+======================================================================
+ERROR: test_missing_current_cost_is_refused_not_raised (test_native_candidate_evidence.EvidenceTests.test_missing_current_cost_is_refused_not_raised)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_native_candidate_evidence.py", line 116, in test_missing_current_cost_is_refused_not_raised
+    self.inv.pop('storage_due_with_next_lot');self.refused()
+                                              ^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_native_candidate_evidence.py", line 58, in refused
+    self.assertEqual(self.run_model()[0],409);self.assertEqual(self.calls,0)
+                     ^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_native_candidate_evidence.py", line 55, in run_model
+    answer=n.run(self.svc,self.cfg)
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\native_offer_approval.py", line 252, in run
+    cand = load_candidate(cfg, now, context, inventory)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\native_offer_approval.py", line 144, in load_candidate
+    return evidence.verify(cfg, now, expected, inventory)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\native_candidate_evidence.py", line 152, in verify
+    current=ss.cost_check(current_inventory,price,ss.UNIT)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\sale_service.py", line 124, in cost_check
+    raise sn.Refuse('cost_fresh_due_absent')
+sale_native.Refuse: cost_fresh_due_absent
+
+======================================================================
+ERROR: test_duplicate_keys (test_native_offer_approval.TestNegatives.test_duplicate_keys)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_native_offer_approval.py", line 161, in test_duplicate_keys
+    self.rejected(lambda b: '{"action":"reply","action":"reply"}')
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_native_offer_approval.py", line 135, in rejected
+    self.assertEqual((code, out['outcome']), (422, 'rejected'), out)
+                            ~~~^^^^^^^^^^^
+KeyError: 'outcome'
+
+======================================================================
+ERROR: test_model_error_sealed_no_retry (test_native_offer_approval.TestNegatives.test_model_error_sealed_no_retry)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_native_offer_approval.py", line 167, in test_model_error_sealed_no_retry
+    self.assertEqual((code, out['outcome']), (502, 'model_error'))
+                            ~~~^^^^^^^^^^^
+KeyError: 'outcome'
+
+======================================================================
+ERROR: test_not_completed_or_prose (test_native_offer_approval.TestNegatives.test_not_completed_or_prose)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_native_offer_approval.py", line 156, in test_not_completed_or_prose
+    self.rejected(self.answer(state='working'))
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_native_offer_approval.py", line 135, in rejected
+    self.assertEqual((code, out['outcome']), (422, 'rejected'), out)
+                            ~~~^^^^^^^^^^^
+KeyError: 'outcome'
+
+======================================================================
+ERROR: test_price_mismatch (test_native_offer_approval.TestNegatives.test_price_mismatch)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_native_offer_approval.py", line 142, in test_price_mismatch
+    self.assertIn('price', self.rejected(self.answer(price=P + 1))['reason'])
+                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_native_offer_approval.py", line 135, in rejected
+    self.assertEqual((code, out['outcome']), (422, 'rejected'), out)
+                            ~~~^^^^^^^^^^^
+KeyError: 'outcome'
+
+======================================================================
+ERROR: test_tampered_seal (test_native_offer_approval.TestNegatives.test_tampered_seal)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_native_offer_approval.py", line 178, in test_tampered_seal
+    p = self.cfg.out_dir / 'sealed' / (out['nonce'] + '.json')
+                                       ~~~^^^^^^^^^
+KeyError: 'nonce'
+
+======================================================================
+ERROR: test_wrong_digest (test_native_offer_approval.TestNegatives.test_wrong_digest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_native_offer_approval.py", line 148, in test_wrong_digest
+    self.rejected(self.answer(data={'input_digest': 'x'}))
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_native_offer_approval.py", line 135, in rejected
+    self.assertEqual((code, out['outcome']), (422, 'rejected'), out)
+                            ~~~^^^^^^^^^^^
+KeyError: 'outcome'
+
+======================================================================
+ERROR: test_wrong_to (test_native_offer_approval.TestNegatives.test_wrong_to)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_native_offer_approval.py", line 145, in test_wrong_to
+    self.rejected(self.answer(to='other'))
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_native_offer_approval.py", line 135, in rejected
+    self.assertEqual((code, out['outcome']), (422, 'rejected'), out)
+                            ~~~^^^^^^^^^^^
+KeyError: 'outcome'
+
+======================================================================
+ERROR: test_wrong_unit_grade (test_native_offer_approval.TestNegatives.test_wrong_unit_grade)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_native_offer_approval.py", line 151, in test_wrong_unit_grade
+    self.rejected(self.answer(data={'unit': 'u-other'}))
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_native_offer_approval.py", line 135, in rejected
+    self.assertEqual((code, out['outcome']), (422, 'rejected'), out)
+                            ~~~^^^^^^^^^^^
+KeyError: 'outcome'
+
+======================================================================
+ERROR: test_client_route_select (test_native_offer_approval.TestRoute.test_client_route_select)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_native_offer_approval.py", line 270, in test_client_route_select
+    self.assertEqual((rc, out['http'], out['outcome']), (0, 200, 'selected_native_p'))
+                                       ~~~^^^^^^^^^^^
+KeyError: 'outcome'
+
+======================================================================
+ERROR: test_hold_sealed (test_native_offer_approval.TestSelect.test_hold_sealed)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_native_offer_approval.py", line 126, in test_hold_sealed
+    self.assertEqual((code, out['outcome']), (200, 'hold'))
+                            ~~~^^^^^^^^^^^
+KeyError: 'outcome'
+
+======================================================================
+ERROR: test_select_p_sealed_single_sdk_call (test_native_offer_approval.TestSelect.test_select_p_sealed_single_sdk_call)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_native_offer_approval.py", line 111, in test_select_p_sealed_single_sdk_call
+    self.assertEqual((code, out['outcome']), (200, 'selected_native_p'), out)
+                            ~~~^^^^^^^^^^^
+KeyError: 'outcome'
+
+======================================================================
+FAIL: test_below_cost_upper (test_native_offer_approval.TestPreInference.test_below_cost_upper)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_native_offer_approval.py", line 228, in test_below_cost_upper
+    self.refused('native_price_below_cost_upper')
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_native_offer_approval.py", line 191, in refused
+    self.assertEqual(out.get('error'), error, out)
+AssertionError: 'consumer_override_forbidden' != 'native_price_below_cost_upper'
+- consumer_override_forbidden
++ native_price_below_cost_upper
+ : {'ok': False, 'error': 'consumer_override_forbidden'}
+
+======================================================================
+FAIL: test_consumer_disagrees (test_native_offer_approval.TestPreInference.test_consumer_disagrees)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_native_offer_approval.py", line 233, in test_consumer_disagrees
+    self.refused('original_reader_did_not_consume_native_p')
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_native_offer_approval.py", line 191, in refused
+    self.assertEqual(out.get('error'), error, out)
+AssertionError: 'consumer_override_forbidden' != 'original_reader_did_not_consume_native_p'
+- consumer_override_forbidden
++ original_reader_did_not_consume_native_p
+ : {'ok': False, 'error': 'consumer_override_forbidden'}
+
+======================================================================
+FAIL: test_grade (test_native_offer_approval.TestPreInference.test_grade)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_native_offer_approval.py", line 224, in test_grade
+    self.refused('exact_unit_grade_unavailable')
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_native_offer_approval.py", line 191, in refused
+    self.assertEqual(out.get('error'), error, out)
+AssertionError: 'consumer_override_forbidden' != 'exact_unit_grade_unavailable'
+- consumer_override_forbidden
++ exact_unit_grade_unavailable
+ : {'ok': False, 'error': 'consumer_override_forbidden'}
+
+======================================================================
+FAIL: test_no_pointer (test_native_offer_approval.TestPreInference.test_no_pointer)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_native_offer_approval.py", line 196, in test_no_pointer
+    self.refused('native_candidate_pointer_missing')
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_native_offer_approval.py", line 191, in refused
+    self.assertEqual(out.get('error'), error, out)
+AssertionError: 'consumer_override_forbidden' != 'native_candidate_pointer_missing'
+- consumer_override_forbidden
++ native_candidate_pointer_missing
+ : {'ok': False, 'error': 'consumer_override_forbidden'}
+
+======================================================================
+FAIL: test_reader_hash (test_native_offer_approval.TestPreInference.test_reader_hash)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_native_offer_approval.py", line 220, in test_reader_hash
+    self.refused('reader_sha_mismatch')
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_native_offer_approval.py", line 191, in refused
+    self.assertEqual(out.get('error'), error, out)
+AssertionError: 'consumer_override_forbidden' != 'reader_sha_mismatch'
+- consumer_override_forbidden
++ reader_sha_mismatch
+ : {'ok': False, 'error': 'consumer_override_forbidden'}
+
+======================================================================
+FAIL: test_real_stage_fails_closed (test_native_offer_approval.TestPreInference.test_real_stage_fails_closed)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_native_offer_approval.py", line 200, in test_real_stage_fails_closed
+    self.refused('own_aliases_not_derived')
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_native_offer_approval.py", line 191, in refused
+    self.assertEqual(out.get('error'), error, out)
+AssertionError: 'consumer_override_forbidden' != 'own_aliases_not_derived'
+- consumer_override_forbidden
++ own_aliases_not_derived
+ : {'ok': False, 'error': 'consumer_override_forbidden'}
+
+======================================================================
+FAIL: test_real_stage_no_native_p (test_native_offer_approval.TestPreInference.test_real_stage_no_native_p)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_native_offer_approval.py", line 204, in test_real_stage_no_native_p
+    self.refused('native_price_absent')
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_native_offer_approval.py", line 191, in refused
+    self.assertEqual(out.get('error'), error, out)
+AssertionError: 'consumer_override_forbidden' != 'native_price_absent'
+- consumer_override_forbidden
++ native_price_absent
+ : {'ok': False, 'error': 'consumer_override_forbidden'}
+
+======================================================================
+FAIL: test_result_tamper (test_native_offer_approval.TestPreInference.test_result_tamper)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_native_offer_approval.py", line 210, in test_result_tamper
+    self.refused('result_sha_mismatch')
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_native_offer_approval.py", line 191, in refused
+    self.assertEqual(out.get('error'), error, out)
+AssertionError: 'consumer_override_forbidden' != 'result_sha_mismatch'
+- consumer_override_forbidden
++ result_sha_mismatch
+ : {'ok': False, 'error': 'consumer_override_forbidden'}
+
+======================================================================
+FAIL: test_stale (test_native_offer_approval.TestPreInference.test_stale)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_native_offer_approval.py", line 214, in test_stale
+    self.refused('native_candidate_stale')
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_native_offer_approval.py", line 191, in refused
+    self.assertEqual(out.get('error'), error, out)
+AssertionError: 'consumer_override_forbidden' != 'native_candidate_stale'
+- consumer_override_forbidden
++ native_candidate_stale
+ : {'ok': False, 'error': 'consumer_override_forbidden'}
+
+======================================================================
+FAIL: test_client_route_no_pointer_zero_calls (test_native_offer_approval.TestRoute.test_client_route_no_pointer_zero_calls)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_native_offer_approval.py", line 276, in test_client_route_no_pointer_zero_calls
+    self.assertEqual((rc, out['http'], out['error']), (1, 409, 'native_candidate_pointer_missing'))
+AssertionError: Tuples differ: (1, 409, 'consumer_override_forbidden') != (1, 409, 'native_candidate_pointer_missing')
+
+First differing element 2:
+'consumer_override_forbidden'
+'native_candidate_pointer_missing'
+
+- (1, 409, 'consumer_override_forbidden')
++ (1, 409, 'native_candidate_pointer_missing')
+
+----------------------------------------------------------------------
+Ran 45 tests in 17.419s
+
+FAILED (failures=10, errors=12)

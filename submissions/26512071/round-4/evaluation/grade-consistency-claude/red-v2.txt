@@ -1,0 +1,78 @@
+.FFFFFF.FF.F.
+======================================================================
+FAIL: test_lowercase_english_and_fullwidth_are_withheld (evaluation.grade-consistency-claude.test_grade_projection_v2.CustomerOutput.test_lowercase_english_and_fullwidth_are_withheld)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\grade-consistency-claude\test_grade_projection_v2.py", line 74, in test_lowercase_english_and_fullwidth_are_withheld
+    self.assertNotIn(s, r['reply'], s)
+AssertionError: 'This kimchi is grade a.' unexpectedly found in 'This kimchi is grade a.\n[확인된 조건] 한상궁김치 총각김치 2kg 1개 / 14500 credits / 등급 C, 남은 기한 약 10.0시간' : This kimchi is grade a.
+
+======================================================================
+FAIL: test_mixed_units_swapped_grades_info_turn (evaluation.grade-consistency-claude.test_grade_projection_v2.CustomerOutput.test_mixed_units_swapped_grades_info_turn)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\grade-consistency-claude\test_grade_projection_v2.py", line 49, in test_mixed_units_swapped_grades_info_turn
+    self.assertNotIn('총각김치는 A등급', r['reply'])
+AssertionError: '총각김치는 A등급' unexpectedly found in '총각김치는 A등급이고 키친타올 홀더는 C등급입니다.'
+
+======================================================================
+FAIL: test_mixed_units_without_refs_still_gets_per_unit_facts (evaluation.grade-consistency-claude.test_grade_projection_v2.CustomerOutput.test_mixed_units_without_refs_still_gets_per_unit_facts)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\grade-consistency-claude\test_grade_projection_v2.py", line 56, in test_mixed_units_without_refs_still_gets_per_unit_facts
+    self.assertNotIn('김치는 A', r['reply'])
+AssertionError: '김치는 A' unexpectedly found in '김치는 A, 홀더는 C예요.'
+
+======================================================================
+FAIL: test_non_grade_reasoning_is_kept (evaluation.grade-consistency-claude.test_grade_projection_v2.CustomerOutput.test_non_grade_reasoning_is_kept)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\grade-consistency-claude\test_grade_projection_v2.py", line 64, in test_non_grade_reasoning_is_kept
+    self.assertNotIn('A등급입니다', r['reply'])
+AssertionError: 'A등급입니다' unexpectedly found in '배추김치는 현재 없고 무로 만든 총각김치만 있습니다. 이 김치는 A등급입니다. 필요하시면 말씀해 주세요.'
+
+======================================================================
+FAIL: test_parent_1_false_a_with_declared_absent_a_is_not_forwarded (evaluation.grade-consistency-claude.test_grade_projection_v2.CustomerOutput.test_parent_1_false_a_with_declared_absent_a_is_not_forwarded)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\grade-consistency-claude\test_grade_projection_v2.py", line 35, in test_parent_1_false_a_with_declared_absent_a_is_not_forwarded
+    self.assertNotIn('이 김치는 A등급', r['reply'])
+AssertionError: '이 김치는 A등급' unexpectedly found in '이 김치는 A등급입니다\n[확인된 조건] 한상궁김치 총각김치 2kg 1개 / 14500 credits / 등급 C, 남은 기한 약 10.0시간\n※ 이 제안의 등급은 현재 재고 기준 C입니다. 다른 등급 언급은 이 상품의 조건이 아닙니다.\n이 조건으로 구매하실지 확인해 주세요.'
+
+======================================================================
+FAIL: test_parent_2_false_c_absence_is_not_forwarded (evaluation.grade-consistency-claude.test_grade_projection_v2.CustomerOutput.test_parent_2_false_c_absence_is_not_forwarded)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\grade-consistency-claude\test_grade_projection_v2.py", line 42, in test_parent_2_false_c_absence_is_not_forwarded
+    self.assertNotIn('C등급 재고는 없습니다', r['reply'])
+AssertionError: 'C등급 재고는 없습니다' unexpectedly found in 'C등급 재고는 없습니다\n[확인된 조건] 한상궁김치 총각김치 2kg 1개 / 14500 credits / 등급 C, 남은 기한 약 10.0시간'
+
+======================================================================
+FAIL: test_true_grade_sentence_is_still_replaced_by_code_fact (evaluation.grade-consistency-claude.test_grade_projection_v2.CustomerOutput.test_true_grade_sentence_is_still_replaced_by_code_fact)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\grade-consistency-claude\test_grade_projection_v2.py", line 79, in test_true_grade_sentence_is_still_replaced_by_code_fact
+    self.assertNotIn('이 김치는 C등급입니다', r['reply'])         # prose never licensed, even if true
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: '이 김치는 C등급입니다' unexpectedly found in '이 김치는 C등급입니다. 맛있어요.\n[확인된 조건] 한상궁김치 총각김치 2kg 1개 / 14500 credits / 등급 C, 남은 기한 약 10.0시간'
+
+======================================================================
+FAIL: test_fresh_mint_missing_private_is_withheld_and_kept (evaluation.grade-consistency-claude.test_grade_projection_v2.Privacy.test_fresh_mint_missing_private_is_withheld_and_kept)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\grade-consistency-claude\test_grade_projection_v2.py", line 120, in test_fresh_mint_missing_private_is_withheld_and_kept
+    self.assertEqual(r['data'].get('checkout_withheld'), 'privacy_mismatch')
+AssertionError: None != 'privacy_mismatch'
+
+======================================================================
+FAIL: test_legacy_record_does_not_license_a_different_public_jwt (evaluation.grade-consistency-claude.test_grade_projection_v2.Privacy.test_legacy_record_does_not_license_a_different_public_jwt)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\grade-consistency-claude\test_grade_projection_v2.py", line 141, in test_legacy_record_does_not_license_a_different_public_jwt
+    self.assertEqual(self.run_desk(journal, signer)['data'].get('checkout_withheld'), 'privacy_mismatch')
+AssertionError: None != 'privacy_mismatch'
+
+----------------------------------------------------------------------
+Ran 13 tests in 0.002s
+
+FAILED (failures=9)

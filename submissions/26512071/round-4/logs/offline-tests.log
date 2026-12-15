@@ -1,0 +1,17 @@
+$ C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\.venv\Scripts\python.exe -m unittest discover -s C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4 -p test_readiness.py -v
+C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\test_readiness.py:6: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+  from starlette.testclient import TestClient
+test_access_gate (test_readiness.ReadinessTests.test_access_gate) ... ok
+test_chat_explicit_stub (test_readiness.ReadinessTests.test_chat_explicit_stub) ... ok
+test_config (test_readiness.ReadinessTests.test_config) ... ok
+test_installable_head_and_sdk (test_readiness.ReadinessTests.test_installable_head_and_sdk) ... ok
+test_no_wallet_or_forged_evidence (test_readiness.ReadinessTests.test_no_wallet_or_forged_evidence) ... ok
+test_offer_page_token_required (test_readiness.ReadinessTests.test_offer_page_token_required) ... ok
+test_page_tool_round_trip (test_readiness.ReadinessTests.test_page_tool_round_trip) ... ok
+
+----------------------------------------------------------------------
+Ran 7 tests in 0.168s
+
+OK
+
+exit_code=0

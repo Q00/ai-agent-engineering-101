@@ -1,0 +1,121 @@
+EEEEEEEEEEEEF
+======================================================================
+ERROR: test_db_failure_after_signing_raises_and_returns_nothing (evaluation.gas-guard-opus.test_slice2_ledger.LedgerTests.test_db_failure_after_signing_raises_and_returns_nothing)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\gas-guard-opus\test_slice2_ledger.py", line 108, in test_db_failure_after_signing_raises_and_returns_nothing
+    led = g.Ledger(self.root)
+          ^^^^^^^^
+AttributeError: module 'gas_budget_guard' has no attribute 'Ledger'
+
+======================================================================
+ERROR: test_expected_request_binding (evaluation.gas-guard-opus.test_slice2_ledger.LedgerTests.test_expected_request_binding)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\gas-guard-opus\test_slice2_ledger.py", line 141, in test_expected_request_binding
+    g.Ledger(self.root).sign(acct, tx(), expect=expect)
+    ^^^^^^^^
+AttributeError: module 'gas_budget_guard' has no attribute 'Ledger'
+
+======================================================================
+ERROR: test_fixed_path_full_sync_and_signed_hash_persisted (evaluation.gas-guard-opus.test_slice2_ledger.LedgerTests.test_fixed_path_full_sync_and_signed_hash_persisted)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\gas-guard-opus\test_slice2_ledger.py", line 61, in test_fixed_path_full_sync_and_signed_hash_persisted
+    led = g.Ledger(self.root)
+          ^^^^^^^^
+AttributeError: module 'gas_budget_guard' has no attribute 'Ledger'
+
+======================================================================
+ERROR: test_ledger_rows_immutable (evaluation.gas-guard-opus.test_slice2_ledger.LedgerTests.test_ledger_rows_immutable)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\gas-guard-opus\test_slice2_ledger.py", line 164, in test_ledger_rows_immutable
+    led = g.Ledger(self.root)
+          ^^^^^^^^
+AttributeError: module 'gas_budget_guard' has no attribute 'Ledger'
+
+======================================================================
+ERROR: test_lock_contention_bounded_and_fail_closed (evaluation.gas-guard-opus.test_slice2_ledger.LedgerTests.test_lock_contention_bounded_and_fail_closed)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\gas-guard-opus\test_slice2_ledger.py", line 148, in test_lock_contention_bounded_and_fail_closed
+    led = g.Ledger(self.root, lock_timeout=0.3)
+          ^^^^^^^^
+AttributeError: module 'gas_budget_guard' has no attribute 'Ledger'
+
+======================================================================
+ERROR: test_malformed_and_overcap_consume_nothing (evaluation.gas-guard-opus.test_slice2_ledger.LedgerTests.test_malformed_and_overcap_consume_nothing)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\gas-guard-opus\test_slice2_ledger.py", line 131, in test_malformed_and_overcap_consume_nothing
+    g.Ledger(self.root).sign(acct, bad)
+    ^^^^^^^^
+AttributeError: module 'gas_budget_guard' has no attribute 'Ledger'
+
+======================================================================
+ERROR: test_one_lifetime_intent_even_after_restart (evaluation.gas-guard-opus.test_slice2_ledger.LedgerTests.test_one_lifetime_intent_even_after_restart)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\gas-guard-opus\test_slice2_ledger.py", line 78, in test_one_lifetime_intent_even_after_restart
+    g.Ledger(self.root).sign(Recording(), tx(value=1))
+    ^^^^^^^^
+AttributeError: module 'gas_budget_guard' has no attribute 'Ledger'
+
+======================================================================
+ERROR: test_preimage_durable_before_signature (evaluation.gas-guard-opus.test_slice2_ledger.LedgerTests.test_preimage_durable_before_signature)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\gas-guard-opus\test_slice2_ledger.py", line 89, in test_preimage_durable_before_signature
+    g.Ledger(self.root).sign(acct, tx())
+    ^^^^^^^^
+AttributeError: module 'gas_budget_guard' has no attribute 'Ledger'
+
+======================================================================
+ERROR: test_preintent_failure_never_signs (evaluation.gas-guard-opus.test_slice2_ledger.LedgerTests.test_preintent_failure_never_signs)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\gas-guard-opus\test_slice2_ledger.py", line 121, in test_preintent_failure_never_signs
+    with patch.object(g.Ledger, '_admit', side_effect=sqlite3.OperationalError('disk full')):
+                      ^^^^^^^^
+AttributeError: module 'gas_budget_guard' has no attribute 'Ledger'
+
+======================================================================
+ERROR: test_signer_exceptions_consume_intent_and_fail_closed_on_restart (evaluation.gas-guard-opus.test_slice2_ledger.LedgerTests.test_signer_exceptions_consume_intent_and_fail_closed_on_restart) (exc='RuntimeError')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\gas-guard-opus\test_slice2_ledger.py", line 97, in test_signer_exceptions_consume_intent_and_fail_closed_on_restart
+    led = g.Ledger(d)
+          ^^^^^^^^
+AttributeError: module 'gas_budget_guard' has no attribute 'Ledger'
+
+======================================================================
+ERROR: test_signer_exceptions_consume_intent_and_fail_closed_on_restart (evaluation.gas-guard-opus.test_slice2_ledger.LedgerTests.test_signer_exceptions_consume_intent_and_fail_closed_on_restart) (exc='TimeoutError')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\gas-guard-opus\test_slice2_ledger.py", line 97, in test_signer_exceptions_consume_intent_and_fail_closed_on_restart
+    led = g.Ledger(d)
+          ^^^^^^^^
+AttributeError: module 'gas_budget_guard' has no attribute 'Ledger'
+
+======================================================================
+ERROR: test_signer_exceptions_consume_intent_and_fail_closed_on_restart (evaluation.gas-guard-opus.test_slice2_ledger.LedgerTests.test_signer_exceptions_consume_intent_and_fail_closed_on_restart) (exc='KeyboardInterrupt')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\gas-guard-opus\test_slice2_ledger.py", line 97, in test_signer_exceptions_consume_intent_and_fail_closed_on_restart
+    led = g.Ledger(d)
+          ^^^^^^^^
+AttributeError: module 'gas_budget_guard' has no attribute 'Ledger'
+
+======================================================================
+FAIL: test_two_processes_at_most_one_account_call (evaluation.gas-guard-opus.test_slice2_ledger.LedgerTests.test_two_processes_at_most_one_account_call)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\gas-guard-opus\test_slice2_ledger.py", line 199, in test_two_processes_at_most_one_account_call
+    self.assertEqual(results.count('ok'), 1, outs)
+AssertionError: 0 != 1 : [('', 'Traceback (most recent call last):\n  File "<string>", line 15, in <module>\nAttributeError: module \'gas_budget_guard\' has no attribute \'Ledger\'\n'), ('', 'Traceback (most recent call last):\n  File "<string>", line 15, in <module>\nAttributeError: module \'gas_budget_guard\' has no attribute \'Ledger\'\n')]
+
+----------------------------------------------------------------------
+Ran 11 tests in 1.568s
+
+FAILED (failures=1, errors=12)

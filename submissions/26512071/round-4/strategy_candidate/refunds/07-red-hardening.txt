@@ -1,0 +1,21 @@
+.F....F
+======================================================================
+FAIL: test_calldata_is_bound_to_signed_sale_not_claimant (__main__.RefundTests.test_calldata_is_bound_to_signed_sale_not_claimant)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\strategy_candidate\refunds\test_refunds.py", line 101, in test_calldata_is_bound_to_signed_sale_not_claimant
+    self.assertNotEqual(evaluate(b, verify)['disposition'], 'eligible_proposal')
+AssertionError: 'eligible_proposal' == 'eligible_proposal'
+
+======================================================================
+FAIL: test_offline_cli_never_accepts_input_verifier_claims (__main__.RefundTests.test_offline_cli_never_accepts_input_verifier_claims)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\strategy_candidate\refunds\test_refunds.py", line 131, in test_offline_cli_never_accepts_input_verifier_claims
+    self.assertTrue(cli.exists(), 'CLI missing')
+AssertionError: False is not true : CLI missing
+
+----------------------------------------------------------------------
+Ran 7 tests in 0.223s
+
+FAILED (failures=2)

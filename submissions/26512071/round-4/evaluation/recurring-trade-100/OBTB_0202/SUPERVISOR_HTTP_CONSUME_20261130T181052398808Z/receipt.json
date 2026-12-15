@@ -1,0 +1,60 @@
+{
+  "observed_at": "2026-11-30T18:10:52.398808+00:00",
+  "authors": [],
+  "actors": [
+    {
+      "pid": 9444,
+      "birth": 1796059190.9662127,
+      "cwd": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4",
+      "parent_pid": 54680,
+      "entrypoint": "PARENT_HOLD_LAUNCH.py"
+    },
+    {
+      "pid": 54680,
+      "birth": 1796059190.9520197,
+      "cwd": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4",
+      "parent_pid": 45912,
+      "entrypoint": "PARENT_HOLD_LAUNCH.py"
+    }
+  ],
+  "provider_call_taken": false,
+  "financial_action_taken": false,
+  "production_transition_taken": false,
+  "phase": "HTTP_ACCEPTANCE_FAILED_OR_SOURCE_CHURN",
+  "argv": [
+    "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.venv\\Scripts\\python.exe",
+    "-m",
+    "unittest",
+    "test_parent_hold_http",
+    "probe_real_hold_admission",
+    "test_hold_identity_dispatch",
+    "test_sale_service",
+    "test_sale_native",
+    "test_sale_service_slices",
+    "test_service_composition",
+    "test_parent_adapter",
+    "test_boundary_toolbox",
+    "test_boundary_ownership",
+    "test_hermes_correction",
+    "-v"
+  ],
+  "test_exit": 1,
+  "test_log": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565\\SUPERVISOR_HTTP_CONSUME_20261130T181052398808Z\\tests.txt",
+  "source_hashes": {
+    "candidate_hold_maintenance.py": "2b95dc54e2ccd89c8bbab28aec65b983e67abfadb5f285065270016586c73512",
+    "sale_service.py": "b6934864d443aa0cecd181d963c59dac9915a8344c3c8e3b099664f48ae0340b",
+    "probe_real_hold_admission.py": "39a001e7c84be9bd15420c5821a162b19c60abafaa30a86cc38ec990f5cafabf",
+    "test_hold_identity_dispatch.py": "0625fe0a291418446ef874d46aba6001ce5459878ae8d9c60c563f629ca8bc87",
+    "test_parent_hold_http.py": "09bf75889e0cc5f18e3b9e22a1d9e9566dfeae668dadf51c05abc5ee9e09066f"
+  },
+  "source_unchanged": false,
+  "ledger_unchanged": true,
+  "total_confirmed_buys": 2,
+  "new_paid_buys": 0,
+  "unresolved": 1,
+  "remaining": "68.91718",
+  "sales_verified_this_tick": null,
+  "production_ready": false,
+  "reason": "Test failure, timeout or concurrent candidate source drift; preserve failed receipt and leave runtime unchanged.",
+  "next_action": "Consume exact new counterexamples at actual installed HTTP/signer seam, preserving current source owner. No repeated paid generation for unchanged prior failure; UNKNOWN release still unauthorized."
+}

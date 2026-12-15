@@ -1,0 +1,911 @@
+"""Owner finite batch amendment (owner message 1575881874717548565) — STAGED, not applied to production.
+
+Separate, explicitly versioned batch amendment in the SAME sqlite (.kit/recurring_trade_100_v1.sqlite3, original
+init_id). It never drops/alters an existing table or trigger: it only ADDS batch tables and ADDS triggers on the old
+`intents` / `amend_intents` tables so the old routes also count batch liabilities (unresolved, all-in cap, spacing,
+quote/nonce reuse). Inside ONE finite lease, sequential same-SKU units are admitted without the per-review 1800 s
+spacing between batch units, but the FIRST batch unit must still be >= 1800 s after the last original/amend admission
+and old routes must stay >= 1800 s after the last batch admission (original periodic spacing preserved).
+
+Code is reject-only: SKU / quantity / resale price come from the MARKET AI decision object (owner server nonce + TTL,
+catalog/demand source binding, raw invocation capture). Code never chooses.
+"""
+import hashlib
+import importlib.util
+import json
+import math
+from pathlib import Path
+import sqlite3
+import time
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[2]
+BATCH_ID = 'owner-batch-1575881874717548565'
+BATCH_SCHEMA_VERSION = 'owner-finite-batch-amendment-v1'
+ORIGINAL_INIT_ID = '220c8154419839e0ba505ae653543794'
+DB_REL = '.kit/recurring_trade_100_v1.sqlite3'
+CAP_WEI = 100 * 10**18
+CREDIT_WEI = 10**15
+REVIEW_SECONDS = 1800
+# no arbitrary unit ceiling: every unit costs >= 1 credit, so the lifetime cap itself bounds any finite batch
+MAX_FINITE_UNITS = CAP_WEI // CREDIT_WEI
+DECISION_SCHEMA = 'owner-batch-market-decision-v1'
+DECISION_PROVENANCE = 'owned-invocation-capture:operatorclient->Mind'
+DEMAND_KINDS_OK = frozenset({'customer_request'})
+DEMAND_KINDS_REFUSED = frozenset({'purchase_refusal', 'seller_ad', 'past_settlement'})
+DECISION_KEYS = frozenset({'schema', 'lease_id', 'server_nonce', 'catalog_snapshot_sha256', 'demand_source_sha256',
+                           'demand_source_id', 'demand_kind', 'sku', 'customer_explicit_qty', 'customer_conditions',
+                           'proposed_purchase_qty', 'proposed_purchase_qty_label', 'resale_credits', 'rationale'})
+QTY_LABEL = 'inventory_estimate_not_customer_order'
+
+
+class Halt(Exception):
+    """Batch stops; nothing further is admitted. Message is the exact reason."""
+
+
+def canon(x):
+    return json.dumps(x, sort_keys=True, separators=(',', ':'), ensure_ascii=False).encode('utf-8')
+
+
+def sha(b):
+    return hashlib.sha256(b if isinstance(b, bytes) else canon(b)).hexdigest()
+
+
+def _load(name, path):
+    spec = importlib.util.spec_from_file_location(name, path)
+    m = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(m)
+    return m
+
+
+# reuse the verified reject-only quote gate bytes (no Opus-authored pricing policy)
+nt = _load('owner_batch_native_transport', HERE / 'native_transport.py')
+QUOTE_GATE_PATH = HERE.parent / 'SCOPE_EXPANSION_1575830041672032368' / 'scope_quote_gate.py'
+qg = _load('owner_batch_quote_gate', QUOTE_GATE_PATH)
+assert qg.CAP_WEI == CAP_WEI and qg.CREDIT_WEI == CREDIT_WEI
+
+
+# ---- exact wei arithmetic in SQLite (split at 10**12; 1e20 overflows int64)
+_E12 = 10**12
+CAP_HI = CAP_WEI // _E12
+
+
+def _hi(x):
+    return f"(case when length({x}) > 12 then cast(substr({x}, 1, length({x}) - 12) as integer) else 0 end)"
+
+
+def _lo(x):
+    return f"cast(substr({x}, -12) as integer)"
+
+
+def _exceeds(tables, new):
+    h = ' + '.join([f"(select coalesce(sum({_hi('total_wei')}), 0) from {t})" for t in tables] + [_hi(new)])
+    lo = ' + '.join([f"(select coalesce(sum({_lo('total_wei')}), 0) from {t})" for t in tables] + [_lo(new)])
+    return f"(({h}) + ({lo}) / {_E12} > {CAP_HI} or (({h}) + ({lo}) / {_E12} = {CAP_HI} and ({lo}) % {_E12} > 0))"
+
+
+def _unresolved(pairs):
+    return '(' + ' or '.join(f"exists(select 1 from {i} x where not exists(select 1 from {o} y where y.intent_id = x.id "
+                              f"and y.status = 'confirmed'))" for i, o in pairs) + ')'
+
+
+def _cross(t, new='new'):
+    return (f"exists(select 1 from {t} x where x.quote_id = {new}.quote_id "
+            f"or (x.address = {new}.address and x.chain_id = {new}.chain_id and x.nonce = {new}.nonce))")
+
+
+def _close(t, new='new'):
+    return f"exists(select 1 from {t} x where x.created > {new}.created - {REVIEW_SECONDS})"
+
+
+def batch_ddl(has_amend):
+    old = ['intents'] + (['amend_intents'] if has_amend else [])
+    pairs = [('intents', 'outcomes')] + ([('amend_intents', 'amend_outcomes')] if has_amend else [])
+    allp = pairs + [('batch_units', 'batch_outcomes')]
+    every = old + ['batch_units']
+    ddl = [
+        """create table batch_amendment(id integer primary key check(id = 1), version text not null,
+            batch_id text not null, base_init_id text not null, record blob not null, record_sha256 text not null,
+            created real not null)""",
+        """create table batch_revocations(id integer primary key, reason text not null, at real not null)""",
+        """create table batch_leases(id text primary key, max_units integer not null check(max_units between 1 and """
+        + str(MAX_FINITE_UNITS) + """), opened real not null, expires real not null check(expires > opened))""",
+        """create table batch_nonces(nonce text primary key, lease_id text not null references batch_leases(id),
+            catalog_snapshot_sha256 text not null, demand_source_sha256 text not null, issued real not null,
+            ttl integer not null check(ttl between 1 and 900))""",
+        """create table batch_decisions(id integer primary key, lease_id text not null references batch_leases(id),
+            server_nonce text not null unique references batch_nonces(nonce), provenance text not null,
+            raw_capture blob not null, raw_sha256 text not null, decision blob not null, sku text not null,
+            demand_source_id text not null, customer_explicit_qty integer, proposed_qty integer not null
+            check(proposed_qty between 1 and """ + str(MAX_FINITE_UNITS) + """), recorded real not null,
+            unique(lease_id, demand_source_id))""",
+        """create table batch_units(id integer primary key check(id >= 1), lease_id text not null
+            references batch_leases(id), decision_id integer not null references batch_decisions(id),
+            unit_index integer not null check(unit_index >= 1), sku text not null, quote_id text not null unique,
+            credits text not null, address text not null, chain_id integer not null, nonce text not null,
+            max_gas_wei text not null, total_wei text not null check(total_wei glob '[1-9]*'
+            and total_wei not glob '*[^0-9]*'), status text not null check(status in ('presign', 'signed')),
+            signed_hash text unique, created real not null, signed_at real,
+            unique(decision_id, unit_index), unique(address, chain_id, nonce))""",
+        """create table batch_outcomes(intent_id integer primary key references batch_units(id), status text not null
+            check(status in ('confirmed', 'unknown')), tx_hash text, facts blob not null, recorded real not null)""",
+    ]
+    ddl += [f"create trigger {t}_no_{op} before {op} on {t} begin select raise(abort, 'immutable'); end"
+            for t in ('batch_amendment', 'batch_revocations', 'batch_leases', 'batch_nonces', 'batch_decisions',
+                      'batch_outcomes') for op in ('update', 'delete')]
+    ddl += [
+        "create trigger batch_units_no_delete before delete on batch_units begin select raise(abort, 'immutable'); end",
+        """create trigger batch_units_one_transition before update on batch_units when not (((old.status = 'presign'
+            and new.status = 'signed' and new.address is old.address and new.chain_id is old.chain_id
+            and new.nonce is old.nonce) or (old.status = 'presign' and new.status = 'presign'
+            and new.signed_hash is null and new.signed_at is null
+            and old.address = 'native:shop' and old.chain_id = 0 and old.nonce = 'presign:' || old.quote_id
+            and exists(select 1 from batch_tx_intents i where i.unit_id = old.id and i.address = new.address
+                       and i.chain_id = new.chain_id and i.nonce = new.nonce)))
+            and old.signed_hash is null
+            and (new.status = 'presign' or (new.signed_hash is not null and new.signed_at is not null))
+            and new.id is old.id and new.lease_id is old.lease_id
+            and new.decision_id is old.decision_id and new.unit_index is old.unit_index and new.sku is old.sku
+            and new.quote_id is old.quote_id and new.credits is old.credits and new.max_gas_wei is old.max_gas_wei
+            and new.total_wei is old.total_wei and new.created is old.created)
+            begin select raise(abort, 'immutable'); end""",
+        f"""create trigger batch_guard before insert on batch_units begin
+            select raise(abort, 'batch: amendment missing or revoked')
+                where (select count(*) from batch_amendment) != 1 or exists(select 1 from batch_revocations);
+            select raise(abort, 'batch: lease missing or expired')
+                where not exists(select 1 from batch_leases l where l.id = new.lease_id and new.created >= l.opened
+                                 and new.created < l.expires);
+            select raise(abort, 'batch: decision not bound to this lease/sku')
+                where not exists(select 1 from batch_decisions d where d.id = new.decision_id
+                                 and d.lease_id = new.lease_id and d.sku = new.sku);
+            select raise(abort, 'batch: unit beyond MARKET AI proposed finite qty')
+                where new.unit_index > (select proposed_qty from batch_decisions where id = new.decision_id);
+            select raise(abort, 'batch: unit beyond explicit customer qty for this source')
+                where (select customer_explicit_qty from batch_decisions where id = new.decision_id) is not null
+                  and new.unit_index > (select customer_explicit_qty from batch_decisions where id = new.decision_id);
+            select raise(abort, 'batch: demand source already consumed by another decision')
+                where exists(select 1 from batch_units u join batch_decisions d on d.id = u.decision_id
+                             where u.decision_id != new.decision_id and d.demand_source_id =
+                             (select demand_source_id from batch_decisions where id = new.decision_id));
+            select raise(abort, 'batch: lease max units reached')
+                where (select count(*) from batch_units where lease_id = new.lease_id)
+                      >= (select max_units from batch_leases where id = new.lease_id);
+            select raise(abort, 'global: unresolved/UNKNOWN intent in any route') where {_unresolved(allp)};
+            select raise(abort, 'global: quote/nonce already used by another route')
+                where {' or '.join(_cross(t) for t in old)};
+            select raise(abort, 'global: lifetime 100 tOKRW all-in exceeded') where {_exceeds(every, 'new.total_wei')};
+            select raise(abort, 'global: original periodic spacing < 1800 s since last original/amend admission')
+                where {' or '.join(_close(t) for t in old)};
+            select raise(abort, 'batch: clock regression')
+                where exists(select 1 from batch_units x where x.created > new.created);
+        end""",
+        """create trigger batch_outcome_matches before insert on batch_outcomes
+            when new.status = 'confirmed' and not exists(select 1 from batch_units a where a.id = new.intent_id
+                 and a.status = 'signed' and a.signed_hash = new.tx_hash)
+            begin select raise(abort, 'outcome must match the signed batch unit'); end""",
+    ]
+    ddl.append(ENSURE_NATIVE_SCHEMA)                   # nt.ensure_schema(con) runs here, same migration transaction
+    ddl.append(f"""create trigger batch_tx_intent_guard before insert on batch_tx_intents begin
+            select raise(abort, 'global: actual nonce already used by another route')
+                where {' or '.join(f"exists(select 1 from {t} x where lower(x.address) = lower(new.address) and "
+                                   f"x.chain_id = new.chain_id and x.nonce = new.nonce)" for t in old)}
+                   or exists(select 1 from batch_units x where x.id != new.unit_id
+                             and lower(x.address) = lower(new.address) and x.chain_id = new.chain_id
+                             and x.nonce = new.nonce)
+                   or exists(select 1 from batch_tx_intents x where lower(x.address) = lower(new.address)
+                             and x.chain_id = new.chain_id and x.nonce = new.nonce);
+            select raise(abort, 'batch: actual tx total above unit reservation')
+                where cast(new.total_wei as integer) > (select cast(total_wei as integer) from batch_units
+                                                        where id = new.unit_id);
+        end""")
+    for t in old:                                      # ADDED triggers: old routes count batch liabilities
+        ddl.append(f"""create trigger batch_liability_{t} before insert on {t} begin
+            select raise(abort, 'global: unresolved/UNKNOWN batch unit')
+                where {_unresolved([('batch_units', 'batch_outcomes')])};
+            select raise(abort, 'global: quote/nonce already used by the batch route') where {_cross('batch_units')}
+                or exists(select 1 from batch_tx_intents x where lower(x.address) = lower(new.address)
+                          and x.chain_id = new.chain_id and x.nonce = new.nonce)
+                or exists(select 1 from batch_units x where lower(x.address) = lower(new.address)
+                          and x.chain_id = new.chain_id and x.nonce = new.nonce);
+            select raise(abort, 'global: lifetime 100 tOKRW all-in exceeded (incl. batch)')
+                where {_exceeds(every, 'new.total_wei')};
+            select raise(abort, 'global: periodic spacing < 1800 s since last batch admission')
+                where {_close('batch_units')};
+        end""")
+    return ddl
+
+
+ENSURE_NATIVE_SCHEMA = None                            # sentinel in batch_ddl: call nt.ensure_schema(con)
+
+
+def _tables(con):
+    return {r[0] for r in con.execute("select name from sqlite_master where type in ('table', 'trigger')")}
+
+
+def connect(path, timeout=2.0):
+    con = sqlite3.connect(f'file:{Path(path).as_posix()}?mode=rw', uri=True, timeout=timeout, isolation_level=None)
+    con.execute('pragma foreign_keys = on')
+    return con
+
+
+def _original_guard():
+    return _load('owner_batch_original_guard', ROOT / 'recurring_trade_guard.py')
+
+
+def read_anchor(marker_path):
+    """The original immutable init marker (<db>.init.json written once by RecurringLedger.initialize), read-only."""
+    try:
+        return json.loads(Path(marker_path).read_text(encoding='utf-8'))
+    except (OSError, ValueError):
+        return None
+
+
+def _money_snapshot(con, names):
+    """Every original row + counters (authority, intents, outcomes, and scope-amendment rows if present)."""
+    return {t: [list(r) for r in con.execute(f'select * from {t} order by rowid')]
+            for t in ('authority', 'intents', 'outcomes', 'amend_intents', 'amend_outcomes') if t in names}
+
+
+def install(con, init_id, record, now, *, anchor=None):
+    """Additive migration in one IMMEDIATE transaction. Refuses a foreign DB/init, a DB whose original schema is not
+    the exact RecurringLedger.initialize schema, a missing/foreign immutable init marker (anchor), and any record
+    whose accepted is not True. nt.ensure_schema runs inside the SAME transaction. Never drops anything; proves every
+    original row/counter is identical before commit. Returns the before/after proof."""
+    names = _tables(con)
+    if 'authority' not in names or 'intents' not in names:
+        raise Halt('not the recurring_trade_100 ledger (authority/intents missing)')
+    row = con.execute('select init_id from authority where id = 1').fetchone()
+    if row is None or row[0] != init_id:
+        raise Halt(f'init_id mismatch: db={row and row[0]} expected={init_id}')
+    rg = _original_guard()
+    if con.execute('select scope, init_id from authority').fetchall() != [(rg.SCOPE, init_id)]:
+        raise Halt('original authority row is not the original scope/init')
+    ref = sqlite3.connect(':memory:')
+    try:
+        ref.executescript(rg.SCHEMA)
+        want = [r for r in ref.execute("select type, name, sql from sqlite_master") if not r[1].startswith('sqlite_')]
+    finally:
+        ref.close()
+    have = set(con.execute("select type, name, sql from sqlite_master"))
+    if not want or not all(x in have for x in want):
+        raise Halt('original initialization schema missing or altered')
+    if not (isinstance(anchor, dict) and set(anchor) == {'scope', 'init_id', 'db'} and anchor['scope'] == rg.SCOPE
+            and anchor['init_id'] == init_id and anchor['db'] == Path(DB_REL).name):
+        raise Halt('original immutable init anchor missing or mismatched')
+    if not isinstance(record, dict) or record.get('accepted') is not True:
+        raise Halt('install_record_not_accepted')
+    if 'batch_amendment' in names:
+        raise Halt('batch amendment already installed')
+    before = sorted(r for r in con.execute("select type, name, sql from sqlite_master"))
+    con.execute('begin immediate')
+    try:
+        money_before = _money_snapshot(con, names)
+        for s in batch_ddl('amend_intents' in names):
+            if s is ENSURE_NATIVE_SCHEMA:
+                nt.ensure_schema(con)
+            else:
+                con.execute(s)
+        con.execute('insert into batch_amendment values (1, ?, ?, ?, ?, ?, ?)',
+                    (BATCH_SCHEMA_VERSION, BATCH_ID, init_id, canon(record), sha(record), now))
+        after = {(t, n, s) for t, n, s in con.execute("select type, name, sql from sqlite_master")}
+        assert all(x in after for x in before), 'pre-existing schema object changed'
+        assert {'batch_pay_bindings', 'batch_tx_intents'} <= {n for _, n, _ in after}, 'native schema missing'
+        money_after = _money_snapshot(con, names)
+        assert money_after == money_before, 'original rows/counters changed'
+        con.execute('commit')
+    except BaseException:
+        con.execute('rollback')
+        raise
+    return dict(original_rows_sha256_before=sha(money_before), original_rows_sha256_after=sha(money_after),
+                original_counts={t: len(v) for t, v in money_before.items()}, native_schema_in_same_tx=True)
+
+
+def open_lease(con, lease_id, max_units, opened, ttl_s):
+    con.execute('insert into batch_leases values (?, ?, ?, ?)', (lease_id, max_units, opened, opened + ttl_s))
+
+
+def issue_nonce(con, lease_id, catalog_sha, demand_sha, now, ttl=600):
+    """Owner-server nonce binding a single MARKET AI decision to the lease + exact catalog/demand snapshots."""
+    nonce = 'bn-' + hashlib.sha256(f'{lease_id}|{catalog_sha}|{demand_sha}|{now}|{time.perf_counter_ns()}'.encode()
+                                   ).hexdigest()[:32]
+    con.execute('insert into batch_nonces values (?, ?, ?, ?, ?, ?)', (nonce, lease_id, catalog_sha, demand_sha,
+                                                                       now, ttl))
+    return nonce
+
+
+def _int(v, lo=None):
+    return type(v) is int and (lo is None or v >= lo)
+
+
+def decision_problem(d):
+    if not isinstance(d, dict) or set(d) != DECISION_KEYS or d['schema'] != DECISION_SCHEMA:
+        return 'decision_shape'
+    if d['demand_kind'] in DEMAND_KINDS_REFUSED or d['demand_kind'] not in DEMAND_KINDS_OK:
+        return 'not_customer_demand'
+    q = d['customer_explicit_qty']
+    if q is not None and not _int(q, 1):
+        return 'explicit_qty_malformed'
+    p = d['proposed_purchase_qty']
+    if not _int(p, 1) or p > MAX_FINITE_UNITS:
+        return 'proposed_qty_not_finite'
+    if q is not None and p > q:
+        return 'proposed_qty_exceeds_explicit_customer_qty'
+    if d['proposed_purchase_qty_label'] != QTY_LABEL:
+        return 'qty_label'
+    c = d['customer_conditions']
+    if not isinstance(c, dict) or set(c) != {'grade', 'max_credits', 'min_life_s'}:
+        return 'conditions_shape'
+    if c['grade'] is not None and not (isinstance(c['grade'], str) and c['grade']):
+        return 'grade_malformed'
+    for k in ('max_credits', 'min_life_s'):
+        if c[k] is not None and not _int(c[k], 1):
+            return f'{k}_malformed'
+    if not _int(d['resale_credits'], 1):
+        return 'resale_malformed'
+    if not all(isinstance(d[k], str) and d[k] for k in ('sku', 'demand_source_id', 'server_nonce', 'lease_id')):
+        return 'ids_malformed'
+    return None
+
+
+def record_decision(con, raw_text, now):
+    """Trusted writer for the captured operatorclient->Mind response TEXT. The decision must carry a live,
+    unconsumed owner nonce bound to the same lease/catalog/demand snapshot. Consumption == unique row."""
+    try:
+        start, end = raw_text.index('{'), raw_text.rindex('}') + 1
+        d = json.loads(raw_text[start:end])
+    except ValueError:
+        raise Halt('decision_unparseable')
+    p = decision_problem(d)
+    if p:
+        raise Halt(p)
+    n = con.execute('select lease_id, catalog_snapshot_sha256, demand_source_sha256, issued, ttl from batch_nonces '
+                    'where nonce = ?', (d['server_nonce'],)).fetchone()
+    if n is None:
+        raise Halt('nonce_unknown')
+    if (n[0], n[1], n[2]) != (d['lease_id'], d['catalog_snapshot_sha256'], d['demand_source_sha256']):
+        raise Halt('nonce_binding_mismatch')
+    if not n[3] <= now < n[3] + n[4]:
+        raise Halt('nonce_expired')
+    try:
+        cur = con.execute('insert into batch_decisions(lease_id, server_nonce, provenance, raw_capture, raw_sha256, '
+                          'decision, sku, demand_source_id, customer_explicit_qty, proposed_qty, recorded) '
+                          'values (?,?,?,?,?,?,?,?,?,?,?)',
+                          (d['lease_id'], d['server_nonce'], DECISION_PROVENANCE, raw_text.encode(),
+                           sha(raw_text.encode()), canon(d), d['sku'], d['demand_source_id'],
+                           d['customer_explicit_qty'], d['proposed_purchase_qty'], now))
+    except sqlite3.IntegrityError as e:
+        raise Halt(f'decision_replay_or_duplicate_source: {e}')
+    return cur.lastrowid
+
+
+def ledger_status(con):
+    """Fresh read-only all-in status across every route; UNKNOWN anywhere => unresolved."""
+    names = _tables(con)
+    tabs = [t for t in ('intents', 'amend_intents', 'batch_units') if t in names]
+    spent = sum(int(r[0]) for t in tabs for r in con.execute(f'select total_wei from {t}'))
+    pairs = [('intents', 'outcomes'), ('amend_intents', 'amend_outcomes'), ('batch_units', 'batch_outcomes')]
+    unresolved = sum(con.execute(f"select count(*) from {i} x where not exists(select 1 from {o} y where "
+                                 f"y.intent_id = x.id and y.status = 'confirmed')").fetchone()[0]
+                     for i, o in pairs if i in names)
+    return dict(committed_wei=spent, remaining_wei=CAP_WEI - spent, unresolved=unresolved)
+
+
+def _admit(con, lease_id, decision_id, idx, sku, q, max_gas_wei, now):
+    """ONE immediate transaction: batch_units row + (native quotes) the frozen pay binding. Native quotes carry a
+    placeholder identity; the actual (address, chain, nonce) is persisted by BatchLedger.sign before signing."""
+    if not (_int(max_gas_wei, 0) and _int(q.get('total'), 1)):
+        raise Halt('admission_inputs_malformed')
+    total = q['total'] * CREDIT_WEI + max_gas_wei
+    if 'pay' in q:            # native: server placeholder only; BatchLedger.sign binds the actual signer identity
+        ident = ('native:shop', 0, f"presign:{q['qid']}")
+    else:                     # explicit fixture kit only
+        ident = (q['address'], q['chain_id'], str(q['nonce']))
+    con.execute('begin immediate')
+    try:
+        cur = con.execute('insert into batch_units(lease_id, decision_id, unit_index, sku, quote_id, credits, address, '
+                          'chain_id, nonce, max_gas_wei, total_wei, status, created) values (?,?,?,?,?,?,?,?,?,?,?,?,?)',
+                          (lease_id, decision_id, idx, sku, q['qid'], str(q['total']), *ident, str(max_gas_wei),
+                           str(total), 'presign', now))
+        if 'pay' in q:
+            nt.bind_pay(con, cur.lastrowid, q, now)
+        con.execute('commit')
+        return cur.lastrowid
+    except BaseException:
+        con.execute('rollback')
+        raise
+
+
+def _gas_inputs_problem(gas_reserve_credits, max_gas_wei):
+    if not (_int(gas_reserve_credits, 0) and _int(max_gas_wei, 0)):
+        return 'gas_inputs_not_nonnegative_int'
+    if gas_reserve_credits < -(-max_gas_wei // CREDIT_WEI):
+        return 'gas_reserve_credits_below_ceil_max_gas_wei'
+    return None
+
+
+# ---- BUY_HOLD (owner 1575912758547845241 '1 ㄱㄱ' -> parent option 1: acquire + hold now, sale wiring in parallel)
+# Trust boundary: a Python dict is NOT cryptographic authority. Only the parent verifiedOwnerScope launch code (which
+# checked the fixed owner message/provenance and the accepted source manifest) may construct hold_approval; a raw
+# CLI/caller mode string grants nothing. run_batch re-checks every field and the CURRENT source hashes.
+SELL_READY = 'sell_ready'
+HOLD_MODE = 'hold_pending_registration'
+HOLD_STATE = 'held_pending_registration'
+HOLD_SCHEMA_VERSION = 'owner-hold-receipts-v1'
+HOLD_OWNER_MESSAGE_ID = '1575912758547845241'
+HOLD_PARENT_MESSAGE_ID = '1575881874717548565'
+HOLD_APPROVAL_TEXT = '1 ㄱㄱ'
+HOLD_PROVENANCE = 'parent_verified_owner_scope'
+HOLD_APPROVAL_KEYS = frozenset({'accepted', 'owner_message_id', 'parent_message_id', 'approval_text',
+                                'clarification_option', 'acquisition_mode', 'provenance', 'decision_id',
+                                'catalog_snapshot_sha256', 'source_sha256'})
+HOLD_SOURCES = ('owner_batch.py', 'native_transport.py')
+HOLD_KINDS = frozenset({'goods', 'food'})
+CERT_SHOP = 'kimchyoungman'
+KIT_SCRIPTS = ROOT.parents[2] / 'scripts/round4'
+
+
+def source_sha256_now():
+    return {n: hashlib.sha256((HERE / n).read_bytes()).hexdigest() for n in HOLD_SOURCES}
+
+
+def catalog_sha256(snapshot):
+    """Catalog binding rule. RAW (bytes/str): sha256 of the exact raw UTF-8 bytes, the same digest the decision
+    snapshot/capture records for catalog_raw.json. LEGACY FIXTURE FORMAT (dict): sha256 of canon(snapshot object);
+    kept only for existing canonical-dict fixtures, never claimed equal to a raw-bytes hash."""
+    if isinstance(snapshot, (bytes, str)):
+        return hashlib.sha256(_raw_bytes(snapshot)).hexdigest()
+    return sha(snapshot)
+
+
+def _raw_bytes(raw):
+    return raw.encode('utf-8') if isinstance(raw, str) else bytes(raw)
+
+
+def _strict_pairs(pairs):
+    keys = [k for k, _ in pairs]
+    if len(keys) != len(set(keys)):
+        raise ValueError('duplicate_key')
+    return dict(pairs)
+
+
+def _reject_constant(c):
+    raise ValueError('nonfinite_constant:' + c)
+
+
+def _finite_catalog_float(value):
+    import math
+    result = float(value)
+    if not math.isfinite(result):
+        raise ValueError('nonfinite_number')
+    return result
+
+
+def strict_catalog(raw):
+    """Strict decode of raw catalog bytes: utf-8, JSON without duplicate keys / NaN / Infinity, a catalog list."""
+    try:
+        obj = json.loads(_raw_bytes(raw).decode('utf-8'), object_pairs_hook=_strict_pairs,
+                         parse_constant=_reject_constant, parse_float=_finite_catalog_float)
+    except (UnicodeDecodeError, ValueError) as e:
+        raise Halt(f'hold_admission:catalog_raw_malformed:{e}')
+    if not isinstance(obj, dict) or not isinstance(obj.get('catalog'), list):
+        raise Halt('hold_admission:catalog_snapshot_shape')
+    return obj
+
+
+def hold_approval_problem(a, decision_id, d):
+    if not isinstance(a, dict) or set(a) != HOLD_APPROVAL_KEYS:
+        return 'shape'
+    want = dict(accepted=True, owner_message_id=HOLD_OWNER_MESSAGE_ID, parent_message_id=HOLD_PARENT_MESSAGE_ID,
+                approval_text=HOLD_APPROVAL_TEXT, clarification_option=1, acquisition_mode=HOLD_MODE,
+                provenance=HOLD_PROVENANCE)
+    for k, v in want.items():
+        if a[k] is not v and not (type(a[k]) is type(v) and a[k] == v):
+            return f'{k}_mismatch'
+    if type(a['decision_id']) is not int or a['decision_id'] != decision_id:
+        return 'decision_id_mismatch'
+    if a['catalog_snapshot_sha256'] != d.get('catalog_snapshot_sha256'):
+        return 'catalog_snapshot_sha256_mismatch'
+    if a['source_sha256'] != source_sha256_now():
+        return 'source_sha256_mismatch'
+    return None
+
+
+def protocol_admission(snapshot, sku, decision_catalog_sha):
+    """prePurchaseEligibility for hold mode (NOT sell readiness): the same fresh catalog snapshot the decision is
+    bound to, the selected SKU exactly once with legal kind goods/food, and the hash-pinned native wire available."""
+    if isinstance(snapshot, (bytes, bytearray, str)):
+        fmt = 'raw_utf8_bytes'
+        if catalog_sha256(bytes(snapshot) if isinstance(snapshot, bytearray) else snapshot) != decision_catalog_sha:
+            raise Halt('hold_admission:catalog_snapshot_sha256_mismatch')       # hash BEFORE decode; never rehash
+        snapshot = strict_catalog(snapshot)
+    else:
+        fmt = 'legacy_fixture_canonical_dict'
+        if not isinstance(snapshot, dict) or not isinstance(snapshot.get('catalog'), list):
+            raise Halt('hold_admission:catalog_snapshot_shape')
+        if catalog_sha256(snapshot) != decision_catalog_sha:
+            raise Halt('hold_admission:catalog_snapshot_sha256_mismatch')
+    hits = [x for x in snapshot['catalog'] if isinstance(x, dict) and x.get('sku') == sku]
+    if len(hits) != 1:
+        raise Halt(f'hold_admission:sku_occurrences:{len(hits)}')
+    kind = hits[0].get('kind')
+    if kind not in HOLD_KINDS:
+        raise Halt(f'hold_admission:unsupported_kind:{kind!r}')
+    try:
+        src = nt.native_source_sha()
+    except Exception as e:
+        raise Halt(f'hold_admission:native_wire_unavailable:{e}')
+    return dict(sku=sku, kind=kind, catalog_snapshot_sha256=decision_catalog_sha, native_source_sha256=src,
+                catalog_format=fmt)
+
+
+def _cert_kits():
+    import sys
+    if str(KIT_SCRIPTS) not in sys.path:
+        sys.path.insert(0, str(KIT_SCRIPTS))
+    import maroo
+    import market_kit
+    return maroo, market_kit
+
+
+def hold_market_address():
+    """The market's cert-signing address (checkout_closure.market_address: live finance snapshot, read-only)."""
+    import sys
+    if str(HERE) not in sys.path:
+        sys.path.insert(0, str(HERE))
+    import checkout_closure
+    try:
+        return checkout_closure.market_address(ROOT)
+    except Exception as e:
+        raise Halt(f'hold_market_address_unavailable:{e}')
+
+
+def hold_cert_problem(unit, sku, kind, market_address):
+    """Authentic certificate: exact market_kit.check_accept rule maroo.verify(market, sig, canon(cert)) plus binding
+    of shop/sku/unit/kind/expires_at to the quoted (or inventory) unit. Signature presence alone is never enough."""
+    if not isinstance(unit, dict) or unit.get('sku') != sku:
+        return 'unit_shape'
+    if unit.get('kind', kind) != kind:
+        return 'unit_kind'
+    w = unit.get('cert')
+    if not isinstance(w, dict) or not isinstance(w.get('cert'), dict) or not isinstance(w.get('sig'), str):
+        return 'cert_missing'
+    c = w['cert']
+    if (c.get('shop'), c.get('sku'), c.get('unit'), c.get('kind')) != (CERT_SHOP, sku, unit.get('unit'), kind):
+        return 'cert_binding'
+    if not isinstance(c.get('grade'), str) or not c['grade'] or c['grade'] != unit.get('grade'):
+        return 'cert_grade_binding'
+    if 'expires_at' not in c or c['expires_at'] != unit.get('expires_at'):
+        return 'cert_expiry_binding'
+    maroo, mk = _cert_kits()
+    try:
+        ok = maroo.verify(market_address, w['sig'], mk.canon(c)) is True
+    except Exception:
+        ok = False
+    return None if ok else 'cert_signature'
+
+
+HOLD_DDL = [
+    """create table batch_hold_install(id integer primary key check(id = 1), version text not null,
+        record blob not null, record_sha256 text not null, created real not null)""",
+    """create table batch_hold_receipts(id integer primary key, unit_id integer not null unique
+        references batch_units(id), decision_id integer not null references batch_decisions(id),
+        unit_index integer not null, sku text not null, quote_id text not null unique, tx_hash text not null unique,
+        state text not null check(state = 'held_pending_registration'), ready integer not null check(ready = 0),
+        acquisition_mode text not null check(acquisition_mode = 'hold_pending_registration'),
+        facts blob not null, facts_sha256 text not null, cert blob not null, cert_sha256 text not null,
+        approval blob not null, approval_sha256 text not null, catalog_snapshot_sha256 text not null,
+        recorded real not null)""",
+    """create trigger batch_hold_receipt_confirmed before insert on batch_hold_receipts
+        when not exists(select 1 from batch_units u join batch_outcomes o on o.intent_id = u.id
+                        where u.id = new.unit_id and u.status = 'signed' and o.status = 'confirmed'
+                        and o.tx_hash = new.tx_hash and u.signed_hash = new.tx_hash and u.quote_id = new.quote_id
+                        and u.decision_id = new.decision_id and u.sku = new.sku)
+        begin select raise(abort, 'hold receipt must match a confirmed signed batch unit'); end""",
+] + [f"create trigger {t}_no_{op} before {op} on {t} begin select raise(abort, 'immutable'); end"
+     for t in ('batch_hold_install', 'batch_hold_receipts') for op in ('update', 'delete')]
+
+
+def hold_installed(con):
+    return {'batch_hold_install', 'batch_hold_receipts'} <= _tables(con)
+
+
+def _batch_snapshot(con, names):
+    return {t: [[v.hex() if isinstance(v, bytes) else v for v in r]
+                for r in con.execute(f'select * from {t} order by rowid')]
+            for t in sorted(names) if t.startswith('batch_') and t in {r[0] for r in con.execute(
+                "select name from sqlite_master where type = 'table'")}}
+
+
+def install_hold(con, record, now):
+    """Explicit additive migration for an EXISTING batch DB (and new DBs after install()): one IMMEDIATE transaction
+    that only CREATEs the hold tables/triggers. Proves every pre-existing schema object and every original + batch
+    row is identical before commit. Refuses accepted != True, a missing batch amendment, or a second install."""
+    names = _tables(con)
+    if 'batch_amendment' not in names:
+        raise Halt('batch_amendment_not_installed')
+    if not isinstance(record, dict) or record.get('accepted') is not True:
+        raise Halt('hold_install_record_not_accepted')
+    if 'batch_hold_install' in names or 'batch_hold_receipts' in names:
+        raise Halt('hold_already_installed')
+    before = sorted(con.execute("select type, name, sql from sqlite_master"))
+    con.execute('begin immediate')
+    try:
+        rows_before = (_money_snapshot(con, names), _batch_snapshot(con, names))
+        for s in HOLD_DDL:
+            con.execute(s)
+        con.execute('insert into batch_hold_install values (1, ?, ?, ?, ?)',
+                    (HOLD_SCHEMA_VERSION, canon(record), sha(record), now))
+        after = set(con.execute("select type, name, sql from sqlite_master"))
+        assert all(x in after for x in before), 'pre-existing schema object changed'
+        rows_after = (_money_snapshot(con, names), _batch_snapshot(con, names))
+        assert rows_after == rows_before, 'original/batch rows changed'
+        con.execute('commit')
+    except BaseException:
+        con.execute('rollback')
+        raise
+    return dict(rows_sha256_before=sha(rows_before), rows_sha256_after=sha(rows_after),
+                added=sorted(n for _, n, _ in after - set(before)))
+
+
+HOLD_INSTALL_KEYS = frozenset({'accepted', 'owner_message_id', 'source_sha256', 'init_id', 'lifetime_wei'})
+
+
+def hold_install_record_problem(con, record):
+    """The parent hold-install record must bind the fixed owner message, the immutable original init anchor id
+    (also equal to the DB authority/batch_amendment rows), the finite 100-credit lifetime and current sources."""
+    if not isinstance(record, dict) or set(record) != HOLD_INSTALL_KEYS or record['accepted'] is not True:
+        return 'shape'
+    if record['owner_message_id'] != HOLD_OWNER_MESSAGE_ID:
+        return 'owner_message_id_mismatch'
+    if record['init_id'] != ORIGINAL_INIT_ID:
+        return 'init_id_mismatch'
+    if type(record['lifetime_wei']) is not int or record['lifetime_wei'] != CAP_WEI:
+        return 'lifetime_wei_mismatch'
+    if record['source_sha256'] != source_sha256_now():
+        return 'source_sha256_mismatch'
+    names = _tables(con)
+    if 'batch_amendment' not in names:
+        return 'batch_amendment_not_installed'
+    if con.execute('select init_id from authority').fetchall() != [(ORIGINAL_INIT_ID,)]:
+        return 'db_authority_init_mismatch'
+    if con.execute('select base_init_id from batch_amendment').fetchall() != [(ORIGINAL_INIT_ID,)]:
+        return 'db_batch_amendment_init_mismatch'
+    return None
+
+
+def bind_hold_install(con, record, now):
+    """Run-time binding: install the additive hold tables once under a verified record, or, when already installed,
+    require the stored record to bind the same owner/init/lifetime (sources may legitimately be newer)."""
+    p = hold_install_record_problem(con, record)
+    if p:
+        raise Halt(f'hold_install_binding:{p}')
+    if not hold_installed(con):
+        return dict(installed_now=True, proof=install_hold(con, record, now))
+    rows = con.execute('select record from batch_hold_install').fetchall()
+    try:
+        stored = json.loads(rows[0][0]) if len(rows) == 1 else None
+    except ValueError:
+        stored = None
+    if not isinstance(stored, dict) or any(stored.get(k) != record[k] for k in
+                                           ('accepted', 'owner_message_id', 'init_id', 'lifetime_wei')):
+        raise Halt('hold_install_binding:stored_record_mismatch')
+    return dict(installed_now=False, stored_record_sha256=sha(stored))
+
+
+def _record_hold(con, uid, decision_id, d, q, tx, facts, approval, idx, now):
+    cert = facts['inventory_unit']['cert']
+    con.execute('insert into batch_hold_receipts(unit_id, decision_id, unit_index, sku, quote_id, tx_hash, state, '
+                'ready, acquisition_mode, facts, facts_sha256, cert, cert_sha256, approval, approval_sha256, '
+                'catalog_snapshot_sha256, recorded) values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
+                (uid, decision_id, idx, d['sku'], q['qid'], tx, HOLD_STATE, 0, HOLD_MODE, canon(facts), sha(facts),
+                 canon(cert), sha(cert), canon(approval), sha(approval), d['catalog_snapshot_sha256'], now))
+    return dict(unit_index=idx, qid=q['qid'], unit=q['unit']['unit'], tx=tx, cost=q['total'], ready=False,
+                state=HOLD_STATE, certificate_verified=True, facts_sha256=sha(facts))
+
+
+def run_batch(con, kit, decision_id, *, gas_reserve_credits, max_gas_wei, fresh_budget, readiness=None,
+              clock=time.time, acquisition_mode=SELL_READY, hold_approval=None, catalog_snapshot=None):
+    """Sequential units. Each unit: fresh budget -> checkout readiness (BEFORE pay) -> ONE authentic quote ->
+    reject-only gate -> atomic admission (+pay binding) -> pay the SAME quote's pay object -> verify the signer-persisted
+    signed row == returned tx -> confirm SAME quote -> actual unit facts == quote -> readiness again.
+    Native kits (kit.native is True) require a snapshot-bound decision. Non-native kits only with kit.fixture is True.
+    Any uncertainty halts the whole batch. Returns per-unit receipts; raises Halt with exact reason.
+
+    acquisition_mode='hold_pending_registration' (owner 1575912758547845241, option 1): NO sell readiness callback;
+    instead hold_approval + protocol_admission(catalog_snapshot) BEFORE any quote,
+    the authenticated quote before admission/pay (validating a certificate if supplied), and a mandatory
+    market-signed certificate + exact actual facts AFTER confirm. Every unit is recorded
+    ready=false / held_pending_registration in the append-only batch_hold_receipts table."""
+    if acquisition_mode not in (SELL_READY, HOLD_MODE):
+        raise Halt('acquisition_mode_unknown')
+    hold = acquisition_mode == HOLD_MODE
+    if not hold and (hold_approval is not None or catalog_snapshot is not None):
+        raise Halt('hold_inputs_without_hold_mode')
+    if not hold and not callable(readiness):
+        raise Halt('readiness_callback_missing')
+    native = getattr(kit, 'native', False) is True
+    if not native and getattr(kit, 'fixture', False) is not True:
+        raise Halt('kit_not_native_and_not_explicit_fixture')
+    if hold and not native:
+        raise Halt('hold_requires_native_kit')
+    g = _gas_inputs_problem(gas_reserve_credits, max_gas_wei)
+    if g:
+        raise Halt(g)
+    row = con.execute('select lease_id, decision, provenance from batch_decisions where id = ?',
+                      (decision_id,)).fetchone()
+    if row is None:
+        raise Halt('decision_missing')
+    lease_id, d = row[0], json.loads(row[1])
+    if native and row[2] != DECISION_PROVENANCE:
+        raise Halt('native_requires_snapshot_bound_decision')
+    if hold:
+        if not hold_installed(con):
+            raise Halt('hold_ledger_not_installed')
+        p = hold_approval_problem(hold_approval, decision_id, d)
+        if p:
+            raise Halt(f'hold_approval:{p}')
+        adm = protocol_admission(catalog_snapshot, d['sku'], d['catalog_snapshot_sha256'])
+        mkt = hold_market_address()
+    c = d['customer_conditions']
+    dm = dict(sku=d['sku'], grade=c['grade'], max_credits=c['max_credits'], min_life_s=c['min_life_s'],
+              resale_credits=d['resale_credits'])
+    if con.execute('select 1 from batch_units u join batch_decisions x on x.id = u.decision_id where '
+                   'x.demand_source_id = ? and u.decision_id != ?', (d['demand_source_id'], decision_id)).fetchone():
+        raise Halt('demand_source_already_consumed')
+    done = con.execute('select count(*) from batch_units where decision_id = ?', (decision_id,)).fetchone()[0]
+    receipts = []
+    for idx in range(done + 1, d['proposed_purchase_qty'] + 1):
+        st = ledger_status(con)
+        if st['unresolved']:
+            raise Halt(f'UNKNOWN/unresolved intents: {st["unresolved"]}')
+        fb = fresh_budget()
+        if not (isinstance(fb, dict) and _int(fb.get('remaining_wei'), 0) and fb.get('fresh') is True):
+            raise Halt('fresh_budget_unknown')
+        remaining = min(fb['remaining_wei'], st['remaining_wei'])
+        if not hold:
+            pre = readiness(d['sku'], None)
+            if pre is not True:
+                raise Halt(f'checkout_prepay_readiness_missing:{pre}')
+        try:
+            q = kit.quote(d['sku'])
+        except Exception as e:
+            raise Halt(f'quote_refused:{e}')
+        gate = qg.quote_gate(dm, q.get('unit'), q.get('total'), q.get('qid'), q.get('deadline'), gas_reserve_credits,
+                             now=clock())
+        if gate:
+            raise Halt(f'quote_gate:{gate}')
+        if q['total'] * CREDIT_WEI + max_gas_wei > remaining:
+            raise Halt('insufficient_remaining_budget')
+        if hold and q.get('unit', {}).get('cert') is not None:
+            cp = hold_cert_problem(q.get('unit'), d['sku'], adm['kind'], mkt)
+            if cp:
+                raise Halt(f'hold_quote_certificate:{cp}')               # before admission => zero intent/pay
+        try:
+            uid = _admit(con, lease_id, decision_id, idx, d['sku'], q, max_gas_wei, clock())
+        except sqlite3.IntegrityError as e:
+            raise Halt(f'admission_refused:{e}')
+        try:
+            tx = kit.pay(q) if native else kit.pay(q['qid'])
+        except Exception as e:
+            raise Halt(f'pay_outcome_UNKNOWN:{type(e).__name__}')    # unit stays presign => blocks everything
+        if native:
+            r0 = con.execute("select u.status, u.signed_hash from batch_units u join batch_tx_intents i on "
+                             "i.unit_id = u.id where u.id = ? and i.status = 'signed' and i.signed_hash = "
+                             "u.signed_hash and i.address = u.address and i.chain_id = u.chain_id and "
+                             "i.nonce = u.nonce", (uid,)).fetchone()
+            if not (isinstance(tx, str) and r0 == ('signed', tx.lower())):
+                raise Halt('pay_tx_not_the_signer_persisted_hash_UNKNOWN')
+        else:                                          # explicit fixture path only (no signer in the loop)
+            con.execute("update batch_units set status = 'signed', signed_hash = ?, signed_at = ? where id = ?",
+                        (tx, clock(), uid))
+        try:
+            facts = kit.confirm(q, tx) if native else kit.confirm(q['qid'])
+        except Exception as e:
+            con.execute("insert into batch_outcomes values (?, 'unknown', ?, ?, ?)",
+                        (uid, tx, canon({'error': type(e).__name__}), clock()))
+            raise Halt(f'confirm_UNKNOWN:{type(e).__name__}')
+        u = q['unit']
+        actual_ok = (isinstance(facts, dict) and facts.get('qid') == q['qid'] and facts.get('unit') == u['unit']
+                     and facts.get('sku') == d['sku'] and facts.get('grade') == u.get('grade')
+                     and facts.get('expires_at') == u.get('expires_at') and facts.get('cost') == q['total'])
+        if hold and actual_ok:
+            inv = facts.get('inventory_unit')
+            confirmed_now = clock()
+            exp = facts.get('expires_at')
+            life_known = type(exp) in (int, float) and math.isfinite(exp)
+            actual_ok = (isinstance(inv, dict)
+                         and (u.get('cert') is None or inv.get('cert') == u['cert'])
+                         and hold_cert_problem(inv, d['sku'], adm['kind'], mkt) is None
+                         and (adm['kind'] != 'food' or (life_known and exp > confirmed_now))
+                         and (c['min_life_s'] is None or
+                              (life_known and exp - confirmed_now >= c['min_life_s'])))
+        # A hold confirmation is durable only together with its truthful held receipt. If receipt
+        # persistence fails, roll back the outcome too: the signed unit remains UNKNOWN and blocks all routes.
+        if hold:
+            con.execute('begin immediate')
+        try:
+            con.execute('insert into batch_outcomes values (?, ?, ?, ?, ?)',
+                        (uid, 'confirmed' if actual_ok else 'unknown', tx, canon(facts if isinstance(facts, dict)
+                                                                                 else {'raw': repr(facts)}), clock()))
+            if hold:
+                receipt = (_record_hold(con, uid, decision_id, d, q, tx, facts, hold_approval, idx, clock())
+                           if actual_ok else None)
+                con.execute('commit')
+        except BaseException:
+            if hold and con.in_transaction:
+                con.execute('rollback')
+            raise
+        if not actual_ok:
+            raise Halt('confirmed_facts_mismatch_UNKNOWN')
+        if hold:
+            receipts.append(receipt)
+            continue
+        r = readiness(d['sku'], facts)
+        receipts.append(dict(unit_index=idx, qid=q['qid'], unit=u['unit'], tx=tx, cost=q['total'], ready=r))
+        if r is not True:
+            raise Halt(f'price_checkout_readiness_missing:{r}')
+    return receipts
+
+
+def native_price_readiness(root=ROOT):
+    """Existing native price producer: adaptive_price.bounds + sku_floor (read-only). Missing SKU => exact reason."""
+    ap = _load('owner_batch_adaptive_price', Path(root) / 'adaptive_price.py')
+
+    def ready(sku, facts):
+        try:
+            f = ap.sku_floor(ap.bounds(root), sku)
+        except Exception as e:
+            return f'adaptive_price_bounds_unreadable:{type(e).__name__}'
+        return True if f is not None else f'no_native_price_floor_for_{sku}'
+    return ready
+
+
+CHECKOUT_ACTIVATION_REL = 'evaluation/demand-pilot-50-claude/PARENT_ACTIVATION.json'   # generic_sku_checkout@6 loader
+CHECKOUT_LOGIC_REL = 'tools/generic_sku_checkout/logic.py'
+REGISTRY_KEYS = {'tool', 'logic_sha256', 'price_credits', 'journal_id', 'kind'}
+
+
+def checkout_readiness(root=ROOT):
+    """Exact loader paths of tools/.deprecated/generic_sku_checkout@6/logic.py (read-only, no JWT): accepted
+    activation, registry entry bound to the CURRENT generic_sku_checkout logic hash, journal file present."""
+    root = Path(root)
+
+    def ready(sku, facts=None):
+        try:
+            a = json.loads((root / CHECKOUT_ACTIVATION_REL).read_text(encoding='utf8'))
+            own = hashlib.sha256((root / CHECKOUT_LOGIC_REL).read_bytes()).hexdigest()
+        except (OSError, ValueError) as e:
+            return f'checkout_activation_unreadable:{type(e).__name__}'
+        if not isinstance(a, dict) or a.get('accepted') is not True or not isinstance(a.get('checkout_registry'), dict):
+            return 'checkout_activation_not_accepted'
+        r = a['checkout_registry'].get(sku)
+        if not isinstance(r, dict) or set(r) != REGISTRY_KEYS or r['tool'] != 'generic_sku_checkout' \
+                or r['logic_sha256'] != own or not _int(r['price_credits'], 1) or r['kind'] not in ('goods', 'food'):
+            return f'no_checkout_registry_for_{sku}'
+        if not (root / 'demand_checkout_records' / f'{sku}.json').is_file():
+            return f'no_checkout_journal_for_{sku}'
+        return True
+    return ready
+
+
+def combined_readiness(root=ROOT):
+    price, chk = native_price_readiness(root), checkout_readiness(root)
+
+    def ready(sku, facts=None):
+        p = price(sku, facts)
+        return chk(sku, facts) if p is True else p
+    return ready
+
+
+def checkout_producer_proposal(con, decision_id, root=ROOT):
+    """Producer for the AI-selected SKU/resale price: the exact registry entry the @6 loader requires. Price is the
+    recorded Market-AI resale_credits (no engineering price policy). NOT applied: the parent must merge it into
+    CHECKOUT_ACTIVATION_REL and create the journal via the existing checkout flow."""
+    d = json.loads(con.execute('select decision from batch_decisions where id = ?', (decision_id,)).fetchone()[0])
+    own = hashlib.sha256((Path(root) / CHECKOUT_LOGIC_REL).read_bytes()).hexdigest()
+    jid = 'ob-' + hashlib.sha256(f'{BATCH_ID}|{decision_id}|{d["sku"]}'.encode()).hexdigest()[:32]
+    return {'sku': d['sku'], 'entry': dict(tool='generic_sku_checkout', logic_sha256=own,
+                                          price_credits=d['resale_credits'], journal_id=jid, kind='goods'),
+            'journal_path': f'demand_checkout_records/{d["sku"]}.json', 'applied': False,
+            'missing': 'parent must merge entry into ' + CHECKOUT_ACTIVATION_REL + ' (accepted:true) and create the '
+                       'journal with the existing checkout flow; kind=goods is an assumption to confirm'}

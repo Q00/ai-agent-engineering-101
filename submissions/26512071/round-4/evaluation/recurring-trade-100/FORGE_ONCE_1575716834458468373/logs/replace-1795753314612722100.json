@@ -1,0 +1,224 @@
+{
+ "mode": "replace",
+ "at": 1795753315.4769673,
+ "generation_sha256": "519a55f2880828021a5c81afa45e15db326b6822fbae195cedbe2dc26e2f92a4",
+ "old": {
+  "pid": 65312,
+  "birth": 1795708736.8083
+ },
+ "launcher_parent": {
+  "pid": 64140,
+  "birth": 1795708736.6343,
+  "cmd": "\"C:\\Users\\qkrgk\\AppData\\Roaming\\uv\\python\\cpython-3.11-windows-x86_64-none\\python.exe\"  evaluation/recurring-trade-100/PARENT_FACTS_01_ACTOR.py",
+  "owned": false
+ },
+ "generation_children": [],
+ "owned_tree": [
+  {
+   "pid": 5956,
+   "ppid": 64140,
+   "birth": 1795708736.7957,
+   "cmd": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.venv\\Scripts\\python.exe -u C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\forum-engagement-claude\\activate.py"
+  },
+  {
+   "pid": 65312,
+   "ppid": 5956,
+   "birth": 1795708736.8083,
+   "cmd": "\"C:\\Users\\qkrgk\\AppData\\Local\\Programs\\Python\\Python312\\python.exe\" -u C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\forum-engagement-claude\\activate.py"
+  }
+ ],
+ "tunnel": {
+  "pid": 51876,
+  "birth": 1795607309.4915,
+  "public_url": "https://reconstruction-hundreds-nicholas-pickup.trycloudflare.com",
+  "live_birth": 1795607309.4915,
+  "cmdline_equal": true,
+  "connector": {
+   "hostname": "reconstruction-hundreds-nicholas-pickup.trycloudflare.com",
+   "ready_connections": 1,
+   "connector_id": "4c2822be-0c7e-49b0-ac79-b9c2c64b5268"
+  }
+ },
+ "listeners": [
+  {
+   "LocalAddress": "127.0.0.1",
+   "LocalPort": 18940,
+   "OwningProcess": 65312
+  },
+  {
+   "LocalAddress": "127.0.0.1",
+   "LocalPort": 18840,
+   "OwningProcess": 65312
+  }
+ ],
+ "unresolved": {
+  "lease_present": false,
+  "lease_used_present": false,
+  "errors": [],
+  "intents_without_result": [],
+  "results": {
+   "restock_result_Gee21123c.c1.json": "SETTLED",
+   "restock_result_Gfb75cab6.c1.json": "SETTLED"
+  },
+  "results_unknown": [],
+  "recurring_ledger": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.kit\\recurring_trade_100_v1.sqlite3",
+  "ledgers": {
+   "demand_led_small_lot_50_v1.sqlite3": {
+    "tables": [
+     "authority",
+     "intents",
+     "outcomes"
+    ],
+    "intents": 3,
+    "unresolved_intent_ids": []
+   },
+   "gas_budget_guard.sqlite3": {
+    "tables": [
+     "authority",
+     "intents"
+    ],
+    "intents": 1
+   },
+   "kimchi_one_unit_20261125.sqlite3": {
+    "tables": [
+     "authority",
+     "authority_scope",
+     "intents"
+    ],
+    "intents": 1
+   },
+   "recurring_trade_100_v1.sqlite3": {
+    "tables": [
+     "authority",
+     "intents",
+     "outcomes"
+    ],
+    "intents": 2,
+    "unresolved_intent_ids": []
+   }
+  },
+  "ledger_unresolved": {},
+  "unresolved": false
+ },
+ "restore_old_command": {
+  "cmdline": "cmd.exe /c \"C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\forum-engagement-claude\\run_runtime.cmd\"",
+  "sha256": "8ca5c8b5f0aa24e9cac238226b2b8642fd892bea221b8aff21851bde790b28a6",
+  "cwd": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4"
+ },
+ "live_gate": {
+  "marker": "FORGE_ONCE_1575716834458468373/forge_gate/v1",
+  "kind": "live",
+  "state": "OPEN",
+  "admission_exists": false,
+  "original_enter_exists": false,
+  "completion_exists": false,
+  "denied_events": 0,
+  "run_accepted": false
+ },
+ "stop": [],
+ "verdict": "GO",
+ "snapshots": {
+  "generation.json": "519a55f2880828021a5c81afa45e15db326b6822fbae195cedbe2dc26e2f92a4",
+  "runtime-restored.log": "9bb656ea67f7cbfb5523b2aebb4d43c331de71af430a4ef9217b9021934cc25e",
+  "runtime.log": "7843c40561186d27ca7e1425cfe81e29ccd80e656642bf933367099de3cbf3b2"
+ },
+ "kill": [
+  {
+   "pid": 65312,
+   "rc": 0
+  },
+  {
+   "pid": 5956,
+   "rc": 128
+  }
+ ],
+ "old_alive": [],
+ "tunnel_same_after_kill": true,
+ "spawn_pid": 3188,
+ "readback": {
+  "mode": "readback",
+  "at": 1795753356.7337348,
+  "generation": {
+   "pid": 43704,
+   "created": 1795753323.0857,
+   "signer_class": "signer.<locals>.RecurringSigner",
+   "toolbox_class": "installed.<locals>.DeskToolbox",
+   "public_url": "https://reconstruction-hundreds-nicholas-pickup.trycloudflare.com",
+   "tunnel_pid": 51876
+  },
+  "generation_sha256": "9d67f8d108b7307ec5c99ced97b876030268e34eb913a7aef39d6bf8113c562d",
+  "gate_marker": {
+   "marker": "FORGE_ONCE_1575716834458468373/forge_gate/v1",
+   "pid": 43704,
+   "toolbox_class": "forge_gate.GatedToolbox(installed.<locals>.DeskToolbox)",
+   "toolbox_mro": [
+    "forge_gate:forge_gate.GatedToolbox(installed.<locals>.DeskToolbox)",
+    "market_runtime:installed.<locals>.DeskToolbox",
+    "market_runtime:installed.<locals>.TestIsolatedToolbox",
+    "ops_memory:wrap.<locals>.MemoryToolbox",
+    "agent_kit:Toolbox",
+    "builtins:object"
+   ],
+   "signer_class": "signer.<locals>.RecurringSigner",
+   "checks": {
+    "toolbox_is_desk": true,
+    "toolbox_subclasses_sdk": true,
+    "signer_installed": true,
+    "utf8_runner_installed": true,
+    "forge_defined_only_on_sdk": true
+   },
+   "gate_config_kind": "live",
+   "env": {
+    "executable": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.venv\\Scripts\\python.exe",
+    "version": "3.12.10",
+    "pythonpath": [
+     "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4",
+     "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\scripts\\round4"
+    ],
+    "pythonpath_ok": true,
+    "hermes_modules": [],
+    "sitecustomize": null,
+    "no_user_site": true
+   },
+   "gate_status": {
+    "marker": "FORGE_ONCE_1575716834458468373/forge_gate/v1",
+    "kind": "live",
+    "state": "OPEN",
+    "admission_exists": false,
+    "original_enter_exists": false,
+    "completion_exists": false,
+    "denied_events": 0,
+    "run_accepted": false
+   }
+  },
+  "marker_pid_matches_generation": true,
+  "local_card_status": 200,
+  "public_card_equal_local": true,
+  "app_without_key_status": 401,
+  "app_authgate_refuses": true,
+  "tunnel_same": true,
+  "live_gate": {
+   "marker": "FORGE_ONCE_1575716834458468373/forge_gate/v1",
+   "kind": "live",
+   "state": "OPEN",
+   "admission_exists": false,
+   "original_enter_exists": false,
+   "completion_exists": false,
+   "denied_events": 0,
+   "run_accepted": false
+  },
+  "listeners": [
+   {
+    "LocalAddress": "127.0.0.1",
+    "LocalPort": 18940,
+    "OwningProcess": 43704
+   },
+   {
+    "LocalAddress": "127.0.0.1",
+    "LocalPort": 18840,
+    "OwningProcess": 43704
+   }
+  ],
+  "ok": true
+ }
+}

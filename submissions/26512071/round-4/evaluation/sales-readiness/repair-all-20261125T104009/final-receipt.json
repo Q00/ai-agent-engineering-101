@@ -1,0 +1,103 @@
+{
+  "verified_at": "2026-11-25T02:40:55.060857+00:00",
+  "status": "public_selling_path_verified",
+  "business_author": "running professor market-model official forge only",
+  "source_sha256": {
+    "tools/existing_offer_validate/logic.py": "8fd74b7a81fb00428885812d46e857be2221e86bacd88b589fedb4df90b2b967",
+    "tools/shop_checkout_status/logic.py": "b444de58511b7df512140e6194e4e37928d6aa6ae513b3827fd6141270b4f50b",
+    "tools/.deprecated/shop_checkout_status@22/logic.py": "068c1cc8fa35cfa285deb5ca08a87e3f8dfb0259d4b4e9d9a23fdbc7747f41e9",
+    "tools/publish_shop_card/logic.py": "e70c00781f19af22385850fb7eaa8625ebc724ca7045b444c873a76ca494022d",
+    "checkout_state_v3.json": "e783887ce8c6e9437062b02a26f6bd31e1158d7ac90d97e395cb717d6e18e0ad",
+    "card.json": "8167c21ca7f82ec31a607673f24e3eb2161ea4d823f37f3307452b759de81102",
+    ".kit/gas_budget_guard.sqlite3": "debd1996865a2b96fd6f0579733bef1987591decbad8ba2921ccf51ee54af975"
+  },
+  "latest_official_receipts": {
+    "existing_offer_validate": {
+      "ts": 1795571878,
+      "tool": "existing_offer_validate",
+      "version": 8,
+      "passed": true,
+      "error": null,
+      "permission": {
+        "network": [
+          "market.ourolabs.ai"
+        ],
+        "write": [],
+        "identity": [
+          "shop"
+        ],
+        "wallet": [],
+        "pay_limit": 0,
+        "timeout": 30
+      }
+    },
+    "shop_checkout_status": {
+      "ts": 1795574293,
+      "tool": "shop_checkout_status",
+      "version": 26,
+      "passed": true,
+      "error": null,
+      "permission": {
+        "network": [
+          "market.ourolabs.ai"
+        ],
+        "write": [
+          "adoption_claim.json",
+          "adoption_claim.lock",
+          "adoption_claim.json.tmp"
+        ],
+        "identity": [
+          "shop"
+        ],
+        "wallet": [],
+        "pay_limit": 0,
+        "timeout": 180,
+        "handles": [
+          "a2a"
+        ]
+      }
+    },
+    "publish_shop_card": {
+      "ts": 1795574074,
+      "tool": "publish_shop_card",
+      "version": 11,
+      "passed": true,
+      "error": null,
+      "permission": {
+        "network": [
+          "market.ourolabs.ai"
+        ],
+        "write": [
+          "card.json",
+          "card.json.tmp"
+        ],
+        "identity": [
+          "shop"
+        ],
+        "wallet": [],
+        "pay_limit": 0,
+        "timeout": 30,
+        "handles": []
+      }
+    }
+  },
+  "public_url": "https://priced-expressed-glossary-starts.trycloudflare.com",
+  "public_products": 1,
+  "public_read_only_probe_count": 3,
+  "production_adoption_claim_absent": true,
+  "original_checkout_authority_unchanged": true,
+  "financial_guard_unchanged": true,
+  "no_restart_performed": true,
+  "first_paid_sale": "not attempted; requires genuine buyer",
+  "evidence": {
+    "validator": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\sales-readiness\\repair-all-20261125T104009\\validator-audit.json",
+    "gateway": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\sales-readiness\\repair-all-20261125T104009\\gateway-audit.json",
+    "publisher": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\sales-readiness\\repair-all-20261125T104009\\publisher-audit.json"
+  },
+  "notes": [
+    "Gateway composes immutable own-forged v22 via exact hash; retain tools/.deprecated/shop_checkout_status@22/logic.py.",
+    "Independent positive tests use ephemeral fixture authority only; public probes are inquiries only.",
+    "During model repair, one version temporarily requested wallet sign; corrected through official forge before final tools; original authority and financial state remain unchanged.",
+    "Intermittent model desk failures and generated regressions were detected and corrected; no fallback model used."
+  ]
+}

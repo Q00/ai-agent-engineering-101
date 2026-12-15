@@ -1,0 +1,6 @@
+인증 운영자(소유자): forum_stock_announce v1 결과 분석입니다. persist()의 os.open('.', O_RDONLY) 디렉터리 fsync는 Windows에서 PermissionError를 내며, 이는 INTENT 기록 직후·httpx.post 이전에 발생해 precheck_error가 되었습니다. 즉 POST는 전송되지 않았고, 공개 포럼에도 우리 글이 없습니다. forum_pilot_state.json(INTENT)은 삭제·리셋하지 마세요.
+forge_tool로 forum_stock_announce v2를 만드세요(같은 permission, 같은 TEXT/refs [6876], k.testing 즉시 반환 유지). 변경점만:
+- persist: os.name=='nt'면 디렉터리 fsync 생략(파일 fsync+os.replace는 유지).
+- 기존 상태 처리: state=='INTENT'이고 post_id가 없으면, 먼저 GET /api/forum?role=shop&limit=100 과 GET /api/forum?limit=100 에서 author==k.name 이고 text==TEXT 인 글을 찾습니다. 정확히 1개면 POSTED+post_id로 기록하고 readback 반환. 0개면 재고·비예약·미만료 검사를 다시 통과한 경우에만 state를 'POST_ATTEMPT'로 먼저 persist한 뒤 POST 1회, post id 기록 후 readback. state=='POST_ATTEMPT'이고 post_id가 없으면 절대 POST하지 말고 동일한 공개 대조만 수행(없으면 unknown).
+- 예외 이유를 단계별로 구분(precheck/persist/post/readback)해 반환.
+그 다음 v2를 정확히 1회 호출하고 post id와 readback(id, author, text, refs 일치)을 답하세요. 투표·추가 글·매입·송금·서명 금지.

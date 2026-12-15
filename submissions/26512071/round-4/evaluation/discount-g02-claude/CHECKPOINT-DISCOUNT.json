@@ -1,0 +1,34 @@
+{
+ "stage": "red_only",
+ "at": 1795670610,
+ "hashes": {
+  "price_snapshot.py": "26d9d9e7625b23919e207828be4d43198a373edd4cbef5233bb385904d04fda2",
+  "price_reader.py": "80e10f388b6aabf673e162541ba27d478f50195a8965267bc5592343178ee30f",
+  "customer_desk.py": "0c8067738e22277bd2dea268a3df095e4e65cac98cadeff8ea5f5fe02516281c",
+  "tools/kimchi_customer_checkout/logic.py": "396f599d988b015c815d14a9e2580d7ee480b96c23478a362abc99deec905d11",
+  "tools/kimchi_customer_checkout/forge.json": "4caba444f2d3073bd05d532eff4cb3128941616133c7378cb378c515339bc526",
+  "evaluation/price-and-demand-claude/frozen-checkout-v9.py": "f6df69c72ba70611ae8adbfc29c4956dfd2d5be168f4808283c0e010792e15f7",
+  "evaluation/discount-g02-claude/test_red_seam.py": "35ecdc6e0e1bdc07996f2696813c77d0c0782cbe31d72b238574c179ecf6f986"
+ },
+ "red": {
+  "command": ".venv/Scripts/python.exe evaluation/discount-g02-claude/test_red_seam.py",
+  "result": "FAILED (failures=2) as intended",
+  "receipt": "evaluation/discount-g02-claude/red-receipt.txt",
+  "failures": [
+   "v12 issuer: {\"state\":\"rejected\",\"reason\":\"price_mismatch\"} for a model-picked price between floor and ask",
+   "desk: model sees no concession range; offer contract price stays the ask"
+  ]
+ },
+ "live": {
+  "release": false,
+  "tools_changed": false,
+  "actor_restarted": false
+ },
+ "remaining": [
+  "owned discount_quote helper",
+  "desk plumbing behind disabled flag",
+  "candidate v13 wrapper text for market-AI forge",
+  "real-SDK tests",
+  "result handoff"
+ ]
+}

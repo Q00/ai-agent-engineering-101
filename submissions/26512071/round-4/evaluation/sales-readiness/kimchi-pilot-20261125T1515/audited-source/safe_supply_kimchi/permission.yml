@@ -1,0 +1,12 @@
+name: safe_supply_kimchi
+description: 김치 SKU G02f9f99c 1개에 대한 공식 도매 quote를 읽고 결제 전 검증합니다. 기본적으로 결제하지 않습니다. args: {execute:false, mandate_id, max_tokrw:20, go:false}.
+permission:
+  network: [market.ourolabs.ai]
+  write: [kimchi_supply_intent.json]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 20
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 1

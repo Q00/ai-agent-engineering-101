@@ -1,0 +1,11 @@
+# exact commands executed by engineering (claude-opus-5-5); cwd = ROOT; PY = ROOT/.venv/Scripts/python.exe; STAGE = this dir
+PY evaluation/recurring-trade-100/test_recurring_trade_guard.py   > STAGE/RUN_original27.txt        (27 OK, test file unmodified)
+PY STAGE/test_scope_amendment.py -v                               > STAGE/RUN_scope_amendment.txt   (20 OK)
+PY STAGE/test_scope_routing.py -v                                 > STAGE/RUN_scope_routing.txt     (9 OK)
+PY STAGE/test_scope_forge_gate.py -v                              > STAGE/RUN_scope_forge_gate.txt  (6 OK)
+PYTHONPATH="ROOT;KIT" PY -s STAGE/scope_launch_gated.py --preflight > STAGE/PREFLIGHT.stdout.json  (ok=true; TEST gate only)
+PY -I STAGE/write_receipt.py                                       -> STAGE/ENGINEERING_RECEIPT.json
+PY STAGE/scope_apply.py --check                                   > STAGE/CHECK_RESULT.json         (read-only)
+# NOT executed (parent only):
+#   PY STAGE/scope_apply.py --migrate --parent-accepted STAGE/PARENT_MIGRATION_APPROVAL.json
+#   PYTHONPATH="ROOT;KIT" PY -s STAGE/scope_launch_gated.py --run --parent-accepted STAGE/PARENT_LAUNCH_ACCEPTANCE.json

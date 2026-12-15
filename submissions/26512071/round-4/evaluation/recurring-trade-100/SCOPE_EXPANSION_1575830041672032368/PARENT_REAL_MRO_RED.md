@@ -1,0 +1,9 @@
+# Independently reproduced real MRO blocker — MUST FIX
+Parent directly ran candidate mr.installed(actual agent_kit), constructed actual DeskToolbox, preserved MemoryToolbox.call -> SDK.Toolbox.call (agent_kit.py:386-393), patched ONLY SDK.Toolbox.run as terminal executor spy, with fixture ledger+owned review decision. Unlike author tests, parent did NOT patch MemoryToolbox.call to a fake.
+Observed actual result:
+- tb.call(scope_restock_100a,args) -> {ok:false,error:'scope_precheck:unavailable_FileExistsError',scope_registration:{status:'HOLD',reason:'not_settled',native_business_ready:false}}
+- SDK terminal run spy calls=0
+- rt.review incorrectly reports outcome='executed' because it finds an execution result file even though result.ok=false.
+Cause candidate DeskToolbox.call -> rt.scope_call -> bridge_execute takes SCOPE_EXEC_USED -> super().call (MemoryToolbox.call -> SDK.Toolbox.call -> self.run) -> DeskToolbox.run -> scope_run -> bridge_execute tries SAME SCOPE_EXEC_USED AGAIN. This is the exact MRO bypass the user warned about; existing actor fixture patches base call and masks it.
+Fix: call path should enter original SDK.call ONCE and let its actual self.run -> candidate run do single admission, OR call-owned scope delegate directly to super().run with explicit mode while retaining memory/stats equivalent. Preserve original MRO and test capability nesting; no caller-supplied bypass flag or untrusted context marker. Add regression through actual SDK.call and MemoryToolbox.call with only terminal SDK.run fake, assert one admitted invocation and one SDK executor spy for .call; direct .run separately same safety. Also ensure review success/outcome doesn't report payment/execution success when actual returned ok=false.
+Use same 4 root candidate only stage writes; keep old assertions. Save failure artifact in WIRING_RESULT if not fixed; cannot mark COMPLETE with this defect.

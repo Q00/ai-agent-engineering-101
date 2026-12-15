@@ -1,0 +1,132 @@
+{
+ "rules": {
+  "kit_update_needed": false,
+  "kit_tree": "fc56291 identical at HEAD/48195af/upstream aa05df6",
+  "patch_4_1_private_enabled": false,
+  "checkout_public_default_preserved": true,
+  "sealed_aware_reporting_added": "ledger_view.py (+5 tests)",
+  "market_sealed_entries_seen": 28,
+  "unexpected_sealed_shape": 0
+ },
+ "fixes": {
+  "pause_stale_shop_card": "retired at DeskToolbox listing+call (file/forge history kept); regression test",
+  "card_owner_note": "appended to effective context",
+  "forum_owner_note": "appended to effective context once (real-context test)"
+ },
+ "activation": {
+  "old": {
+   "pid": 66752,
+   "birth": 1795609933.9971,
+   "stopped": true
+  },
+  "new_launcher_pid": 36900,
+  "new_runtime_pid": 57412,
+  "new_runtime_parent": 1624,
+  "tunnel": {
+   "pid": 51876,
+   "birth": 1795607309.4915,
+   "unchanged": true
+  },
+  "public_url": "https://reconstruction-hundreds-nicholas-pickup.trycloudflare.com",
+  "preview": {
+   "denials": 4,
+   "a2a": "customer_desk",
+   "signer": "GasGuardedSigner",
+   "model": "official kit Model base=market"
+  }
+ },
+ "card": {
+  "external_products": [
+   [
+    "G02f9f99c",
+    "C",
+    14500,
+    1795761495.0
+   ]
+  ],
+  "description": "김치와 생활용품을 실재고 기준으로 안내합니다. 상품별 가격·등급·소비기한을 확인하고 구매를 도와드립니다.",
+  "survived_idle_cycle": "22:12:24-22:12:32 maintenance cycle (inventory/public_card_read, no pause); checked 22:12:37",
+  "holder_published": false,
+  "note": "publish_shop_card v22 overwrote owner description; restored description field only (owner-description-restore.json). publish_shop_card readback allowlist still old domain (not reforged)."
+ },
+ "ai_probe": {
+  "seconds": 6.2,
+  "task_id": "2e8b31de-bf59-4373-b20a-9a751849e2a1",
+  "desk_ai": true,
+  "has_checkout_jwt": false
+ },
+ "forum": {
+  "status": "NOT_POSTED",
+  "post_id": null,
+  "tool": "forum_stock_announce v1 (agent-forged via official forge, passed test)",
+  "call_count": 1,
+  "state_file": "forum_pilot_state.json state=INTENT (preserved, not reset)",
+  "boundary": "v1 persist() fsyncs dir via os.open(\".\",O_RDONLY) -> PermissionError on Windows after INTENT, before httpx.post => no POST sent (proof: forum-v1-no-post-proof.json, 0 own-author posts in 163). Operating agent twice declined to reforge/repost because INTENT cannot self-prove non-attempt; owner/AI fail-closed boundary, not service block."
+ },
+ "traffic": {
+  "unique_tasks": 66,
+  "cohorts": {
+   "before_ai_desk": {
+    "customer_opportunity": 25,
+    "merchant_interview": 2,
+    "own_diagnostic": 27,
+    "own_probe": 5
+   },
+   "after_ai_desk": {
+    "customer_opportunity": 0,
+    "merchant_interview": 0,
+    "own_diagnostic": 0,
+    "own_probe": 7
+   }
+  },
+  "latest_customer_candidate": "2026-11-25T19:57:28+09:00",
+  "unit": "inbound A2A tasks (server task scope), not people; sender identity unverified and not stored",
+  "caveat": "customer_opportunity = unexcluded candidate tasks, not proven unique people; diagnostic heuristics cannot prove all origins"
+ },
+ "paid": {
+  "ledger_head_seq": 8338,
+  "ledger_head_hash": "6ea3f12d08ee6a098c45dd48865a757674ce4e1519b9262c822f5e7b25e0d0bd",
+  "settle_count": 0,
+  "sealed_settle_count": 0,
+  "public_settle_count": 0,
+  "broken_count": 0,
+  "public_revenue_credits": 0
+ },
+ "financial_hashes_unchanged": {
+  "checkout_state_v3.json": "e783887ce8c6e9437062b02a26f6bd31e1158d7ac90d97e395cb717d6e18e0ad",
+  ".kit/gas_budget_guard.sqlite3": "debd1996865a2b96fd6f0579733bef1987591decbad8ba2921ccf51ee54af975",
+  ".kit/kimchi_one_unit_20261125.sqlite3": "eeb3e1cad7d1d8743373995a33a105615e1ff1f99487223a611bedf57f53b9de",
+  "../../../scripts/round4/agent_kit.py": "183166a7e4c13b8e77309e9b52f244f35dbeb41d2a0e48166d136a278e7217e8"
+ },
+ "tests": {
+  "command": "per file: cd <dir> && .venv/Scripts/python.exe -m unittest <module>  (13 files listed in regressions.txt)",
+  "result": "all OK; 98 tests"
+ },
+ "files": {
+  "market_runtime.py": "4a43b2557924636d5000e9288ad150f4c6c7309b80f316952ce05a635803da54",
+  "evaluation/test_market_runtime.py": "5832d73fc2afd1144fdbbe42fe16576c6574aba6cc9bb72b2220d534b8a1f07c",
+  "card.json": "50cbb0730da93f358520b3040f3fda3084ee148211f8fc853c99fb52277f0a0e",
+  "forum_pilot_state.json": "db35b664058446faae9632f16ca636d900cd7ac6581e43a41e14ae5af232c973",
+  "tools/forum_stock_announce/logic.py": "79ce2c5449c11f38eb1a02d8b5e0650a9fc13011ffcf646fdbbd0b206f0a7882",
+  "tools/forum_stock_announce/forge.json": "51d9792f7197a9500fb2cae9d26896161c88101a0a0ec448e5eea80279b38dc5",
+  "evaluation\\rules-and-traffic-claude\\ledger_view.py": "9004e0e441e2a812e15598c264d276cb5eb40b21d31f29cf04c39d5dc161199d",
+  "evaluation\\rules-and-traffic-claude\\test_ledger_view.py": "eaa54c70bd1057ff6499a8e1eea4c883345eef52888929afc2e7747b2018dcbd",
+  "evaluation\\rules-and-traffic-claude\\traffic_audit.py": "7c0b1085005ae188e41fd8ed572ba26f816969bbcbc7a2dd8a6762a38286ff0d",
+  "evaluation\\rules-and-traffic-claude\\probe_ids.py": "576651f8e91583cc32c5a11927feb20ab87f8a143a122cfc421c8def3aca2d86",
+  "evaluation\\rules-and-traffic-claude\\fetch_ledger.py": "dea5c842f3c81e00d0722beec7d7480ef68da96e43c6fbecc952644ffff2ecc7",
+  "evaluation\\rules-and-traffic-claude\\stop_start.py": "c184303564903b64b7abfacbc68ef6d408757a8e1b46f6455fb972c7f1815c26",
+  "evaluation\\rules-and-traffic-claude\\owner_say.py": "86a4fa7cf50d23780a29ab80ad2e5f219f7ed94100da1155849b214d3c1972be",
+  "evaluation\\rules-and-traffic-claude\\TRAFFIC.json": "04c928ee8c2f6165543037b73224a66acb0d1902b797aea3c533cd60190f0a2d",
+  "evaluation\\rules-and-traffic-claude\\RULES_AUDIT.ko.md": "d26dacc24cc34de56f20fe45d05495421abdbdd0ad3ecefd26fa782d251ac72a",
+  "evaluation\\rules-and-traffic-claude\\final-probe.json": "f861744abadee104f5772ce327f9a19edc53f09b856bcb2df9dd0fb398894345",
+  "evaluation\\rules-and-traffic-claude\\forum-v1-no-post-proof.json": "b90c9534e173e1c591e3bd3a9a9450c9ab89db3cd32a56d656f5489cec4f6904",
+  "evaluation\\rules-and-traffic-claude\\owner-response-1.json": "45b64e55bfa13f3b2f8909b37421eb1a7526416f620f3f0edf33dda71d15af25",
+  "evaluation\\rules-and-traffic-claude\\owner-response-2.json": "496affd5ea084b14762c0b7017cef2ee5c6f609623a393f4f7d034cdd3683b5f",
+  "evaluation\\rules-and-traffic-claude\\owner-response-3.json": "04a8c3aa63f6842a9dba371522b01c9c187b400200a41f02933b5313a506b723",
+  "evaluation\\rules-and-traffic-claude\\regressions.txt": "7a90dfaa80a8f66c51ccf78af4f71860ef8651fcfb042fa1c555a605ecb7dbe2"
+ },
+ "commits": [
+  "1bda2c2 (notes+tests checkpoint)",
+  "later changes uncommitted per parent instruction"
+ ]
+}

@@ -1,0 +1,24 @@
+SCOPE_CANDIDATE_GATE_INSTALLED SCOPE_EXPANSION_1575830041672032368/scope_forge_gate/v1
+
+test_real_cmd_run_late_context_surface_and_rollback (__main__.ScopeBoot.test_real_cmd_run_late_context_surface_and_rollback) ... <frozen importlib._bootstrap_external>:757: ResourceWarning: unclosed <socket.socket fd=696, family=2, type=1, proto=0, laddr=('127.0.0.1', 58736)>
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+FAIL
+
+======================================================================
+FAIL: test_real_cmd_run_late_context_surface_and_rollback (__main__.ScopeBoot.test_real_cmd_run_late_context_surface_and_rollback)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_parent_sdk_boot.py", line 20, in test_real_cmd_run_late_context_surface_and_rollback
+    def test_real_cmd_run_late_context_surface_and_rollback(self):self._boot()
+                                                                  ^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_parent_sdk_boot.py", line 68, in _boot
+    thread=threading.Thread(target=run);thread.start();self.assertTrue(idle.wait(15),errors)
+                                                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: False is not true : ['Refuse:real_hold_install_required']
+
+----------------------------------------------------------------------
+Ran 1 test in 16.885s
+
+FAILED (failures=1)
+sys:1: ResourceWarning: unclosed <socket.socket fd=948, family=2, type=1, proto=0, laddr=('127.0.0.1', 56248)>
+sys:1: ResourceWarning: unclosed <socket.socket fd=944, family=2, type=1, proto=0, laddr=('127.0.0.1', 56249)>

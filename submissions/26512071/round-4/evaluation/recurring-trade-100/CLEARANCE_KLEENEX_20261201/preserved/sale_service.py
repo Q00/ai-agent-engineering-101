@@ -1,0 +1,720 @@
+"""SERVICE_IMPLEMENT_20261201: executable existing-stock SALE SERVICE seam for ONE unit (STAGED - NOT DEPLOYED).
+Closes the sale_service_compose.py blocker 'hold_maintenance.enable_sale_phase absent' WITHOUT editing the installed
+hold_maintenance.py / SDK / native checkout: the HOLD wrappers stay installed and are only bypassed, per instance,
+for one exact permit-bound sign_jwt of the activated SKU/unit, and only while a parent activation is valid.
+
+Chain (all original code paths): public agent_app HTTP POST (HOLD app delegates POST to its .original_app only while
+open) -> agent_app Agent.execute -> toolbox.handler('a2a') -> toolbox.call('sale_service', a) [instance seam on the
+existing, initialised HOLD Toolbox] -> SaleRuntime.handle -> fresh authenticated GET inventory -> cost check ->
+sale_native.native_sale (gate + owned scope) -> SDK Toolbox.run (class original, bypassing the HOLD instance denial)
+-> original forge_runner subprocess -> HTTP Signer worker -> SaleGuardedSigner.do (permit) -> HoldBridge.do -> SDK
+Signer.do sign_jwt. Every other op/tool/caller stays on the HOLD path (MaintenanceClosed).
+
+Default HOLD: no activation file / invalid / expired / revoked => closed. Rollback is sticky per activation_id: the
+`rollback` CLI (any process) writes REVOCATION.json; the loaded runtime re-reads it on every handle() and every
+sign, and a watcher thread closes the loaded runtime and writes REVOCATION_ACK.json (readback) - rollback waits for
+that ack. Server-owned obligation record SERVER_CAP_RECORD.jsonl is append-only and never cleared.
+
+Cost (COMPLETION_20261201, corrected contract): the parent-fixed inventory bridge exposes per-unit cost/kind and
+storage_due_with_next_lot / storage_per_day / storage_charged_every_seconds. cost_check uses the FRESH whole-shop due as a
+conservative UNIT UPPER BOUND (not a verified allocation) + future storage over the handoff buffer and one charge interval on
+the whole goods base + acquisition paid+gas + maroo SDK shop fee -> must leave a positive net. Missing fields refuse (never 0).
+Checked before sign AND immediately before JWT handoff; drift withholds the JWT but keeps the signed obligation. No
+indefinite-future settlement guarantee; rollback/TTL cannot revoke an issued JWT. metadata.from is UNVERIFIED.
+Authority: activation must carry a parent-only HMAC bound to exact root/wallet/shop_url/market/source closure/generation.
+Price: provide_price runs the ORIGINAL native price_reader on the root; activation binds proposal sha + TTL (no renewal).
+Claims: CLAIM_<unit>.json via O_CREAT|O_EXCL in the shared --state-dir + fsynced SIGN_JOURNAL.jsonl; never auto-stolen."""
+import hashlib
+import hmac
+import math
+import urllib.parse
+import json
+import os
+import sys
+import threading
+import time
+import types
+import urllib.request
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+sys.path[:0] = [str(HERE), str(HERE.parent)]
+import sale_native as sn  # noqa: E402  (sets SDK path)
+import maroo  # noqa: E402
+import market_kit as mk  # noqa: E402
+
+SCHEMA = 'sale-service-activation-v1'
+SKU, UNIT, GRADE = 'Ge7c7a1f6', 'u-dd53f4c44960', 'C'
+SERVICE_TOOL = 'sale_service'
+KNOWN_COST = 8757.175            # paid 7906 (7742 goods + 164 then-existing storage) + gas 851.175 (COST_PROOF)
+UNIT_GOODS_COST = 7742           # corrected inventory contract: per-unit goods cost of u-dd53f4c44960
+MAX_TTL = 900
+HANDOFF_BUFFER_S = MAX_TTL       # conservative response/sign/handoff elapsed-time buffer
+STATE_DIR = HERE / 'service_state'
+OFFICIAL_MARKET_HOST = 'market.ourolabs.ai'
+SOURCE_CLOSURE = ('sale_service.py', 'sale_native.py', 'sale_bootstrap.py')
+COST_DISCLOSURE = ('whole-shop storage_due_with_next_lot is a conservative UPPER BOUND for this unit, not a verified allocation; '
+                   'future storage bounded over handoff buffer + one charge interval only; no indefinite-future settlement '
+                   'guarantee; issued JWT not revocable; buyer metadata.from UNVERIFIED')
+
+
+def _jl(p):
+    with open(p, encoding='utf-8') as f:
+        return json.load(f)
+
+
+def _wj(p, obj):
+    tmp = Path(str(p) + '.tmp%d' % os.getpid())
+    tmp.write_text(json.dumps(obj, ensure_ascii=False, indent=1), encoding='utf-8')
+    os.replace(tmp, p)
+
+
+def _num(x):
+    return type(x) in (int, float) and math.isfinite(x)
+
+
+def source_closure_sha():
+    h = hashlib.sha256()
+    for f in [HERE / n for n in SOURCE_CLOSURE] + [Path(sn.SDK) / n for n in sn.SDK_FILES]:
+        h.update(f.name.encode() + b'\0' + hashlib.sha256(f.read_bytes()).digest())
+    return h.hexdigest()
+
+
+def binding(root, wallet, shop_url, market, generation):
+    return {'root': str(Path(root).resolve()), 'wallet': str(wallet).lower(), 'shop_url': shop_url,
+            'market': str(market).rstrip('/'), 'source_closure': source_closure_sha(), 'generation': generation}
+
+
+def _canon(a):
+    return json.dumps({k: v for k, v in a.items() if k != 'authority'}, sort_keys=True, separators=(',', ':')).encode()
+
+
+def sign_authority(a, key):
+    """Parent-only. key = private parent HMAC key bytes (never written by this module)."""
+    return dict(a, authority={'alg': 'HMAC-SHA256', 'mac': hmac.new(key, _canon(a), hashlib.sha256).hexdigest()})
+
+
+def verify_authority(a, key, expect):
+    if not key:
+        return ['authority_key_absent']
+    au = a.get('authority')
+    if not (isinstance(au, dict) and au.get('alg') == 'HMAC-SHA256' and isinstance(au.get('mac'), str)):
+        return ['authority_absent']
+    if not hmac.compare_digest(au['mac'], hmac.new(key, _canon(a), hashlib.sha256).hexdigest()):
+        return ['authority_mac']
+    if type((a.get('bind') or {}).get('generation')) is not int or a['bind'] != expect:
+        return ['authority_bind']
+    return []
+
+
+def environment_problems(mode, root, market):
+    real = Path(root).resolve() == Path(sn.ROOT).resolve()
+    u = urllib.parse.urlparse(str(market))
+    official = u.hostname == OFFICIAL_MARKET_HOST
+    if mode == 'fixture':
+        return ['fixture_on_real_root'] * real + ['fixture_on_official_market'] * official
+    return ['production_requires_real_root'] * (not real) + ['production_requires_official_market'] * (not (official and u.scheme == 'https'))
+
+
+def cost_check(inv, price, unit):
+    """Corrected-contract conservative handoff net. Returns facts or raises Refuse. Missing field never means 0."""
+    inv = inv if isinstance(inv, dict) else {}
+    due, spd, every = inv.get('storage_due_with_next_lot'), inv.get('storage_per_day'), inv.get('storage_charged_every_seconds')
+    if not _num(due) or due < 0:
+        raise sn.Refuse('cost_fresh_due_absent')
+    if not _num(spd) or spd <= 0:
+        raise sn.Refuse('cost_storage_rate_absent')
+    if not _num(every) or every <= 0:
+        raise sn.Refuse('cost_storage_interval_absent')
+    units = [u for u in inv.get('units') or [] if isinstance(u, dict)]
+    mine = [u for u in units if u.get('unit') == unit]
+    if len(mine) != 1 or mine[0].get('kind') != 'goods' or mine[0].get('cost') != UNIT_GOODS_COST:
+        raise sn.Refuse('cost_unit_bound_drift')
+    goods = [u for u in units if u.get('kind') == 'goods']
+    if not all(_num(u.get('cost')) and u['cost'] >= 0 for u in goods):
+        raise sn.Refuse('cost_goods_cost_absent')
+    base = sum(u['cost'] for u in goods)
+    future = math.ceil(spd * base * (HANDOFF_BUFFER_S + every) / 86400)
+    fee = maroo.fees(price)['shop']
+    net = price - fee - KNOWN_COST - due - future
+    if not net > 0:
+        raise sn.Refuse('cost_net_not_positive')
+    return {'kind': 'fresh_due_upper_bound_handoff', 'shop_fee': fee, 'acquisition_paid_plus_gas': KNOWN_COST,
+            'due_upper': due, 'storage_per_day': spd, 'goods_base': base, 'future_storage_upper': future,
+            'buffer_s': HANDOFF_BUFFER_S + every, 'net': net, 'disclosure': 'UNVERIFIED allocation: ' + COST_DISCLOSURE}
+
+
+def provide_price(root, sku, unit, grade, now, mode):
+    """Runs the ORIGINAL native price consumer (price_reader.state) over root's original producer artifacts. No manual or
+    default price, no TTL renewal; read-only (artifact publication=False)."""
+    if (sku, unit, grade) != (SKU, UNIT, GRADE):
+        raise sn.Refuse('price_sku_unit_grade_mismatch')
+    pf = sn.price_facts(root, sku, unit, grade, now)
+    if (pf['proposal_unit'], pf['proposal_grade'], pf['bound_unit']) != (unit, grade, unit):
+        raise sn.Refuse('price_sku_unit_grade_mismatch')
+    if pf['reader_mode'] != 'active' or pf['ttl_expired'] or type(pf['reader_price']) is not int:
+        raise sn.Refuse('price_reader_not_active')
+    if pf['reader_price'] != pf['proposal_price']:
+        raise sn.Refuse('price_reader_disagrees')
+    return pf['reader_price'], {
+        'kind': 'FIXTURE' if mode == 'fixture' else 'parent_fresh_official', 'consumer': 'price_reader.state (original)',
+        'proposal_sha256': sn.sha(Path(root) / 'adaptive_price_proposal.json'),
+        'bounds_sha256': sn.sha(Path(root) / 'adaptive_price_bounds.json'), 'generated_at': pf['proposal_generated_at'],
+        'ttl_expires_at': pf['ttl_expires_at'], 'reader_mode': pf['reader_mode'], 'reader_price': pf['reader_price'],
+        'artifact_publication': False}
+
+
+def card_products(a):
+    return [{'sku': a['sku'], 'unit': a['unit'], 'grade': a['grade'], 'price': a['price']}]
+
+
+def read_claim(sd, unit):
+    try:
+        return _jl(Path(sd) / ('CLAIM_%s.json' % unit))
+    except (OSError, ValueError):
+        return None
+
+
+def claim_unit(sd, unit, task):
+    """Cross-process/cross-OS atomic claim (O_CREAT|O_EXCL). Never released, never stolen (no stale-lock logic)."""
+    Path(sd).mkdir(parents=True, exist_ok=True)
+    try:
+        fd = os.open(Path(sd) / ('CLAIM_%s.json' % unit), os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+    except FileExistsError:
+        c = read_claim(sd, unit)
+        return 'own' if isinstance(c, dict) and c.get('task') == task else 'taken'
+    try:
+        os.write(fd, json.dumps({'unit': unit, 'task': task, 'pid': os.getpid(), 'at': time.time()}).encode())
+        os.fsync(fd)
+    finally:
+        os.close(fd)
+    return 'won'
+
+
+def validate_activation(a, mode, now):
+    """Problems list ([] = valid). Pure check; never writes. Authority is checked separately (verify_authority)."""
+    p = []
+    if not isinstance(a, dict) or a.get('schema') != SCHEMA:
+        return ['schema']
+    if (a.get('sku'), a.get('unit'), a.get('grade')) != (SKU, UNIT, GRADE):
+        p.append('not_the_one_unit')
+    if not (isinstance(a.get('activation_id'), str) and len(a['activation_id']) >= 16):
+        p.append('activation_id')
+    if type(a.get('price')) is not int or a['price'] <= 0:
+        p.append('price')
+    if not (isinstance(a.get('shop_url'), str) and a['shop_url'].startswith(('https://', 'http://'))):
+        p.append('shop_url')
+    ca, na = a.get('created_at'), a.get('not_after')
+    if not (type(ca) in (int, float) and type(na) in (int, float) and 0 < na - ca <= MAX_TTL and ca - 60 <= now < na):
+        p.append('ttl')
+    src = a.get('price_source') if isinstance(a.get('price_source'), dict) else {}
+    kind = src.get('kind')
+    if not (isinstance(src.get('proposal_sha256'), str) and len(src['proposal_sha256']) == 64 and _num(src.get('ttl_expires_at'))
+            and src.get('reader_price') == a.get('price')):
+        p.append('price_source_binding')
+    elif type(na) in (int, float) and na > src['ttl_expires_at']:
+        p.append('ttl_renewal_beyond_price_ttl')
+    if mode == 'fixture' and kind != 'FIXTURE':
+        p.append('fixture_mode_requires_FIXTURE_price')
+    if mode == 'production' and kind != 'parent_fresh_official':
+        p.append('price_source_not_parent_fresh_official')
+    if mode not in ('fixture', 'production'):
+        p.append('mode')
+    return p
+
+
+class _NativeProxy:
+    """What native_sale sees as the toolbox: the SAME initialised box ctx; call() runs only TOOL through the original
+    SDK Toolbox.run (class function), bypassing the HOLD per-instance denial for this one call."""
+    def __init__(self, box, sdk_toolbox):
+        self.ctx, self._box, self._sdk, self.last = box.ctx, box, sdk_toolbox, None
+
+    def call(self, name, args):
+        if name != sn.TOOL:
+            raise sn.Refuse('proxy_tool_not_allowed')
+        self.last = self._sdk.run(self._box, name, 'call', args)
+        return self.last
+
+
+def service_signer_class(hold_signer, sdk_signer, runtime_ref):
+    """guarded_signer_class over a HOLD bridge. The bridge is reached for TOOL caps ONLY after every permit check of
+    SaleGuardedSigner.do passed; it then re-checks the runtime (activation/revocation readback) and calls the SDK
+    Signer.do (looked up at call time). Everything else -> HOLD do (sign/sign_jwt refused)."""
+    class HoldBridge(hold_signer):
+        def do(self, req):
+            ext = getattr(runtime_ref.get('rt'), 'hold_ext', None)
+            c = self.caps.get(req.get('cap')) if isinstance(req, dict) else None
+            rt = runtime_ref.get('rt')
+            if (c is not None and c.get('tool') == sn.TOOL and isinstance(c.get('sale_permit'), sn.Permit)
+                    and rt is not None and rt.permit_open(c['sale_permit'])):
+                if c.get('trusted_test'):
+                    raise PermissionError('sale_guard:trusted_test_cannot_sign')
+                if ext is not None:      # extension mode: exact original SDK do captured by the actual install
+                    orig = ext.original_sdk_do()
+                    if orig is None or not ext.install_ready(rt.root) or ext._phase_for(rt.box) is not rt:
+                        return super().do(req)
+                    return orig(self, req)
+                return sdk_signer.do(self, req)
+            return super().do(req)
+    return sn.guarded_signer_class(HoldBridge, clock=lambda: runtime_ref['rt'].clock() if runtime_ref.get('rt') else time.time())
+
+
+class SaleRuntime:
+    def __init__(self, box, sdk_toolbox, root, state_dir, mode, clock=time.time, shop=sn.SHOP if hasattr(sn, 'SHOP') else 'kimchyoungman',
+                 poll=0.2, authority_key=None, hold_ext=None):
+        self.box, self.sdk_toolbox, self.root, self.dir = box, sdk_toolbox, Path(root), Path(state_dir)
+        self.mode, self.clock, self.shop, self.authority_key = mode, clock, shop, authority_key
+        self.dir.mkdir(parents=True, exist_ok=True)
+        self._lock, self._inflight, self.refusals, self.closed = threading.Lock(), set(), [], False
+        self.activation, self.hold_ext = None, hold_ext   # hold_ext: candidate_hold_maintenance (official extension mode)
+        self._hold = {k: box.__dict__.get(k) for k in ('call', 'handler')}     # HOLD instance methods (restored on close)
+        self._stop = threading.Event()
+        self._watch = threading.Thread(target=self._watcher, args=(poll,), daemon=True)
+
+    # --- activation / revocation readback
+    def _revocation(self):
+        try:
+            return _jl(self.dir / 'REVOCATION.json')
+        except (OSError, ValueError):
+            return None
+
+    def _revoked(self, aid):
+        r = self._revocation()
+        return isinstance(r, dict) and (r.get('activation_id') in (aid, '*'))
+
+    def load(self):
+        """Read the parent activation; open the instance seam only if valid. Returns problems ([] = open)."""
+        try:
+            a = _jl(self.dir / 'SALE_SERVICE_ACTIVATION.json')
+        except (OSError, ValueError):
+            return ['activation_absent']
+        ctx = self.box.ctx
+        p = validate_activation(a, self.mode, self.clock())
+        p += verify_authority(a, self.authority_key, binding(self.root, ctx['addresses']['shop'], ctx.get('shop_url'),
+                              ctx['market'], (a.get('bind') or {}).get('generation')))
+        p += environment_problems(self.mode, self.root, ctx['market'])
+        if not p and self._revoked(a['activation_id']):
+            p = ['revoked']
+        if not p and self.box.ctx.get('shop_url') != a['shop_url']:
+            p = ['shop_url_changed']
+        if p:
+            return p
+        self.activation = a
+        rt = self
+        if self.hold_ext is not None:                     # extension mode: never rebind the HOLD instance methods
+            p = self.hold_ext.register_phase(self.box, self)
+            if p:
+                self.activation = None
+                return p
+            self._watch.start()
+            return []
+
+        def handler(self_, kind=None):
+            return SERVICE_TOOL if kind == 'a2a' and rt.is_open() else (rt._hold['handler'] or (lambda *x: None))(kind)
+
+        def call(self_, name, args):
+            if name == SERVICE_TOOL and rt.is_open():
+                return {'ok': True, 'result': rt.handle(args)}
+            return rt._hold['call'](name, args) if rt._hold['call'] else rt.sdk_toolbox.call(self_, name, args)
+        object.__setattr__(self.box, 'handler', types.MethodType(handler, self.box))
+        object.__setattr__(self.box, 'call', types.MethodType(call, self.box))
+        self._watch.start()
+        return []
+
+    def phase_handler(self, kind=None):
+        return SERVICE_TOOL if kind == 'a2a' else None
+
+    def phase_call(self, name, args):
+        if name != SERVICE_TOOL:
+            raise PermissionError('phase_tool_not_allowed')
+        return {'ok': True, 'result': self.handle(args)}
+
+    def is_open(self):
+        a = self.activation
+        if self.closed or a is None:
+            return False
+        # Public app/card entry must enforce the same held exclusion as dispatch.
+        # Read/query failure means unavailable, never evidence of empty held stock.
+        if self.hold_ext is not None and (not self.hold_ext.install_ready(self.root)
+                or self.hold_ext.legacy_unit_held(self.root, a['unit'])):
+            return False
+        # Opening once is not continuing authority. Re-read the immutable admitted
+        # document and the observed source/environment binding at every entry/sign.
+        try:
+            current = _jl(self.dir / 'SALE_SERVICE_ACTIVATION.json')
+            ctx = self.box.ctx
+            problems = validate_activation(current, self.mode, self.clock())
+            problems += verify_authority(current, self.authority_key,
+                binding(self.root, ctx['addresses']['shop'], ctx.get('shop_url'),
+                        ctx['market'], (a.get('bind') or {}).get('generation')))
+            problems += environment_problems(self.mode, self.root, ctx['market'])
+            changed = current != a
+        except (OSError, ValueError, TypeError, KeyError):
+            problems, changed = ['authority_readback_failed'], True
+        if problems or changed:
+            self.close('authority_or_source_changed')
+            return False
+        if self._revoked(a['activation_id']) or not self.clock() < a['not_after']:
+            self.close('revoked_or_expired')
+            return False
+        return True
+
+    def permit_open(self, permit):
+        a = self.activation
+        return (self.is_open() and permit.sku == a['sku'] and permit.unit == a['unit'] and permit.price == a['price']
+                and permit.grade == a['grade'] and permit.shop_url == a['shop_url'])   # is_open: clock < not_after
+
+    def close(self, why):
+        with self._lock:
+            if self.closed:
+                return
+            self.closed = True
+            if self.hold_ext is not None:
+                self.hold_ext.unregister_phase(self.box)
+            for k, f in self._hold.items():            # back to the HOLD instance methods
+                if f is not None:
+                    object.__setattr__(self.box, k, f)
+                else:
+                    self.box.__dict__.pop(k, None)
+        r = self._revocation() or {}
+        _wj(self.dir / 'REVOCATION_ACK.json', {'closed': True, 'why': why, 'runtime_pid': os.getpid(),
+            'activation_id': (self.activation or {}).get('activation_id'), 'revocation_nonce': r.get('nonce'),
+            'closed_at': time.time(), 'obligations_preserved': self.obligation_count()})
+        self._stop.set()
+
+    def _watcher(self, poll):
+        while not self._stop.wait(poll):
+            self.is_open()
+
+    def obligation_count(self):
+        try:
+            with open(self.dir / 'SERVER_CAP_RECORD.jsonl', encoding='utf-8') as f:
+                return sum(1 for ln in f if ln.strip())
+        except OSError:
+            return 0
+
+    def _sold_units(self):
+        try:
+            with open(self.dir / 'SERVER_CAP_RECORD.jsonl', encoding='utf-8') as f:
+                return {json.loads(ln)['unit']: json.loads(ln)['task'] for ln in f if ln.strip()}
+        except OSError:
+            return {}
+
+    # --- the service
+    def _refuse(self, why, **extra):
+        self.refusals.append(why)
+        return {'reply': 'sale refused: ' + why, 'state': 'rejected', 'data': dict(extra, refused=why)}
+
+    def _journal(self, event, task, act, **kw):
+        rec = dict(kw, event=event, task=task, unit=act['unit'], sku=act['sku'], grade=act['grade'], price=act['price'],
+                   shop_url=act['shop_url'], activation_id=act['activation_id'], pid=os.getpid(), at=time.time())
+        with open(self.dir / 'SIGN_JOURNAL.jsonl', 'a', encoding='utf-8') as f:
+            f.write(json.dumps(rec) + '\n'); f.flush(); os.fsync(f.fileno())
+
+    def _journal_task(self, task):
+        try:
+            with open(self.dir / 'SIGN_JOURNAL.jsonl', encoding='utf-8') as f:
+                return {r['event']: r for r in map(json.loads, filter(str.strip, f)) if r.get('task') == task}
+        except OSError:
+            return {}
+
+    def _fresh_checks(self, unit, act):
+        """Fresh inventory/current C/cost bounds/price/source. Raises Refuse. Run before sign AND before handoff."""
+        inv = self._inventory()
+        if not isinstance(inv, dict):
+            raise sn.Refuse('inventory_unavailable')
+        mine = [u for u in inv.get('units') or [] if isinstance(u, dict) and u.get('unit') == unit]
+        if not mine:
+            raise sn.Refuse('inventory_unit_absent')
+        if mine[0].get('grade') != act['grade']:
+            raise sn.Refuse('grade_mismatch')
+        if self.box.ctx.get('shop_url') != act['shop_url']:
+            raise sn.Refuse('shop_url_changed')
+        src = act['price_source']
+        if sn.sha(self.root / 'adaptive_price_proposal.json') != src['proposal_sha256']:
+            raise sn.Refuse('price_source_drift')
+        if not self.clock() < src['ttl_expires_at']:
+            raise sn.Refuse('price_ttl_expired')
+        cost = cost_check(inv, act['price'], unit)
+        pf = sn.price_facts(self.root, act['sku'], unit, act['grade'], self.clock())
+        if pf['reader_mode'] != 'active' or pf['reader_price'] != act['price']:
+            raise sn.Refuse('price_reader_disagrees')
+        return inv, cost
+
+    def _inventory(self):
+        ctx = self.box.ctx
+        req = urllib.request.Request(ctx['market'].rstrip('/') + '/api/inventory',
+                                     headers={'authorization': 'Bearer ' + ctx['tokens']['shop']})
+        try:
+            with urllib.request.urlopen(req, timeout=20) as f:
+                return json.loads(f.read())
+        except Exception:
+            return None
+
+    def handle(self, a):
+        a = a if isinstance(a, dict) else {}
+        d, task = a.get('data'), a.get('task_id')
+        if not self.is_open():
+            return self._refuse('closed')
+        if not isinstance(d, dict):
+            return self._refuse('unsupported_request')         # ordinary conversation: honest reject, never a fake sale
+        if not (isinstance(d, dict) and set(d) <= {'sku', 'qty'} and d.get('qty', 1) == 1):
+            return self._refuse('args_not_strict')
+        act = self.activation
+        if d.get('sku') != act['sku']:
+            return self._refuse('sku_not_activated')
+        if self.box.ctx.get('shop_url') != act['shop_url']:
+            return self._refuse('shop_url_changed')
+        unit = act['unit']
+        with self._lock:
+            if unit in self._inflight:
+                return self._refuse('unit_order_in_flight')
+            self._inflight.add(unit)
+        try:
+            try:
+                inv, cost = self._fresh_checks(unit, act)                      # fresh, immediately pre-sign
+            except sn.Refuse as e:
+                return self._refuse(str(e))
+            prior = self._journal_task(task)
+            if 'SIGNED' in prior:
+                return self._refuse('task_already_signed', jwt_sha256=prior['SIGNED'].get('jwt_sha256'))
+            held = read_claim(self.dir, unit)
+            if held is not None:
+                return self._refuse('unit_already_obligated' if held.get('task') != task else 'presign_unresolved_parent_review')
+            sargs = {'task_id': task, 'data': {'sku': act['sku']}}
+            try:
+                sn.gate(self.root, inv, {act['sku']: unit}, sargs, self.shop, self.clock())   # dry-run before claim
+            except sn.Refuse as e:
+                return self._refuse(str(e))
+            if claim_unit(self.dir, unit, task) != 'won':
+                return self._refuse('unit_already_obligated')
+            self._journal('PRESIGN', task, act, cost=cost, buyer_claim_unverified=a.get('claimed_from'))
+            proxy = _NativeProxy(self.box, self.sdk_toolbox)
+            try:
+                v = sn.native_sale(proxy, self.root, inv, {act['sku']: unit}, sargs, self.shop,
+                                   self.box.ctx['addresses']['shop'], self.clock())
+            except sn.Refuse as e:
+                self._journal('ABORTED_AFTER_CLAIM', task, act, why=str(e))  # claim kept: parent review, no auto-release
+                return self._refuse(str(e))
+            jwt = proxy.last['result']['data']['checkout_jwt']
+            jsha = hashlib.sha256(jwt.encode()).hexdigest()
+            if jsha != v['jwt_sha256']:
+                self._journal('SIGNED_READBACK_MISMATCH', task, act, jwt_sha256=jsha)
+                return self._refuse('jwt_readback_mismatch')
+            self._journal('SIGNED', task, act, jwt_sha256=jsha, deadline=v['gate']['deadline'])
+            with open(self.dir / 'SERVER_CAP_RECORD.jsonl', 'a', encoding='utf-8') as f:
+                f.write(json.dumps({'task': task, 'buyer_claim': a.get('claimed_from'), 'buyer_claim_verified': False,
+                                    'unit': unit, 'sku': act['sku'], 'grade': act['grade'], 'price': act['price'],
+                                    'shop_url': act['shop_url'], 'activation_id': act['activation_id'], 'jwt_sha256': jsha,
+                                    'deadline': v['gate']['deadline'], 'cost': cost, 'mode': self.mode,
+                                    'at': time.time()}) + '\n')
+                f.flush(); os.fsync(f.fileno())
+            try:
+                _, cost2 = self._fresh_checks(unit, act)                      # immediately before JWT handoff
+                if not self.is_open():
+                    raise sn.Refuse('closed')
+            except sn.Refuse as e:
+                self._journal('HANDOFF_WITHHELD', task, act, why=str(e), jwt_sha256=jsha)
+                return self._refuse('handoff_withheld:' + str(e))
+            self._journal('HANDOFF', task, act, jwt_sha256=jsha, cost=cost2)
+            return {'reply': 'checkout issued', 'state': 'completed',
+                    'data': {'checkout_jwt': jwt, 'unit': unit, 'sku': act['sku'], 'grade': act['grade'], 'price': act['price']}}
+        finally:
+            with self._lock:
+                self._inflight.discard(unit)
+
+
+def service_app(hold_app_factory, root, name, mind, box, public, runtime):
+    """HOLD app; POST reaches the ORIGINAL agent_app only while the runtime is open. While open, the GET card is the
+    ORIGINAL dynamic card (identity/interfaces/wallets) with products = the one activated SKU and a typed skill."""
+    hold = hold_app_factory(root, name, mind, box, public)
+    return wrap_created_app(hold, runtime)
+
+
+def wrap_created_app(hold, runtime):
+    """Compose an ALREADY-created real HOLD app without replacing its pinned factory."""
+    orig = getattr(hold, 'original_app', None)
+
+    async def app(scope, receive, send):
+        http = scope.get('type') == 'http'
+        if http and scope.get('method') == 'POST' and orig is not None and runtime.is_open():
+            return await orig(scope, receive, send)
+        if (http and scope.get('method') == 'GET' and scope.get('path') == '/.well-known/agent-card.json'
+                and orig is not None and runtime.is_open()):
+            start, chunks = {}, []
+
+            async def cap(m):
+                if m.get('type') == 'http.response.start':
+                    start.update(m)
+                elif m.get('type') == 'http.response.body':
+                    chunks.append(m.get('body', b''))
+            await orig(scope, receive, cap)
+            c = json.loads(b''.join(chunks) or b'{}')
+            act = runtime.activation
+            # A durable claim is already an obligation, including uncertain pre-sign
+            # attempts. Never advertise it again just because activation is valid.
+            available = runtime.is_open() and not (runtime.dir / ('CLAIM_%s.json' % act['unit'])).exists()
+            c['products'] = card_products(act) if available else []
+            c['skills'] = [s for s in c.get('skills') or [] if isinstance(s, dict) and s.get('id') != SERVICE_TOOL] + ([{
+                'id': SERVICE_TOOL, 'name': 'buy ' + act['sku'], 'tags': ['checkout'],
+                'description': ('Send a data part {"sku": "%s"} (qty 1). Returns a signed checkout_jwt for unit %s grade %s at '
+                                '%d credits; then open your own clearing order. Text conversation is not supported.')
+                               % (act['sku'], act['unit'], act['grade'], act['price']),
+                'inputSchema': {'type': 'object', 'required': ['sku'], 'additionalProperties': False,
+                                'properties': {'sku': {'const': act['sku']}, 'qty': {'const': 1}}}}] if available else [])
+            body = json.dumps(c).encode()
+            for m in ({'type': 'http.response.start', 'status': 200,
+                       'headers': [(b'content-type', b'application/json'), (b'content-length', str(len(body)).encode())]},
+                      {'type': 'http.response.body', 'body': body}):
+                await send(m)
+            return
+        return await hold(scope, receive, send)
+    return app
+
+
+class _RejectMind:
+    """Fixture serve only: anything not routed to the sale tool is honestly rejected (no model, no fake sale)."""
+    def deliver(self, ev):
+        ev.answer = {'reply': 'this shop only sells the activated SKU via a data part {"sku": ...}', 'state': 'rejected'}
+        ev.done.set()
+        return ev
+
+
+def serve_fixture(act, key, sd, cfg):
+    """Actually starts the HTTP service (HOLD composition over throwaway HOLD subclasses, global SDK untouched) and blocks
+    until the runtime closes (rollback/expiry). Ephemeral wallet from a fixture file; fake/official market per cfg."""
+    import agent_kit
+    import hold_maintenance as hm
+    root = Path(cfg['root'])
+    envp = environment_problems('fixture', root, cfg['market'])
+    HoldSigner = type('HoldSigner', (agent_kit.Signer,), {}); HoldSigner.do = hm._patch_signer_do(HoldSigner)
+    HoldToolbox = type('HoldToolbox', (agent_kit.Toolbox,), {}); HoldToolbox.__init__ = hm._patch_toolbox_init(HoldToolbox)
+    ref, off = {}, (cfg['fixture_clock'] - time.time()) if _num(cfg.get('fixture_clock')) else 0.0
+    if off:                                   # FIXTURE-ONLY historical clock shim (same as the in-process tests)
+        orig_run = agent_kit.subprocess.run
+
+        def run(argv, **kw):
+            if str(argv[2]).endswith('forge_runner.py'):
+                boot = ('import sys,time,runpy;_r=time.time;time.time=lambda:_r()+%r;sys.argv=sys.argv[1:];'
+                        'sys.path.insert(0,__import__("os").path.dirname(sys.argv[0]));'
+                        'runpy.run_path(sys.argv[0],run_name="__main__")') % off
+                argv = [argv[0], '-I', '-c', boot] + list(argv[2:])
+            return orig_run(argv, **kw)
+        agent_kit.subprocess.run = run
+    wallet = maroo.Wallet.from_hex(Path(cfg['wallet_hex_file']).read_text().strip())
+    signer = service_signer_class(HoldSigner, agent_kit.Signer, ref)({'shop': wallet}, root)
+    url = act.get('shop_url')
+    box = HoldToolbox(root, {'signer': signer, 'market': cfg['market'], 'name': cfg['shop'], 'shop_url': url,
+                             'tokens': {'shop': cfg['token']}, 'addresses': {'shop': wallet.address}})
+    _wj(sd / 'SALE_SERVICE_ACTIVATION.json', act)
+    rt = SaleRuntime(box, agent_kit.Toolbox, root, sd, 'fixture', shop=cfg['shop'], authority_key=key,
+                     clock=lambda: time.time() + off)
+    ref['rt'] = rt
+    p = envp or rt.load()
+    if p:
+        return 4, {'cmd': 'start', 'state': 'HOLD', 'problems': p}
+    agent_kit.serve(service_app(hm._patch_agent_app(agent_kit.agent_app), root, cfg['shop'], _RejectMind(), box, [url], rt),
+                    cfg['port'])
+    for _ in range(200):
+        try:
+            urllib.request.urlopen(url + '/.well-known/agent-card.json', timeout=2).read(); break
+        except Exception:
+            time.sleep(0.1)
+    _wj(sd / 'READY.json', {'pid': os.getpid(), 'port': cfg['port'], 'activation_id': act['activation_id'], 'mode': 'fixture'})
+    print(json.dumps({'cmd': 'start', 'state': 'SERVING', 'mode': 'fixture', 'pid': os.getpid()}), flush=True)
+    rt._stop.wait()
+    time.sleep(0.3)
+    return 0, {'cmd': 'start', 'state': 'CLOSED', 'obligations_preserved': rt.obligation_count()}
+
+
+# --- CLI (parent). No keys, no network, no production writes outside --state-dir.
+def main(argv=None):
+    import argparse
+    ap = argparse.ArgumentParser()
+    ap.add_argument('cmd', choices=['start', 'rollback', 'status', 'provide-price'])
+    ap.add_argument('--state-dir', default=str(STATE_DIR))
+    ap.add_argument('--mode', default='production', choices=['production', 'fixture'])
+    ap.add_argument('--activation', help='parent-signed activation JSON (start)')
+    ap.add_argument('--authority-key-file', help='parent-only private HMAC key file (start)')
+    ap.add_argument('--fixture-config', help='fixture serve config (ephemeral wallet file, fake market)')
+    ap.add_argument('--maintenance-approval', help='parent-reviewed installed HOLD source approval')
+    ap.add_argument('--route-approval', help='existing decision transport route approval')
+    ap.add_argument('--scope-approval', help='existing source-bound scope launch approval (does not reset forge slots)')
+    ap.add_argument('--root', help='provide-price: price root (clone or Root, read-only)')
+    ap.add_argument('--activation-id', default='*')
+    ap.add_argument('--wait', type=float, default=10.0)
+    a = ap.parse_args(argv)
+    sd = Path(a.state_dir)
+    if a.cmd == 'start' and a.mode == 'production' and sd.resolve() != STATE_DIR.resolve():
+        print(json.dumps({'cmd':'start','state':'HOLD','problems':['production_shared_state_override']}))
+        return 4
+    if a.cmd == 'rollback' or (a.cmd == 'start' and a.mode == 'fixture'):
+        sd.mkdir(parents=True, exist_ok=True)
+    if a.cmd == 'provide-price':
+        try:
+            price, src = provide_price(a.root or sn.ROOT, SKU, UNIT, GRADE, time.time(), a.mode)
+        except sn.Refuse as e:
+            print(json.dumps({'cmd': 'provide-price', 'state': 'REFUSED', 'why': str(e)}))
+            return 4
+        print(json.dumps({'cmd': 'provide-price', 'price': price, 'price_source': src}))
+        return 0
+    if a.cmd == 'rollback':
+        import secrets
+        nonce = secrets.token_hex(8)
+        _wj(sd / 'REVOCATION.json', {'activation_id': a.activation_id, 'nonce': nonce, 'pid': os.getpid(), 'at': time.time()})
+        t0, ack = time.time(), None
+        while time.time() - t0 < a.wait:
+            try:
+                ack = _jl(sd / 'REVOCATION_ACK.json')
+            except (OSError, ValueError):
+                ack = None
+            if isinstance(ack, dict) and ack.get('revocation_nonce') == nonce and ack.get('closed') is True:
+                break
+            ack = None
+            time.sleep(0.1)
+        print(json.dumps({'cmd': 'rollback', 'revocation_written': True, 'rollback_pid': os.getpid(),
+                          'runtime_ack': bool(ack), 'runtime_pid': (ack or {}).get('runtime_pid'),
+                          'obligations_preserved': (ack or {}).get('obligations_preserved'),
+                          'note': 'stops NEW issuance only; already-issued JWTs are not revoked'}))
+        return 0 if ack else 5        # 5 = written (sticky HOLD) but no loaded runtime acknowledged
+    if a.cmd == 'status':
+        print(json.dumps({'cmd': 'status', 'activation_present': (sd / 'SALE_SERVICE_ACTIVATION.json').exists(),
+                          'revocation_present': (sd / 'REVOCATION.json').exists()}))
+        return 0
+    key = None
+    if a.authority_key_file:
+        try:
+            key = Path(a.authority_key_file).read_bytes()
+        except OSError:
+            key = None
+    try:
+        act = _jl(a.activation) if a.activation else None
+    except (OSError, ValueError):
+        act = None
+    now = time.time()
+    if a.mode == 'fixture' and a.fixture_config:
+        now = _jl(a.fixture_config).get('fixture_clock') or now          # fixture-only clock
+    p = ['no_parent_activation'] if act is None else validate_activation(act, a.mode, now)
+    if not key:
+        p.append('authority_key_absent')
+    if not p and a.mode == 'production':
+        import sale_bootstrap
+        rc,p = sale_bootstrap.start_parent(a,act,key)
+        print(json.dumps({'cmd':'start','state':'CLOSED' if rc == 0 else 'HOLD','problems':p}))
+        return rc
+    if p:
+        print(json.dumps({'cmd': 'start', 'state': 'HOLD', 'problems': p}))
+        return 4
+    if not a.fixture_config:
+        print(json.dumps({'cmd': 'start', 'state': 'HOLD', 'problems': ['fixture_config_absent']}))
+        return 4
+    rc, out = serve_fixture(act, key, sd, _jl(a.fixture_config))
+    print(json.dumps(out), flush=True)
+    return rc
+
+
+SaleRuntime.SERVICE_TOOL_NAME = SERVICE_TOOL
+
+
+if __name__ == '__main__':
+    sys.exit(main())

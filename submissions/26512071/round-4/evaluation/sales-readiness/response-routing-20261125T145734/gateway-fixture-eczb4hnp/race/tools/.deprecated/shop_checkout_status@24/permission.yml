@@ -1,0 +1,11 @@
+name: shop_checkout_status
+description: 기존 v22 checkout 로직을 해시 고정 재사용하며 I/O 전에 입력과 구매 의도를 검증합니다.
+permission:
+  identity: [shop]
+  pay_limit: 0
+  timeout: 180
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 24
+replaces: shop_checkout_status@23

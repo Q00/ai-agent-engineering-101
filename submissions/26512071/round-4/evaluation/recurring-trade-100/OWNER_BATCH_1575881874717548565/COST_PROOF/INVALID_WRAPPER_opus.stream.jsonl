@@ -1,0 +1,63 @@
+# 최종 보고: u-dd53f4c44960 원가 재구성 — 부분 결과 (증명 아님)
+
+기록상 단위 원가 사슬은 저장소 안에서 찾았고 수치도 서로 맞지만, 독립 증명으로는 아직 부족합니다. `FOUND_EVIDENCE.json`은 쓰기 권한이 거부되어 **저장하지 못했고**, COST_PROOF에 새로 쓴 파일은 없습니다.
+
+## 실행 조건
+- **실제 모델**: `claude-fable-5-2`입니다. 브리프의 "actual claude-opus-5-5, no fallback" 조건을 충족하지 못했으므로, 이 실행을 인정할지는 부모가 판단해야 합니다.
+- **CLI 비용/exit**: 이 세션에서는 알 수 없습니다. `launch.py`가 쓰는 `EXIT.json`에서 확인해야 합니다.
+- **거부된 도구**: Write 전부, python 실행, 인라인 스크립트. 허용된 것은 Read/Grep/`sha256sum`/`wc`뿐이었습니다.
+- **수행하지 못한 것**: 체인 RPC 재조회, SQLite 읽기, 인벤토리·공급자 GET, checker 작성.
+- **테스트 실행 수**: 0.
+- **git**: 브리프를 읽기 전에 `git status` 1회를 실행했습니다(읽기 전용). 이후 git 명령, stage, commit은 없습니다.
+- **변경 없음**: 운영 소스, 락, 일시정지 job(reserve 13.994), baseline은 건드리지 않았습니다.
+
+## 찾은 원본 (ROOT 기준 경로, SHA256, 바이트)
+
+| 경로 | SHA256 | bytes |
+|---|---|---|
+| `demand_supply_records/demand_supply_intent_Ge7c7a1f6.json` | `b171920ff4f2443494c398bc56c68dd953ff74edebcbe343e41cac85d0671cd1` | 921 |
+| `evaluation/demand-pilot-50-claude/PARENT_FIRST_PURCHASE_EXTERNAL_READBACK.json` | `291fb22cd2dddfe39f7845beaaf2dc1d3f17b1dd5d2171ef4eeedd520e35de03` | 4396 |
+| `evaluation/demand-pilot-50-claude/PARENT_FIRST_PURCHASE_ACCEPTANCE.json` | `2b211f541a31f0a760459b4aa1cf3363f3d4b518f77dce46ab11152df710ed0c` | 2170 |
+| `evaluation/demand-pilot-50-claude/NATIVE_EXECUTION_OBSERVER.json` | `ba59eabdd2d1014fc15229a46e22e54099134b1fad1a6141eee20b1e526aefa6` | 1135 |
+| `evaluation/demand-pilot-50-claude/FINAL-AUTH-INVENTORY-READ-response.json` | `4b05f0d1e8f46ec01030bb1f35b01fee11bba7f6e0b306d16402ddeea90e106d` | 2129 |
+| `adaptive_price_bounds.json` (파생값, 독립 근거 아님) | `3b94ea0dd033576dc6e3cfe69803b6e0721277aa933ee8d57726a563eb3a5f84` | 2297 |
+| `evaluation/recurring-trade-100/OWNER_BATCH_1575881874717548565/READONLY_PRICES_OPUS_20261201/PARENT_LIVE_ACCEPTED_READONLY.json` | `a61dcaef76754562b56d6d5705822b893e67ec39bf591794311c6d8ceabe1233` | 1678 |
+
+## 기록상 매핑 사슬
+- **단위 인증서**: unit `u-dd53f4c44960`, SKU `Ge7c7a1f6`, grade C, `expires_at` null(만료 아님), `supplied_at` 1795633464, 서명 필드 존재.
+- **견적**: `q-91fbbf6c6671e0c8`, qty 1, 단위 cost 7742, total 7906.
+- **원장 스냅샷**: intent id 1, signed, outcome confirmed, `total_wei` 8927410000000000000.
+- **tx**: `0x85d1756a6e930dd3196febd07f2ac2fffda276b7f351be217a6ef2144e571adc`, status 0x1, nonce 3, block 0x17202a8.
+  - from `0x8677be9b…0ce2`, to `0x1230f5e0…7270`, value `0x6db7c11cba3d0000`.
+
+`adaptive_price_bounds.json`의 `Ge7c7a1f6` 항목에는 `acquisition_wei` 블록이 없습니다(`Gee21123c`에는 있음). bounds 자체에는 이 SKU의 tx/quote 참조가 없어, 출처는 위 demand-pilot-50 기록입니다.
+
+## 수치 대조 (저장된 raw hex를 손으로 계산)
+
+| 항목 | 계산 | credits |
+|---|---|---|
+| 상품 원가 | 견적 단위 cost | 7742 |
+| 정산 시 보관료 | 7906 − 7742 | 164 |
+| 구매 value | `0x6db7c11cba3d0000` ≈ 7.906e18 wei | 7906 |
+| 실제 지불 가스 | 94575 × 9e12 wei | 851.175 |
+| 실제 all-in | 7906 + 851.175 | 8757.175 |
+| 예산 최대 가스 (부채 한도, 미지불) | 113490 × 9e12 wei | 1021.41 |
+| 예산 예약 총액 | 7906 + 1021.41 | 8927.41 |
+
+- 실제 all-in 8757.175는 bounds의 `all_in_cost_credits`와, 8927.41은 `cost_upper_bound_credits` 및 intent `total_wei`와 일치합니다.
+- value의 hex→정수 변환은 손으로 유효숫자 7자리까지만 확인했고, 기계 검증은 하지 못했습니다.
+- 정산 이후 누적 보관료와 미래 보관 reserve는 출처를 찾지 못했습니다.
+
+## 후보가 18550
+`PARENT_LIVE_ACCEPTED_READONLY.json`에서 18550 credits, `basis_source_ids` [54875, 54863], 상태 `blocked_unknown_cost`, `sale_ready` false만 확인했습니다. 구매자 54875/54863 raw(SKU, 등급 C, 수량, 예산, 수명)는 Hermes scratch가 읽기 범위 밖이라 **검사하지 못했습니다**.
+
+## 남은 차단 요인과 다음 단계
+1. **RPC 재조회**: 위 tx 해시로 `eth_getTransactionByHash`와 `eth_getTransactionReceipt`를 호출해 저장본의 from/to/value/input/gas/gasUsed/effectiveGasPrice/status와 대조해야 합니다.
+2. **tx input과 견적의 결합**: input `0xd3cd11ac` + `5cf5988f…4cbc68`이 `q-91fbbf6c6671e0c8`을 커밋하는지 확인되지 않았습니다. 지금은 quote↔tx 결합이 로컬 기록에만 의존합니다.
+3. **인증서 서명 검증**: 공급자 cert 서명을 암호학적으로 검증하지 않았습니다.
+4. **SQLite 원본 행**: demand-pilot 50 예산 DB와 `.kit/recurring_trade_100_v1.sqlite3`에서 `quote_id` 또는 `signed_hash`로 intents/outcomes/nonce를 `mode=ro`로 조회해야 합니다. 지금은 JSON 스냅샷만 봤습니다.
+5. **현재 상태 GET**: 고정 리더로 공급자 원장/인보이스와 인벤토리를 조회해 보유 여부, 등급, 만료, 보관료 누적을 확인해야 합니다.
+6. **미검사 증거**: 봉인된 saleproof와 checkout proof는 열어보지 않았습니다.
+7. **위조 방지 checker**: bounds 값을 1로 바꾼 경우, 다른 unit, 같은 SKU의 다른 tx를 거부하는 checker는 작성하지 못했습니다.
+
+활성화는 하지 않았고, `blocked_unknown_cost` 해제도 권고하지 않습니다. 이 보고는 저장 파일 간 일치 확인까지이며, 위 1~3이 끝나야 부모 검증 가능한 증명 파일을 쓸 수 있습니다.

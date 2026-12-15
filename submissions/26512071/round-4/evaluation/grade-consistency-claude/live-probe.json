@@ -1,0 +1,40 @@
+{
+  "label": "[진단]",
+  "url": "https://reconstruction-hundreds-nicholas-pickup.trycloudflare.com",
+  "at": "2026-11-25T22:54:23+0900",
+  "results": [
+    {
+      "ask": "[진단용 문의, 구매 아님] A등급 김치가 있나요? 있으면 상품명과 현재 등급만 알려주세요. 지금은 사지 않을게요.",
+      "seconds": 7.8,
+      "state": "TASK_STATE_INPUT_REQUIRED",
+      "reply": "현재 A등급 김치는 없습니다.",
+      "data": [
+        {
+          "desk": "ai"
+        }
+      ],
+      "task_id": "f3038420-dc89-4d9e-8946-05ff2bc1ae97",
+      "has_checkout_jwt": false,
+      "error": null
+    },
+    {
+      "ask": "[진단용 문의, 구매 아님] 배추김치 소포장 있나요? 등급도 알려주세요. 구매는 하지 않습니다.",
+      "seconds": 6.2,
+      "state": "TASK_STATE_INPUT_REQUIRED",
+      "reply": "현재 배추김치 소포장 재고는 없습니다. 따라서 해당 상품의 등급도 안내해 드릴 수 없습니다. 구매 요청은 진행하지 않겠습니다.",
+      "data": [
+        {
+          "desk": "ai"
+        }
+      ],
+      "task_id": "c009d960-2165-47d1-bbab-e08432e67d19",
+      "has_checkout_jwt": false,
+      "error": null
+    }
+  ],
+  "desk_trace": [
+    "22:54:16 [desk] task=f3038420-dc89-4d9e-8946- model_ms=5874 offer=None checkout=None -> replied",
+    "22:54:23 [desk] task=c009d960-2165-47d1-bbab- model_ms=4098 offer=None checkout=None -> replied"
+  ],
+  "kimchi_checkout_state_exists_after": false
+}

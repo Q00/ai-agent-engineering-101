@@ -1,0 +1,14 @@
+test_official_registered_event_exact_owner_uri_and_emitter (test_receipt.ReceiptTest.test_official_registered_event_exact_owner_uri_and_emitter) ... FAIL
+
+======================================================================
+FAIL: test_official_registered_event_exact_owner_uri_and_emitter (test_receipt.ReceiptTest.test_official_registered_event_exact_owner_uri_and_emitter)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\erc8004_registration\test_receipt.py", line 7, in test_official_registered_event_exact_owner_uri_and_emitter
+    self.assertIsNotNone(importlib.util.find_spec('receipt_guard'),'receipt guard required')
+AssertionError: unexpectedly None : receipt guard required
+
+----------------------------------------------------------------------
+Ran 1 test in 0.001s
+
+FAILED (failures=1)

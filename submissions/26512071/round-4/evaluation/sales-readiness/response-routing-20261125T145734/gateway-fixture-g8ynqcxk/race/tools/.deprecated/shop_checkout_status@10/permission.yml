@@ -1,0 +1,13 @@
+name: shop_checkout_status
+description: A2A 문의는 인증된 live 재고만 안내하고, 정확히 'G[0-9a-f]{8} 구매합니다' 또는 'G[0-9a-f]{8} 구매할게요' 형식일 때만 보존된 v8 checkout을 위임합니다. data.sku와 텍스트 SKU 불일치, 주문/checkout/buy substring, 가격·등급 변경 및 reserved unit은 거절합니다. args: {data,text,task_id}
+permission:
+  network: [market.ourolabs.ai]
+  write: [checkout_state_v3.json, checkout_state_v3.json.tmp, checkout_state_v3.lock, evaluation/sales-readiness/checkout-fixture-v4]
+  identity: [shop]
+  wallet: [sign_jwt]
+  timeout: 30
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 10
+replaces: shop_checkout_status@9

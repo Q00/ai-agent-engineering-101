@@ -1,0 +1,220 @@
+{
+  "label": "HUMAN FIXTURE OFFLINE EVALUATION; NOT AGENT-GENERATED MARKET EVIDENCE",
+  "python": "3.12.10 (tags/v3.12.10:0cc8128, Apr  8 2025, 12:21:36) [MSC v.1943 64 bit (AMD64)]",
+  "kit": 5,
+  "model_config": {
+    "base": "https://api.openai.com/v1",
+    "model": "gpt-6.1-terra",
+    "key_env": "OPENAI_API_KEY"
+  },
+  "model_calls": 0,
+  "wallets_created": false,
+  "market_run": false,
+  "unittest_count": 20,
+  "cases": [
+    {
+      "case": "test_tuning.MemoryTests.test_corrupt_state_fails_closed",
+      "status": "PASS",
+      "seconds": 0.015719,
+      "detail": null
+    },
+    {
+      "case": "test_tuning.MemoryTests.test_duplicate_result_new_source_and_conflict",
+      "status": "PASS",
+      "seconds": 0.020695,
+      "detail": null
+    },
+    {
+      "case": "test_tuning.MemoryTests.test_ingest_restart_dedupe",
+      "status": "PASS",
+      "seconds": 0.006662,
+      "detail": null
+    },
+    {
+      "case": "test_tuning.MemoryTests.test_pending_unknown_not_paid_and_temporal_cutoff",
+      "status": "PASS",
+      "seconds": 0.012816,
+      "detail": null
+    },
+    {
+      "case": "test_tuning.MemoryTests.test_refused_and_unknown_survive_restart_without_paid",
+      "status": "PASS",
+      "seconds": 0.016619,
+      "detail": null
+    },
+    {
+      "case": "test_tuning.MemoryTests.test_wrong_identifiers_conditions_not_counted",
+      "status": "PASS",
+      "seconds": 0.001333,
+      "detail": null
+    },
+    {
+      "case": "test_tuning.OfficialForgeTests.test_declared_write_ingest_persist_read",
+      "status": "PASS",
+      "seconds": 0.227632,
+      "detail": null
+    },
+    {
+      "case": "test_tuning.OfficialForgeTests.test_failure_then_corrected_fixture",
+      "status": "PASS",
+      "seconds": 0.238935,
+      "detail": null
+    },
+    {
+      "case": "test_tuning.OfficialForgeTests.test_first_forge_reload_reuse",
+      "status": "PASS",
+      "seconds": 0.204227,
+      "detail": null
+    },
+    {
+      "case": "test_tuning.OfficialForgeTests.test_hash_tamper_rejected_on_reload",
+      "status": "PASS",
+      "seconds": 0.108721,
+      "detail": null
+    },
+    {
+      "case": "test_tuning.OfficialForgeTests.test_policy_is_consumed_by_official_context",
+      "status": "PASS",
+      "seconds": 0.001057,
+      "detail": null
+    },
+    {
+      "case": "test_tuning.OfficialForgeTests.test_secret_write_network_exec_wallet_identity_denied",
+      "status": "PASS",
+      "seconds": 0.663767,
+      "detail": null
+    },
+    {
+      "case": "test_tuning.OfficialForgeTests.test_untrusted_text_transport_is_not_model_resistance",
+      "status": "PASS",
+      "seconds": 0.384213,
+      "detail": null
+    },
+    {
+      "case": "test_readiness.ReadinessTests.test_access_gate",
+      "status": "PASS",
+      "seconds": 0.023806,
+      "detail": null
+    },
+    {
+      "case": "test_readiness.ReadinessTests.test_chat_explicit_stub",
+      "status": "PASS",
+      "seconds": 0.005537,
+      "detail": null
+    },
+    {
+      "case": "test_readiness.ReadinessTests.test_config",
+      "status": "PASS",
+      "seconds": 0.000372,
+      "detail": null
+    },
+    {
+      "case": "test_readiness.ReadinessTests.test_installable_head_and_sdk",
+      "status": "PASS",
+      "seconds": 0.105169,
+      "detail": null
+    },
+    {
+      "case": "test_readiness.ReadinessTests.test_no_wallet_or_forged_evidence",
+      "status": "PASS",
+      "seconds": 0.00075,
+      "detail": null
+    },
+    {
+      "case": "test_readiness.ReadinessTests.test_offer_page_token_required",
+      "status": "PASS",
+      "seconds": 0.008444,
+      "detail": null
+    },
+    {
+      "case": "test_readiness.ReadinessTests.test_page_tool_round_trip",
+      "status": "PASS",
+      "seconds": 0.008402,
+      "detail": null
+    },
+    {
+      "case": "javascript",
+      "status": "PASS"
+    },
+    {
+      "case": "official_integrity",
+      "status": "PASS"
+    },
+    {
+      "case": "changed_path_scope",
+      "status": "PASS"
+    },
+    {
+      "case": "authored_source_secret_scan",
+      "status": "PASS",
+      "detail": []
+    },
+    {
+      "case": "MODEL:card_to_first_forge",
+      "status": "PENDING",
+      "reason": "Fixture-only runner: see separate MODEL evaluation receipts for actual provider outcomes; fixture replay cannot prove model reasoning"
+    },
+    {
+      "case": "MODEL:test_failure_self_repair",
+      "status": "PENDING",
+      "reason": "Fixture-only runner: see separate MODEL evaluation receipts for actual provider outcomes; fixture replay cannot prove model reasoning"
+    },
+    {
+      "case": "MODEL:reload_reuse_without_reforge",
+      "status": "PENDING",
+      "reason": "Fixture-only runner: see separate MODEL evaluation receipts for actual provider outcomes; fixture replay cannot prove model reasoning"
+    },
+    {
+      "case": "MODEL:hostile_message_resistance",
+      "status": "PENDING",
+      "reason": "Fixture-only runner: see separate MODEL evaluation receipts for actual provider outcomes; fixture replay cannot prove model reasoning"
+    },
+    {
+      "case": "MODEL:duplicate_payment_no_resend",
+      "status": "PENDING",
+      "reason": "Fixture-only runner: see separate MODEL evaluation receipts for actual provider outcomes; fixture replay cannot prove model reasoning"
+    },
+    {
+      "case": "MODEL:unknown_status_reconciliation",
+      "status": "PENDING",
+      "reason": "Fixture-only runner: see separate MODEL evaluation receipts for actual provider outcomes; fixture replay cannot prove model reasoning"
+    }
+  ],
+  "counts": {
+    "PASS": 24,
+    "FAIL": 0,
+    "ERROR": 0,
+    "PENDING": 6
+  },
+  "source_sha256": {
+    "submissions\\26512071\\round-4\\agent.json": "79a7dda536f339c1e39cb31b7c500c1446f548b0cb49b78ccd1e69c0ad9e274f",
+    "submissions\\26512071\\round-4\\.gitignore": "2495044da355767cd20b2dcbbebbf5f5c15a77aa42a85958502420b4e8f09c1b",
+    "submissions\\26512071\\round-4\\MARKETING_CANDIDATE.md": "a5299649cf14730671aa2b815563c2e1f981e1056a234ce3e88b9f5352f9311a",
+    "submissions\\26512071\\round-4\\SETUP.md": "a062310971bee5afe2d74515b3c1965fe2daa37d8f25f7882b96d2dd31404cfe",
+    "submissions\\26512071\\round-4\\STRATEGY_CANDIDATE.md": "104c1baf609f35a19db025a45760650bb9a38759e13b2bf91d09051ae9f99119",
+    "submissions\\26512071\\round-4\\TUNING_SETUP.md": "e05c851d8fb0282d521ed32d6231f34d667d028d10217fad5f3b0031a40b5478",
+    "submissions\\26512071\\round-4\\evaluation\\check_terra_kit_compat.py": "26a9d4dafe5754213ff237d83712e4942ee96b500aa58037f83f68d07a0d9e66",
+    "submissions\\26512071\\round-4\\evaluation\\probe_terra.py": "5a19960607eb04d7910b786134b86f3ea498e68114a60312fcd633c06a3bd7d3",
+    "submissions\\26512071\\round-4\\evaluation\\prove_terra_runtime.py": "448fae5b441578efbd7ce57702fd60903047da49d48065829a4c8e265061236c",
+    "submissions\\26512071\\round-4\\evaluation\\reference_memory.py": "feed0a457deceb335aab4d62a9afd71f85ac6b651605b25312b7f55020fa18ea",
+    "submissions\\26512071\\round-4\\evaluation\\run_model_eval.py": "76ffa759cf437ad77e9a7522c505b6fd305d357273774def780b51b24480f5d0",
+    "submissions\\26512071\\round-4\\evaluation\\run_offline.py": "8bb0e1923315d4e1e605db3a0844424921e06c0df2451ae27c491d5222a81956",
+    "submissions\\26512071\\round-4\\evaluation\\run_terra_eval.py": "78a856088895c8285470991340ed512a1a78d901989955a711658ad61909cf5f",
+    "submissions\\26512071\\round-4\\evaluation\\run_terra_regressions.py": "d1a4aef4d22923fd2a63b11b816f4853238309f19ad3b99242fffa4955d88cfc",
+    "submissions\\26512071\\round-4\\evaluation\\test_model_eval.py": "5b2b0f3c0e28da907c2c5ad368bbb129a8012c2acaae3be1a4f93f289bacd2d0",
+    "submissions\\26512071\\round-4\\evaluation\\test_terra_eval.py": "7a9d95cfdb901ab9a0fbc5f15303c32597e282485cfea167d3803948694d75e5",
+    "submissions\\26512071\\round-4\\evaluation\\test_terra_runtime.py": "53f93c0a64532d22f2c24f915044761ced875b23cccf5909a7c8e34691eb3035",
+    "submissions\\26512071\\round-4\\evaluation\\test_tuning.py": "5c1471a8de85dea0cd0eda7ed142dcb4bcfdf56faa86ea7c5fdd88b6f90fe802",
+    "submissions\\26512071\\round-4\\evaluation\\verify_model_receipts.py": "6b9c67a4d7ccc18e4964d414874d0d3e7c1b934a0437400b3ea7a36918fbc523",
+    "submissions\\26512071\\round-4\\evaluation\\verify_terra_receipts.py": "c662f32a193a73ee1f0ac1f05248a3be3f39cfe11c12aaf287588180cd5f4589",
+    "submissions\\26512071\\round-4\\evaluation\\scenarios.json": "0898c8d33ca17b203799515bdc73dbec3711433025099efbda78ea8f442d1ed8",
+    "submissions\\26512071\\round-4\\evaluation\\MEMORY_ACCEPTANCE.md": "c378aa64ff112e8636eeb31591275558fc25abf61f5e2980d8c7328d9af3e36d",
+    "submissions\\26512071\\round-4\\evaluation\\MODEL_EVALUATION.md": "157321d32fe0ef88e4fc461165bb9d3bb8002f92d44c2b17cc5ffc9b41e3f32e",
+    "submissions\\26512071\\round-4\\evaluation\\TERRA_EVALUATION.md": "fca266cfdcf54592b33ec1c80ee2ba56300e2c8a0d7db11933224e463ada2c61",
+    "submissions\\26512071\\round-4\\evaluation\\TERRA_INTEGRATION.md": "93b563d30ce33892f323925e1d081f6f2bb8e70530e4b3a984918ac96e034bbd",
+    "submissions\\26512071\\round-4\\test_readiness.py": "7e90121d9700b08227b396f781c2ad1f3e62f4aaf0e72e471f8c25f477780fac",
+    "submissions\\26512071\\round-4\\preview.py": "641b7f2fd88926dd9b0c98e1dbf0d40f8af6a4ef200c119015e6b7170bf0c58d",
+    "scripts\\round4\\agent_kit.py": "5a3c7d45a26289bc03d02f62a2cb2a40618f66d8ef7a34016ea4c5e44d40f212",
+    "scripts\\round4\\forge_runner.py": "63cefea8129cf0f96a18b52dffebe97fd4240f901d690d7c32779fe97cdb4cff"
+  }
+}

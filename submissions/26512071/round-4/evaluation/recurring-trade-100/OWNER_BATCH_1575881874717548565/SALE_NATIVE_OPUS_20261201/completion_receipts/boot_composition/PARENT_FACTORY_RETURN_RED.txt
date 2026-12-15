@@ -1,0 +1,27 @@
+09:20:09 [kit] agent_kit v5.1, C:\Users\qkrgk\AppData\Local\hermes\cache\scratch\tmpzdedqswa\root
+09:20:09 [keys] added *.key, .market/ to .gitignore
+09:20:09 [maroo] shop wallet 0x6c61A13375e7494d30bcB436E2B1BF2c88FDD171, buyer wallet 0x6c61A13375e7494d30bcB436E2B1BF2c88FDD171. Fund the buyer wallet at https://faucet.maroo.io
+09:20:09 [forge] loaded 1 tools: generic_sku_checkout
+09:20:10 [market] shop joined as kimchyoungman at http://127.0.0.1:63158, round 4
+
+test_final_signer_factory_return_is_adapted (test_parent_sdk_boot.SDKBoot.test_final_signer_factory_return_is_adapted) ... <frozen importlib._bootstrap_external>:757: ResourceWarning: unclosed <socket.socket fd=676, family=2, type=1, proto=0, laddr=('127.0.0.1', 49772)>
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+agent_card passed to DefaultRequestHandlerV2: AgentCard is not spec-compliant - REQUIRED fields missing or empty: skills. This is allowed and does not raise, but it may not verify or interoperate across SDKs and could be rejected in a future major release. See https://a2a-protocol.org/latest/specification/#57-field-presence-and-optionality
+FAIL
+
+======================================================================
+FAIL: test_final_signer_factory_return_is_adapted (test_parent_sdk_boot.SDKBoot.test_final_signer_factory_return_is_adapted)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_parent_sdk_boot.py", line 21, in test_final_signer_factory_return_is_adapted
+    def test_final_signer_factory_return_is_adapted(self):self._boot(factory_return=True)
+                                                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_parent_sdk_boot.py", line 64, in _boot
+    thread=threading.Thread(target=run);thread.start();self.assertTrue(idle.wait(15),errors)
+                                                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: False is not true : ['Refuse']
+
+----------------------------------------------------------------------
+Ran 1 test in 16.886s
+
+FAILED (failures=1)

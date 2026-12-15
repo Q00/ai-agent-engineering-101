@@ -1,0 +1,14 @@
+test_7_toolbox_wrong_shop_url_zero_sign (test_boundary_toolbox.ToolboxBoundary.test_7_toolbox_wrong_shop_url_zero_sign) ... 03:16:40 [forge] loaded 1 tools: generic_sku_checkout
+ok
+test_8_toolbox_foreign_concurrent_call_cannot_use_owner_permit (test_boundary_toolbox.ToolboxBoundary.test_8_toolbox_foreign_concurrent_call_cannot_use_owner_permit) ... 
+TOOLBOX_WRONG_SHOP_URL {"ok": true, "result": {"state": "rejected", "reason": "checkout_failed"}}
+03:16:41 [forge] loaded 1 tools: generic_sku_checkout
+03:16:42 [forge] loaded 1 tools: generic_sku_checkout
+ok
+
+----------------------------------------------------------------------
+Ran 2 tests in 2.578s
+
+OK
+
+TOOLBOX_FOREIGN {"ok": true, "result": {"state": "rejected", "reason": "checkout_failed"}}

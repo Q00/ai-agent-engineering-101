@@ -1,0 +1,25 @@
+{
+  "frozen_path": "evaluation\\forum-engagement-claude\\frozen-v1-source.py",
+  "frozen_sha256": "937cff5a077520642f9a5ad76da33256ac9de59fb8513fabd6fd8888cf1cb2af",
+  "current_tool_sha256": "149bdcd77eea3d49de5bdfade929583cfa18a3b793c76a66b7d748af690dfa81",
+  "method": "AST-extracted original facts(), mocked get and no-journal os; no original code edits or HTTP",
+  "now": 1795786194,
+  "results": [
+    {
+      "fixture": "zero",
+      "exception": "ValueError",
+      "reason": "unit/catalog mismatch"
+    },
+    {
+      "fixture": "other_valid",
+      "exception": "ValueError",
+      "reason": "unit/catalog mismatch"
+    },
+    {
+      "fixture": "expired_target_plus_valid",
+      "exception": "ValueError",
+      "reason": "invalid facts"
+    }
+  ],
+  "warning": "Fixture shows causal failure modes; no claim other valid stock existed live at22:29."
+}

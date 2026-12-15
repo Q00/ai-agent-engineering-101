@@ -1,0 +1,13 @@
+--- decision_transport_launch.py.before
++++ decision_transport_launch.py.after
+@@ -955,6 +955,10 @@
+             def token(self, role):
+                 return ctx['tokens'][role]
+ 
++            def address(self, role):
++                if role != 'shop':
++                    raise ob.Halt('address_role_not_shop')
++                return wallet.address
+             def pay(self, to, wei, data, role):
+                 return signer.do({'cap': cap_id, 'op': 'pay', 'role': role, 'to': to, 'wei': wei, 'data': data})
+ 

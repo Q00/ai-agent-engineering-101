@@ -1,0 +1,134 @@
+test_actor_cmd_tokens (__main__.Bridge.test_actor_cmd_tokens) ... ok
+test_apply_migration_failure_does_not_start (__main__.Bridge.test_apply_migration_failure_does_not_start) ... ERROR
+test_apply_order_stop_then_migrate_then_one_start (__main__.Bridge.test_apply_order_stop_then_migrate_then_one_start) ... ERROR
+test_apply_refuses_unaccepted_mismatch_and_reuse (__main__.Bridge.test_apply_refuses_unaccepted_mismatch_and_reuse) ... ERROR
+test_apply_status_unverified (__main__.Bridge.test_apply_status_unverified) ... ERROR
+test_apply_stop_incomplete_does_not_migrate_or_start (__main__.Bridge.test_apply_stop_incomplete_does_not_migrate_or_start) ... ERROR
+test_approve_cli_requires_exact_confirm (__main__.Bridge.test_approve_cli_requires_exact_confirm) ... ok
+test_drycheck_blockers (__main__.Bridge.test_drycheck_blockers) ... ok
+test_drycheck_clean (__main__.Bridge.test_drycheck_clean) ... ok
+test_drycheck_migration_states (__main__.Bridge.test_drycheck_migration_states) ... ok
+test_drycheck_source_hash_missing_fails_closed (__main__.Bridge.test_drycheck_source_hash_missing_fails_closed) ... ok
+test_drycheck_unquoted_positive_foreign_negative (__main__.Bridge.test_drycheck_unquoted_positive_foreign_negative) ... ok
+test_loader_only_proof_is_not_actor_proof (__main__.Bridge.test_loader_only_proof_is_not_actor_proof)
+Status/loader OK but no actual new actor -> never RELOADED (fullapply's simulated marker is loader-only). ... ERROR
+test_migration_approval_checked_before_any_kill (__main__.Bridge.test_migration_approval_checked_before_any_kill) ... ok
+test_run_pin_after_reload_is_unverified (__main__.Bridge.test_run_pin_after_reload_is_unverified) ... ERROR
+test_after_activation_constructs_recurring (__main__.SignerOrdering.test_after_activation_constructs_recurring) ... ok
+test_before_activation_constructs_fallback (__main__.SignerOrdering.test_before_activation_constructs_fallback) ... ok
+test_correct_order_stop_activation_one_start (__main__.SignerOrdering.test_correct_order_stop_activation_one_start) ... ok
+test_wrong_order_reload_then_activation_keeps_fallback (__main__.SignerOrdering.test_wrong_order_reload_then_activation_keeps_fallback) ... ok
+
+======================================================================
+ERROR: test_apply_migration_failure_does_not_start (__main__.Bridge.test_apply_migration_failure_does_not_start)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\FORGE_ONCE_1575716834458468373\migration\test_parent_reload.py", line 254, in test_apply_migration_failure_does_not_start
+    rc, rec = self.run_apply(d, mrc=4)
+              ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\FORGE_ONCE_1575716834458468373\migration\test_parent_reload.py", line 188, in run_apply
+    return pr.apply(self.root, ap, self.mig_ap, deps)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\FORGE_ONCE_1575716834458468373\migration\parent_reload.py", line 246, in apply
+    mig.write_new(consumed, canon({'binding_sha256': rep['binding_sha256'], 'at': time.time()}))
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\FORGE_ONCE_1575716834458468373\migration\migrate_activation.py", line 194, in write_new
+    fd = os.open(str(path), os.O_CREAT | os.O_EXCL | os.O_WRONLY | getattr(os, 'O_BINARY', 0), 0o644)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: 'C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\FORGE_ONCE_1575716834458468373\\migration\\tmp\\rl-un2orq_h\\evaluation\\recurring-trade-100\\FORGE_ONCE_1575716834458468373\\migration\\receipts\\RELOAD-CONSUMED-875fbf5b4c8ae9eb.json'
+
+======================================================================
+ERROR: test_apply_order_stop_then_migrate_then_one_start (__main__.Bridge.test_apply_order_stop_then_migrate_then_one_start)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\FORGE_ONCE_1575716834458468373\migration\test_parent_reload.py", line 219, in test_apply_order_stop_then_migrate_then_one_start
+    rc, rec = self.run_apply(d)
+              ^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\FORGE_ONCE_1575716834458468373\migration\test_parent_reload.py", line 188, in run_apply
+    return pr.apply(self.root, ap, self.mig_ap, deps)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\FORGE_ONCE_1575716834458468373\migration\parent_reload.py", line 246, in apply
+    mig.write_new(consumed, canon({'binding_sha256': rep['binding_sha256'], 'at': time.time()}))
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\FORGE_ONCE_1575716834458468373\migration\migrate_activation.py", line 194, in write_new
+    fd = os.open(str(path), os.O_CREAT | os.O_EXCL | os.O_WRONLY | getattr(os, 'O_BINARY', 0), 0o644)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: 'C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\FORGE_ONCE_1575716834458468373\\migration\\tmp\\rl-v2w4y0vt\\evaluation\\recurring-trade-100\\FORGE_ONCE_1575716834458468373\\migration\\receipts\\RELOAD-CONSUMED-875fbf5b4c8ae9eb.json'
+
+======================================================================
+ERROR: test_apply_refuses_unaccepted_mismatch_and_reuse (__main__.Bridge.test_apply_refuses_unaccepted_mismatch_and_reuse)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\FORGE_ONCE_1575716834458468373\migration\test_parent_reload.py", line 242, in test_apply_refuses_unaccepted_mismatch_and_reuse
+    self.assertEqual(pr.apply(self.root, ap, self.mig_ap, fresh())[0], 0)
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\FORGE_ONCE_1575716834458468373\migration\parent_reload.py", line 246, in apply
+    mig.write_new(consumed, canon({'binding_sha256': rep['binding_sha256'], 'at': time.time()}))
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\FORGE_ONCE_1575716834458468373\migration\migrate_activation.py", line 194, in write_new
+    fd = os.open(str(path), os.O_CREAT | os.O_EXCL | os.O_WRONLY | getattr(os, 'O_BINARY', 0), 0o644)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: 'C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\FORGE_ONCE_1575716834458468373\\migration\\tmp\\rl-uoru35y0\\evaluation\\recurring-trade-100\\FORGE_ONCE_1575716834458468373\\migration\\receipts\\RELOAD-CONSUMED-875fbf5b4c8ae9eb.json'
+
+======================================================================
+ERROR: test_apply_status_unverified (__main__.Bridge.test_apply_status_unverified)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\FORGE_ONCE_1575716834458468373\migration\test_parent_reload.py", line 260, in test_apply_status_unverified
+    rc, rec = self.run_apply(FakeDeps())
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\FORGE_ONCE_1575716834458468373\migration\test_parent_reload.py", line 188, in run_apply
+    return pr.apply(self.root, ap, self.mig_ap, deps)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\FORGE_ONCE_1575716834458468373\migration\parent_reload.py", line 246, in apply
+    mig.write_new(consumed, canon({'binding_sha256': rep['binding_sha256'], 'at': time.time()}))
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\FORGE_ONCE_1575716834458468373\migration\migrate_activation.py", line 194, in write_new
+    fd = os.open(str(path), os.O_CREAT | os.O_EXCL | os.O_WRONLY | getattr(os, 'O_BINARY', 0), 0o644)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: 'C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\FORGE_ONCE_1575716834458468373\\migration\\tmp\\rl-_np536es\\evaluation\\recurring-trade-100\\FORGE_ONCE_1575716834458468373\\migration\\receipts\\RELOAD-CONSUMED-875fbf5b4c8ae9eb.json'
+
+======================================================================
+ERROR: test_apply_stop_incomplete_does_not_migrate_or_start (__main__.Bridge.test_apply_stop_incomplete_does_not_migrate_or_start)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\FORGE_ONCE_1575716834458468373\migration\test_parent_reload.py", line 248, in test_apply_stop_incomplete_does_not_migrate_or_start
+    rc, rec = self.run_apply(d)
+              ^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\FORGE_ONCE_1575716834458468373\migration\test_parent_reload.py", line 188, in run_apply
+    return pr.apply(self.root, ap, self.mig_ap, deps)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\FORGE_ONCE_1575716834458468373\migration\parent_reload.py", line 246, in apply
+    mig.write_new(consumed, canon({'binding_sha256': rep['binding_sha256'], 'at': time.time()}))
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\FORGE_ONCE_1575716834458468373\migration\migrate_activation.py", line 194, in write_new
+    fd = os.open(str(path), os.O_CREAT | os.O_EXCL | os.O_WRONLY | getattr(os, 'O_BINARY', 0), 0o644)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: 'C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\FORGE_ONCE_1575716834458468373\\migration\\tmp\\rl-7v389u49\\evaluation\\recurring-trade-100\\FORGE_ONCE_1575716834458468373\\migration\\receipts\\RELOAD-CONSUMED-875fbf5b4c8ae9eb.json'
+
+======================================================================
+ERROR: test_loader_only_proof_is_not_actor_proof (__main__.Bridge.test_loader_only_proof_is_not_actor_proof)
+Status/loader OK but no actual new actor -> never RELOADED (fullapply's simulated marker is loader-only).
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\FORGE_ONCE_1575716834458468373\migration\test_parent_reload.py", line 326, in test_loader_only_proof_is_not_actor_proof
+    'two_actors': dict(post=dict(procs(actor=False, new={}), **{8888: {'pid': 8888, 'ppid': 1, 'birth': NOW + 3, 'cmd': REL_CMD}})),
+                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+TypeError: keywords must be strings
+
+======================================================================
+ERROR: test_run_pin_after_reload_is_unverified (__main__.Bridge.test_run_pin_after_reload_is_unverified)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\FORGE_ONCE_1575716834458468373\migration\test_parent_reload.py", line 351, in test_run_pin_after_reload_is_unverified
+    rc, rec = self.run_apply(d)
+              ^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\FORGE_ONCE_1575716834458468373\migration\test_parent_reload.py", line 188, in run_apply
+    return pr.apply(self.root, ap, self.mig_ap, deps)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\FORGE_ONCE_1575716834458468373\migration\parent_reload.py", line 246, in apply
+    mig.write_new(consumed, canon({'binding_sha256': rep['binding_sha256'], 'at': time.time()}))
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\FORGE_ONCE_1575716834458468373\migration\migrate_activation.py", line 194, in write_new
+    fd = os.open(str(path), os.O_CREAT | os.O_EXCL | os.O_WRONLY | getattr(os, 'O_BINARY', 0), 0o644)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: 'C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\FORGE_ONCE_1575716834458468373\\migration\\tmp\\rl-uhp5v7vp\\evaluation\\recurring-trade-100\\FORGE_ONCE_1575716834458468373\\migration\\receipts\\RELOAD-CONSUMED-875fbf5b4c8ae9eb.json'
+
+----------------------------------------------------------------------
+Ran 19 tests in 0.280s
+
+FAILED (errors=7)

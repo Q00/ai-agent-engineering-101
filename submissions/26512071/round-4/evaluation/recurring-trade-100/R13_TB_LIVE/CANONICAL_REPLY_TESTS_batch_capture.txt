@@ -1,0 +1,43 @@
+test_bad_catalog_sha (test_batch_capture.TestCaptureRequest.test_bad_catalog_sha) ... ok
+test_bad_demand_sha (test_batch_capture.TestCaptureRequest.test_bad_demand_sha) ... ok
+test_empty_text_rejected (test_batch_capture.TestCaptureRequest.test_empty_text_rejected) ... ok
+test_negative_demand_count (test_batch_capture.TestCaptureRequest.test_negative_demand_count) ... ok
+test_no_nonce (test_batch_capture.TestCaptureRequest.test_no_nonce) ... ok
+test_ttl_bounds (test_batch_capture.TestCaptureRequest.test_ttl_bounds) ... ok
+test_valid_request (test_batch_capture.TestCaptureRequest.test_valid_request) ... ok
+test_expired_capture (test_batch_capture.TestCaptureResult.test_expired_capture) ... ok
+test_non_request_rejected (test_batch_capture.TestCaptureResult.test_non_request_rejected) ... ok
+test_valid_capture (test_batch_capture.TestCaptureResult.test_valid_capture) ... ok
+test_duplicate_nonce_rejected (test_batch_capture.TestOperatorTransport.test_duplicate_nonce_rejected) ... ok
+test_pending_when_reply_null (test_batch_capture.TestOperatorTransport.test_pending_when_reply_null) ... ok
+test_send_and_poll (test_batch_capture.TestOperatorTransport.test_send_and_poll) ... ok
+test_text_too_long (test_batch_capture.TestOperatorTransport.test_text_too_long) ... ok
+test_missing_db (test_batch_capture.TestProbeDbStatus.test_missing_db) ... ok
+test_real_db_if_exists (test_batch_capture.TestProbeDbStatus.test_real_db_if_exists) ... ok
+test_demand_summary (test_batch_capture.TestProbeDemandSummary.test_demand_summary) ... ok
+test_price_readiness (test_batch_capture.TestProbePriceReadiness.test_price_readiness) ... ok
+test_catalog_mismatch (test_batch_capture.TestVerifyCapture.test_catalog_mismatch) ... ok
+test_demand_mismatch (test_batch_capture.TestVerifyCapture.test_demand_mismatch) ... ok
+test_expired (test_batch_capture.TestVerifyCapture.test_expired) ... ok
+test_not_capture_result (test_batch_capture.TestVerifyCapture.test_not_capture_result) ... ok
+test_valid (test_batch_capture.TestVerifyCapture.test_valid) ... FAIL
+
+======================================================================
+FAIL: test_valid (test_batch_capture.TestVerifyCapture.test_valid)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\test_batch_capture.py", line 98, in test_valid
+    self.assertEqual(bc.verify_capture(c), [])
+AssertionError: Lists differ: ['trusted_operator_capture_bridge_not_installed'] != []
+
+First list contains 1 additional elements.
+First extra element 0:
+'trusted_operator_capture_bridge_not_installed'
+
+- ['trusted_operator_capture_bridge_not_installed']
++ []
+
+----------------------------------------------------------------------
+Ran 23 tests in 0.005s
+
+FAILED (failures=1)

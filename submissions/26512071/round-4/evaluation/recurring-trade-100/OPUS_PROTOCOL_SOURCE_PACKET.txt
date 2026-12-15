@@ -1,0 +1,84 @@
+SDK_ROOT=C:\Users\qkrgk\Projects\agent-course-round4\scripts\round4
+miniapp post_chat actual lines287-301:
+    async def post_chat(req: Request):
+        b = await req.json()
+        text = str(b.get("text") or "").strip()[:2000]
+        if not text:
+            return JSONResponse({"error": "text is required"}, status_code=400)
+        user = str(b.get("user") or "guest")[:40]
+        say(user, text)
+        ev = mind.deliver(Event("human", f"a person in your app ({user})", text))
+        await asyncio.to_thread(ev.done.wait, CHAT_WAIT)
+        if ev.answer is None:
+            ev.done.set()
+            say("agent", "(the agent is busy; ask again)")
+            return JSONResponse({"reply": None})
+        say("agent", ev.answer.get("reply") or "")
+        return JSONResponse(ev.answer)
+CHAT_WAIT=['CHAT_WAIT = 120', '        await asyncio.to_thread(ev.done.wait, CHAT_WAIT)']
+EVENT HANDLING:
+444:        self.wake_at, self.directory = 0.0, None
+445:        self.app_tools = {}                             # name -> (description, fn(args)): tools the mini app gives
+446:
+447:    def deliver(self, ev):
+448:        self.pending[ev.id] = ev
+449:        self.inbox.put(ev)
+450:        return ev
+451:
+452:    def notes(self):
+453:        try:
+454:            return (self.root / "notes.md").read_text(encoding="utf-8")[-3000:] or "(no notes yet)"
+455:        except OSError:
+456:            return "(no notes yet)"
+457:
+458:    def fresh(self):
+
+504:            self.pending.pop(ev.id, None)
+505:            return "error: that message is no longer waiting (it was answered, or it waited too long and got a busy answer)"
+506:        state = args.get("state") if args.get("state") in ("input_required", "completed", "rejected") else "input_required"
+507:        ev.answer = {"reply": str(args.get("text") or "")[:4000], "data": args.get("data"), "state": state}
+508:        ev.done.set()
+509:        self.pending.pop(ev.id, None)
+510:        return "sent"
+511:
+512:    def run_once(self, events):
+513:        deadline = time.time() + 60 * float(self.agent.get("run_minutes") or 8)
+514:        steps = int(self.agent.get("max_steps") or 40)
+515:        system = f"{WORLD}\n\n{FORMAT}"
+516:        messages = [{"role": "system", "content": system}, {"role": "user", "content": self.context(events)}]
+517:        nudged = False
+518:        for n in range(steps):
+
+652:                if why and h:
+653:                    ev.text += f"\n(your handler tool {h} did not answer: {why})"
+654:                await asyncio.to_thread(ev.done.wait, A2A_WAIT)
+655:                if ev.answer is None:
+656:                    ev.done.set()
+657:                    answer = {"reply": "잠시 바빠서 답을 못 했어요. 같은 대화로 다시 말씀해 주세요.", "state": "input_required"}
+658:                else:
+659:                    answer = ev.answer
+660:            hist.append({"them": text, "data": data} if data is not None else {"them": text})
+661:            hist.append({"you": answer.get("reply"), "data": answer.get("data")})
+662:            while len(histories) > 300:
+663:                histories.pop(next(iter(histories)))
+664:            msg = up.new_agent_message(parts=[new_text_part(str(answer.get("reply") or ""))])
+665:            if answer.get("data") is not None:
+666:                await up.add_artifact(parts=[new_data_part(answer["data"])], name="data")
+
+656:                    ev.done.set()
+657:                    answer = {"reply": "잠시 바빠서 답을 못 했어요. 같은 대화로 다시 말씀해 주세요.", "state": "input_required"}
+658:                else:
+659:                    answer = ev.answer
+660:            hist.append({"them": text, "data": data} if data is not None else {"them": text})
+661:            hist.append({"you": answer.get("reply"), "data": answer.get("data")})
+662:            while len(histories) > 300:
+663:                histories.pop(next(iter(histories)))
+664:            msg = up.new_agent_message(parts=[new_text_part(str(answer.get("reply") or ""))])
+665:            if answer.get("data") is not None:
+666:                await up.add_artifact(parts=[new_data_part(answer["data"])], name="data")
+667:            state = answer.get("state") or "input_required"
+668:            if state == "completed":
+669:                await up.complete(msg)
+670:            elif state == "rejected":
+EXACT_REAL_REPLY_ACTIONS:
+[{"thought": null, "action": "reply", "args": {"to": "operator", "text": "이번 검토에서는 호출하지 않겠습니다. 세 SKU 모두 prior_sale_order가 null이고, 현재 인증된 재판매 가격·수수료·가스·유효 quote를 확인할 수 없어 expected_resale_credits와 순이익을 검증할 수 없습니다. 불확실한 가격으로 safe_restock_100을 실행하지 않으며, 결제·재시도도 하지 않습니다.", "state": "completed"}, "observation": "error: no message 'operator' is waiting. Waiting: ['m38f9cf']", "ts": 1795707708}, {"thought": null, "action": "reply", "args": {"to": "m38f9cf", "text": "이번 검토에서는 호출하지 않겠습니다. 세 SKU 모두 prior_sale_order가 null이고, 현재 인증된 재판매 가격·수수료·가스·유효 quote를 확인할 수 없어 expected_resale_credits와 순이익을 검증할 수 없습니다. 불확실한 가격으로 safe_restock_100을 실행하지 않으며, 결제·재시도도 하지 않습니다.", "state": "completed"}, "observation": "sent", "ts": 1795707721}]

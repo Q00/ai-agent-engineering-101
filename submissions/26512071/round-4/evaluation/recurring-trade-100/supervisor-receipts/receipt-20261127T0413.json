@@ -1,0 +1,128 @@
+{
+  "at": "2026-11-27T04:13:09.851039+09:00",
+  "classification": "healthy_legitimate_market_decline_no_new_defect",
+  "review": {
+    "events": [],
+    "opens_at": null,
+    "outcome": "model_declined",
+    "reply_ok": true,
+    "sales": {
+      "new_proofs": [],
+      "public_rows": 16818
+    },
+    "started_at": 1795719714.5202122
+  },
+  "consumer_run": {
+    "argv": [
+      "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.venv\\Scripts\\python.exe",
+      "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\recurring_trade_runtime.py",
+      "review",
+      "--root",
+      "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4"
+    ],
+    "exit": 0,
+    "started": 1795719714.073411,
+    "duration_s": 52.989,
+    "stdout": {
+      "outcome": "model_declined",
+      "opens_at": null
+    },
+    "stderr_present": false
+  },
+  "reply": {
+    "thought": "공식 견적은 총 11,109 credits(상품 10,967 + 저장비 142)입니다. 확인된 과거 판매가 10,652 및 11,364 credits에 대해 판매자 수수료 1% 올림과 210 credits를 반영하면 최고 과거가에서도 순수령은 11,040 credits로 원가보다 69 credits 낮습니다. 양의 순이익 조건을 충족하지 못하므로 구매하지 않습니다.",
+    "action": "reply",
+    "args": {
+      "to": "m06a432",
+      "text": "Ge7c7a1f6 공식 견적을 확인했습니다. 총 11,109 credits(상품 10,967 + 저장비 142), C등급입니다. 과거 검증 판매가 중 최고 11,364 credits를 적용해도 1% 올림+210 credits 수수료 후 순수령은 11,040 credits로 견적보다 69 credits 낮습니다. 양의 순이익 조건을 충족하지 않아 이번 restock은 실행하지 않습니다.",
+      "state": "completed"
+    },
+    "observation": "sent",
+    "ts": 1795719767
+  },
+  "status_parent_interpreter": "C:\\Users\\qkrgk\\AppData\\Local\\hermes\\hermes-agent\\venv\\Scripts\\python.exe",
+  "status_exit": 0,
+  "current_status": {
+    "activated": true,
+    "gas_reserve_credits": 1022,
+    "historical_sales": [
+      [
+        "Gee21123c",
+        "A",
+        10652
+      ],
+      [
+        "Gfb75cab6",
+        "A",
+        8019
+      ],
+      [
+        "Gee21123c",
+        "A",
+        11364
+      ]
+    ],
+    "remaining_wei": "89792590000000000000",
+    "skus": {
+      "Ge7c7a1f6": {
+        "last_state": null,
+        "next_cycle": 1,
+        "prior_sale_order": null
+      },
+      "Gee21123c": {
+        "last_state": "SETTLED",
+        "next_cycle": 2,
+        "prior_sale_order": "o-bf5fce8d36aa"
+      },
+      "Gfb75cab6": {
+        "last_state": null,
+        "next_cycle": 1,
+        "prior_sale_order": null
+      }
+    },
+    "unresolved": []
+  },
+  "release_hash_mismatches": [],
+  "old_author_pid61648_alive": false,
+  "live_exact_authors": [],
+  "actor": {
+    "pid": 65312,
+    "created": 1795708736.8082914
+  },
+  "tunnel": {
+    "pid": 51876,
+    "created": 1795607309.4914808
+  },
+  "jobs": [
+    {
+      "id": "749402daf3b4",
+      "enabled": true,
+      "state": "scheduled",
+      "deliver": "local",
+      "failure_deliver": "local",
+      "last_status": "ok",
+      "last_error": null,
+      "last_run_at": "2026-11-27T03:46:04.137103+09:00"
+    },
+    {
+      "id": "b70bd19b7859",
+      "enabled": true,
+      "state": "scheduled",
+      "deliver": "local",
+      "failure_deliver": "local",
+      "last_status": "ok",
+      "last_error": null,
+      "last_run_at": "2026-11-27T04:11:54.155423+09:00"
+    }
+  ],
+  "financial_check": {
+    "historical_high": 11364,
+    "fee_ceil_1pct": 114,
+    "fee_fixed": 210,
+    "net": 11040,
+    "quote": 11109,
+    "shortfall": 69
+  },
+  "action": "No new author, source, scheduler, payment retry, ledger or price change; preserve existing market AI review cadence and UNKNOWN holds. Receipt only.",
+  "next_gate": "Existing authorized market/native next review or exact reconciliation on unresolved; no new engineering absent concrete defect, cutoff08KST."
+}

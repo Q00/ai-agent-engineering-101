@@ -1,0 +1,33 @@
+test_client_flags_cannot_create_or_remove_trusted_scope (evaluation.test_signing_isolation.SigningIsolationTests.test_client_flags_cannot_create_or_remove_trusted_scope) ... ok
+test_concurrent_grant_is_live_and_http_test_signing_stays_denied (evaluation.test_signing_isolation.SigningIsolationTests.test_concurrent_grant_is_live_and_http_test_signing_stays_denied) ... ok
+test_grant_delegates_exact_arguments_and_preserves_official_metadata (evaluation.test_signing_isolation.SigningIsolationTests.test_grant_delegates_exact_arguments_and_preserves_official_metadata) ... ok
+test_scope_nested_exception_restore_and_no_wallet_capability (evaluation.test_signing_isolation.SigningIsolationTests.test_scope_nested_exception_restore_and_no_wallet_capability) ... ok
+test_toolbox_test_mode_cannot_sign_even_when_request_claims_live (evaluation.test_signing_isolation.SigningIsolationTests.test_toolbox_test_mode_cannot_sign_even_when_request_claims_live) ... ok
+test_trusted_pay_mock_keeps_official_validation_without_ledger_or_rpc (evaluation.test_signing_isolation.SigningIsolationTests.test_trusted_pay_mock_keeps_official_validation_without_ledger_or_rpc) ... ok
+test_actual_main_context_preserves_world_bootstrap_and_shop_only (evaluation.test_market_runtime.MarketRuntimeTests.test_actual_main_context_preserves_world_bootstrap_and_shop_only) ... ok
+test_official_model_and_fresh_join_tokens_without_private_key_reads (evaluation.test_market_runtime.MarketRuntimeTests.test_official_model_and_fresh_join_tokens_without_private_key_reads) ... ok
+test_rejection_reasons_sanitized_without_fallback (evaluation.test_market_runtime.MarketRuntimeTests.test_rejection_reasons_sanitized_without_fallback) ... ok
+test_selected_configuration_and_launcher_check (evaluation.test_market_runtime.MarketRuntimeTests.test_selected_configuration_and_launcher_check) ... ok
+test_actual_entry_context_consumes_human_marketing_contract (evaluation.test_strategy_bootstrap.BootstrapTests.test_actual_entry_context_consumes_human_marketing_contract) ... {"adapter": "official agent_kit.Model", "auth": "fresh official join context per call", "base": "market", "bootstrap": {"author": "human-authored Hermes guidance; not model-generated tools or market evidence", "bytes": 15943, "schema": "human-strategy-bootstrap-v1", "sha256": "3bce661f44d95be11bd6f33112bf7041bb7afca2fe40c61b691ebef9b114d784", "source": "strategy_bootstrap_v1.json", "version": "salim-fit/1.0.0"}, "effective_model": "server-selected", "fallback": false, "personal_api_key": false}
+CHECK ONLY: no network/model/wallet. Opening: 2026-11-24 19:00 KST. Run strategy_candidate/verify_all.py for immutable offline receipts.
+ok
+test_invalid_profile_blocks_afteropening_launcher_before_network_or_keys (evaluation.test_strategy_bootstrap.DeliveryAndValidationTests.test_invalid_profile_blocks_afteropening_launcher_before_network_or_keys) ... ok
+test_loader_rejects_missing_corrupt_oversize_invalid_schema_or_filename (evaluation.test_strategy_bootstrap.DeliveryAndValidationTests.test_loader_rejects_missing_corrupt_oversize_invalid_schema_or_filename) ... ok
+test_no_candidate_import_or_production_tools_and_live_contract_correction (evaluation.test_strategy_bootstrap.DeliveryAndValidationTests.test_no_candidate_import_or_production_tools_and_live_contract_correction) ... ok
+test_official_context_and_subsequent_turns_keep_exact_profile_once (evaluation.test_strategy_bootstrap.DeliveryAndValidationTests.test_official_context_and_subsequent_turns_keep_exact_profile_once) ... ok
+test_new_payment_has_separate_consumed_authority (evaluation.test_kimchi_authority.KimchiAuthorityTests.test_new_payment_has_separate_consumed_authority) ... ok
+test_corrupt_existing_db_denied (evaluation.test_kimchi_scope.KimchiScopeTests.test_corrupt_existing_db_denied) ... ok
+test_frozen_config_and_persisted_scope (evaluation.test_kimchi_scope.KimchiScopeTests.test_frozen_config_and_persisted_scope) ... ok
+test_never_opens_original (evaluation.test_kimchi_scope.KimchiScopeTests.test_never_opens_original) ... ok
+test_overbudget_then_exact_boundary (evaluation.test_kimchi_scope.KimchiScopeTests.test_overbudget_then_exact_boundary) ... ok
+test_presign_failure_blocks_new_nonce (evaluation.test_kimchi_scope.KimchiScopeTests.test_presign_failure_blocks_new_nonce) ... ok
+test_startup_authority_narrow_exception (evaluation.test_kimchi_scope.KimchiScopeTests.test_startup_authority_narrow_exception) ... ok
+test_trusted_test_scope_never_signs_or_pays (evaluation.test_kimchi_scope.KimchiScopeTests.test_trusted_test_scope_never_signs_or_pays) ... ok
+test_two_os_processes_one_signature (evaluation.test_kimchi_scope.KimchiScopeTests.test_two_os_processes_one_signature) ... ok
+test_unknown_broadcast_no_retry (evaluation.test_kimchi_scope.KimchiScopeTests.test_unknown_broadcast_no_retry) ... ok
+test_untrusted_selection_ignored_wrong_tool_role_denied (evaluation.test_kimchi_scope.KimchiScopeTests.test_untrusted_selection_ignored_wrong_tool_role_denied) ... ok
+
+----------------------------------------------------------------------
+Ran 26 tests in 10.625s
+
+OK

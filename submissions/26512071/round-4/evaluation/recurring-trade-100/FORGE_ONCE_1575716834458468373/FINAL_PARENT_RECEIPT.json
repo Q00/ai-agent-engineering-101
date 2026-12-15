@@ -1,0 +1,152 @@
+{
+  "stage": "FORGE_ONCE_1575716834458468373",
+  "status": "GENERATION_GATE_AND_OFFICIAL_NATIVE_POSITIVE_VERIFIED_PARENT_RELEASE_PENDING",
+  "at": 1795753809.834396,
+  "authors": [
+    {
+      "stage": "opus",
+      "actual_models": [
+        "claude-opus-5-5"
+      ],
+      "session": "d0dcd899-728a-4362-9333-93a522437dfb",
+      "subtype": "error_max_turns",
+      "num_turns": 49,
+      "cost_usd": 3.6524776000000005,
+      "write_edit_task_only": true,
+      "result_not_success": true
+    },
+    {
+      "stage": "correction",
+      "actual_models": [
+        "claude-opus-5-5"
+      ],
+      "session": "0820927d-7580-4627-9a54-ef06808b2c64",
+      "subtype": "error_max_turns",
+      "num_turns": 17,
+      "cost_usd": 1.1923834000000002,
+      "write_edit_task_only": true,
+      "result_not_success": true
+    }
+  ],
+  "actor": {
+    "pid": 43704,
+    "birth": 1795753323.085732,
+    "cmdline": [
+      "C:\\Users\\qkrgk\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+      "-s",
+      "-u",
+      "evaluation\\recurring-trade-100\\FORGE_ONCE_1575716834458468373\\launch_gated.py",
+      "--run"
+    ]
+  },
+  "tunnel": {
+    "pid": 51876,
+    "birth": 1795607309.4914808,
+    "cmdline": [
+      "C:\\Program Files (x86)\\cloudflared\\cloudflared.exe",
+      "tunnel",
+      "--no-autoupdate",
+      "--metrics",
+      "127.0.0.1:20250",
+      "--logfile",
+      "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\public-recovery-claude\\cloudflared-18940-20261125T204829.log",
+      "--url",
+      "http://127.0.0.1:18940"
+    ]
+  },
+  "public_url": "https://reconstruction-hundreds-nicholas-pickup.trycloudflare.com",
+  "generation_gate": {
+    "actual_admitted_original_forge_count": 1,
+    "official_sdk_forge_events": 1,
+    "official_sdk_test_passed": true,
+    "denied_events_total": 4,
+    "model_pre_admission_denied_events": 1,
+    "denial_reason": "permission_not_exact: model supplied extra handles=[]",
+    "independent_parent_denied_probes": 3,
+    "denied_reasons": {
+      "permission_not_exact": 1,
+      "cap_exhausted_one_forge_total": 1,
+      "name_not_allowed_in_gated_generation": 1,
+      "run_blocked_parent_pin_required": 1
+    },
+    "cap_stays_consumed": true,
+    "parent_run_acceptance_absent": true,
+    "live_new_tool_execution_closed": true
+  },
+  "wrapper": {
+    "tool": "demand_quote_guard_100",
+    "version": 1,
+    "logic_sha256": "c6f3e58c7044668d6792ca376cbe2a3373a616d2863434463b899397dad98976",
+    "permission_sha256": "5a5bc75377787ecf443d4a6387fb7ee5c9aab6ead205da94704fde2681e3877c",
+    "test_sha256": "ae3ac331828b6efd70a2bcd15ec5316e65d1181aabb8ddeeae298c31f70ddda8",
+    "forge_receipt_sha256": "1348533a30969f5b19a9d913b4e02e13302c37dc7bd08a60fe6172d57e22d709",
+    "installed_matches_completion_and_receipt": true
+  },
+  "provenance": "Official market Mind generated source; source payload SHA matches installed bytes after only CRLF->LF normalization. Parent authored test fixtures only, not business wrapper.",
+  "tests": {
+    "gate_sdk_multiprocess": {
+      "passed": 10,
+      "failed": 0,
+      "parent_receipt": "PARENT_GATE.stderr.txt"
+    },
+    "official_source_native_worker": {
+      "passed": 11,
+      "failed": 0,
+      "receipt": "PARENT_FINAL_official_native11.stderr.txt"
+    },
+    "independent_signed_raw_and_malformed_quote": {
+      "passed": 2,
+      "failed": 0,
+      "malformed_subcases": 9,
+      "receipt": "PARENT_FINAL_parent_native_supplement2.stdout.txt"
+    },
+    "owned_quote_gate_seam": {
+      "passed": 17,
+      "failed": 0,
+      "boundary": "human seam harness, NOT official source positive",
+      "receipt": "PARENT_INDEPENDENT_BASELINE.json"
+    },
+    "guard27": {
+      "passed": 27,
+      "failed": 0,
+      "receipt": "PARENT_INDEPENDENT_BASELINE.json"
+    },
+    "affected35_baseline": {
+      "executed": 35,
+      "failed": 2,
+      "reason": "preexisting mutable signed-sold-journal fixtures",
+      "receipt": "SUITES.json"
+    },
+    "affected35_candidate": {
+      "executed": 35,
+      "failed": 3,
+      "new_failure": "historical ACTIVATE_URGENT producer does not supply conditional dependency pins",
+      "receipt": "SUITES.json"
+    },
+    "release_frozen_checkonly": {
+      "returncode": 0,
+      "actual_frozen_targets": 89,
+      "drift": 0,
+      "receipt": "PARENT_FINAL_release_checkonly.stdout.txt"
+    },
+    "release_mutation0": {
+      "passed": 7,
+      "failed": 0,
+      "before_official_forge": true,
+      "scope": "actual source/financial/init/approval/checkout snapshot; tamper/missing in-memory, copy/write forbidden",
+      "receipt": "PARENT_APPLY_MUTATION0_V2.stderr.txt"
+    }
+  },
+  "source_unchanged": "89 frozen targets unchanged; includes financial ledgers/init/approval/checkout/native originals; only authorized generation.json identity changed outside new tool/stage",
+  "applied_production_candidate": false,
+  "parent_run_pin_written": false,
+  "live_money_jwt_checkout_diagnostic": false,
+  "cron_touched": false,
+  "remaining_parent_only": [
+    "Read back exact actor43704/birth1795753323.085732 and original tunnel51876/birth1795607309.4914808/publicURL",
+    "Review immutable actual wrapper/candidate/SDK dependency hashes and independent receipts",
+    "Before any production release, migrate activation producer to supply conditional_sha256/conditional_logic_sha256 and other candidate pins; supplement old mutable signed-sold fixtures with immutable exact-authority cases; rerun affected35",
+    "Only parent may apply production candidate, issue accepted run pin, activate signer and restore existing acquisition cron; none performed here"
+  ],
+  "completion_consumer": "Parent agent receives this receipt; do not repeat forge or replace actor."
+}

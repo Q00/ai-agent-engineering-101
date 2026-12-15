@@ -1,0 +1,252 @@
+{"adapter": "terra_runtime.TerraModel", "base": "https://api.openai.com/v1", "effective_model": "gpt-6.1-terra", "fallback": false, "key_env": "OPENAI_API_KEY", "native_chat_tools": false, "parameter_mapping": "max_tokens -> max_completion_tokens (1..4000)", "reasoning_effort": "none"}
+CHECK ONLY: no network/model/wallet. Opening: 2026-11-24 19:00 KST. Run verify_offline.py for tests.
+test_actual_main_startup_roles_and_no_capability_boundaries (test_kit_v51.KitV51Tests.test_actual_main_startup_roles_and_no_capability_boundaries) ... usage: kit run [-h] [--dir DIR] --market MARKET --name NAME [--owner OWNER]
+               [--tunnel] [--public-url PUBLIC_URL] [--port PORT]
+               [--buyer-only] [--shop-only] [--with-buyer] [--app APP]
+               [--app-host APP_HOST] [--app-tunnel]
+kit run: error: the following arguments are required: --market
+
+  test_actual_main_startup_roles_and_no_capability_boundaries (test_kit_v51.KitV51Tests.test_actual_main_startup_roles_and_no_capability_boundaries) (flags=[]) ... ERROR
+usage: kit run [-h] [--dir DIR] --market MARKET --name NAME [--owner OWNER]
+               [--tunnel] [--public-url PUBLIC_URL] [--port PORT]
+               [--buyer-only] [--shop-only] [--with-buyer] [--app APP]
+               [--app-host APP_HOST] [--app-tunnel]
+kit run: error: the following arguments are required: --market
+  test_actual_main_startup_roles_and_no_capability_boundaries (test_kit_v51.KitV51Tests.test_actual_main_startup_roles_and_no_capability_boundaries) (flags=['--shop-only']) ... ERROR
+usage: kit run [-h] [--dir DIR] --market MARKET --name NAME [--owner OWNER]
+               [--tunnel] [--public-url PUBLIC_URL] [--port PORT]
+               [--buyer-only] [--shop-only] [--with-buyer] [--app APP]
+               [--app-host APP_HOST] [--app-tunnel]
+kit run: error: the following arguments are required: --market
+  test_actual_main_startup_roles_and_no_capability_boundaries (test_kit_v51.KitV51Tests.test_actual_main_startup_roles_and_no_capability_boundaries) (flags=['--with-buyer']) ... ERROR
+usage: kit run [-h] [--dir DIR] --market MARKET --name NAME [--owner OWNER]
+               [--tunnel] [--public-url PUBLIC_URL] [--port PORT]
+               [--buyer-only] [--shop-only] [--with-buyer] [--app APP]
+               [--app-host APP_HOST] [--app-tunnel]
+kit run: error: the following arguments are required: --market
+  test_actual_main_startup_roles_and_no_capability_boundaries (test_kit_v51.KitV51Tests.test_actual_main_startup_roles_and_no_capability_boundaries) (flags=['--buyer-only']) ... ERROR
+test_app_say_with_existing_ui_sdk_access_and_page_token (test_kit_v51.KitV51Tests.test_app_say_with_existing_ui_sdk_access_and_page_token) ... C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\test_kit_v51.py:106: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+  from starlette.testclient import TestClient
+ERROR
+test_constructor_extra_context_cannot_select_market_desk (test_kit_v51.KitV51Tests.test_constructor_extra_context_cannot_select_market_desk) ... ok
+test_default_check_after_opening_still_never_touches_credentials_or_network (test_kit_v51.KitV51Tests.test_default_check_after_opening_still_never_touches_credentials_or_network) ... ok
+test_invoked_version_and_exact_official_blobs (test_kit_v51.KitV51Tests.test_invoked_version_and_exact_official_blobs) ... ok
+test_offline_regression_runner_never_spawns_live_launcher (test_kit_v51.KitV51Tests.test_offline_regression_runner_never_spawns_live_launcher) ... FAIL
+
+======================================================================
+ERROR: test_actual_main_startup_roles_and_no_capability_boundaries (test_kit_v51.KitV51Tests.test_actual_main_startup_roles_and_no_capability_boundaries) (flags=[])
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\AppData\Local\Programs\Python\Python312\Lib\argparse.py", line 1943, in _parse_known_args2
+    namespace, args = self._parse_known_args(args, namespace, intermixed)
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\AppData\Local\Programs\Python\Python312\Lib\argparse.py", line 2230, in _parse_known_args
+    raise ArgumentError(None, _('the following arguments are required: %s') %
+argparse.ArgumentError: the following arguments are required: --market
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\test_kit_v51.py", line 91, in test_actual_main_startup_roles_and_no_capability_boundaries
+    kit.main()
+  File "C:\Users\qkrgk\Projects\agent-course-round4\scripts\round4\agent_kit.py", line 950, in main
+    a = ap.parse_args()
+        ^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\AppData\Local\Programs\Python\Python312\Lib\argparse.py", line 1904, in parse_args
+    args, argv = self.parse_known_args(args, namespace)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\AppData\Local\Programs\Python\Python312\Lib\argparse.py", line 1914, in parse_known_args
+    return self._parse_known_args2(args, namespace, intermixed=False)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\AppData\Local\Programs\Python\Python312\Lib\argparse.py", line 1943, in _parse_known_args2
+    namespace, args = self._parse_known_args(args, namespace, intermixed)
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\AppData\Local\Programs\Python\Python312\Lib\argparse.py", line 2165, in _parse_known_args
+    positionals_end_index = consume_positionals(start_index)
+                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\AppData\Local\Programs\Python\Python312\Lib\argparse.py", line 2141, in consume_positionals
+    take_action(action, args)
+  File "C:\Users\qkrgk\AppData\Local\Programs\Python\Python312\Lib\argparse.py", line 2018, in take_action
+    action(self, namespace, argument_values, option_string)
+  File "C:\Users\qkrgk\AppData\Local\Programs\Python\Python312\Lib\argparse.py", line 1272, in __call__
+    subnamespace, arg_strings = parser.parse_known_args(arg_strings, None)
+                                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\AppData\Local\Programs\Python\Python312\Lib\argparse.py", line 1914, in parse_known_args
+    return self._parse_known_args2(args, namespace, intermixed=False)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\AppData\Local\Programs\Python\Python312\Lib\argparse.py", line 1945, in _parse_known_args2
+    self.error(str(err))
+  File "C:\Users\qkrgk\AppData\Local\Programs\Python\Python312\Lib\argparse.py", line 2650, in error
+    self.exit(2, _('%(prog)s: error: %(message)s\n') % args)
+  File "C:\Users\qkrgk\AppData\Local\Programs\Python\Python312\Lib\argparse.py", line 2637, in exit
+    _sys.exit(status)
+SystemExit: 2
+
+======================================================================
+ERROR: test_actual_main_startup_roles_and_no_capability_boundaries (test_kit_v51.KitV51Tests.test_actual_main_startup_roles_and_no_capability_boundaries) (flags=['--shop-only'])
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\AppData\Local\Programs\Python\Python312\Lib\argparse.py", line 1943, in _parse_known_args2
+    namespace, args = self._parse_known_args(args, namespace, intermixed)
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\AppData\Local\Programs\Python\Python312\Lib\argparse.py", line 2230, in _parse_known_args
+    raise ArgumentError(None, _('the following arguments are required: %s') %
+argparse.ArgumentError: the following arguments are required: --market
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\test_kit_v51.py", line 91, in test_actual_main_startup_roles_and_no_capability_boundaries
+    kit.main()
+  File "C:\Users\qkrgk\Projects\agent-course-round4\scripts\round4\agent_kit.py", line 950, in main
+    a = ap.parse_args()
+        ^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\AppData\Local\Programs\Python\Python312\Lib\argparse.py", line 1904, in parse_args
+    args, argv = self.parse_known_args(args, namespace)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\AppData\Local\Programs\Python\Python312\Lib\argparse.py", line 1914, in parse_known_args
+    return self._parse_known_args2(args, namespace, intermixed=False)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\AppData\Local\Programs\Python\Python312\Lib\argparse.py", line 1943, in _parse_known_args2
+    namespace, args = self._parse_known_args(args, namespace, intermixed)
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\AppData\Local\Programs\Python\Python312\Lib\argparse.py", line 2165, in _parse_known_args
+    positionals_end_index = consume_positionals(start_index)
+                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\AppData\Local\Programs\Python\Python312\Lib\argparse.py", line 2141, in consume_positionals
+    take_action(action, args)
+  File "C:\Users\qkrgk\AppData\Local\Programs\Python\Python312\Lib\argparse.py", line 2018, in take_action
+    action(self, namespace, argument_values, option_string)
+  File "C:\Users\qkrgk\AppData\Local\Programs\Python\Python312\Lib\argparse.py", line 1272, in __call__
+    subnamespace, arg_strings = parser.parse_known_args(arg_strings, None)
+                                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\AppData\Local\Programs\Python\Python312\Lib\argparse.py", line 1914, in parse_known_args
+    return self._parse_known_args2(args, namespace, intermixed=False)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\AppData\Local\Programs\Python\Python312\Lib\argparse.py", line 1945, in _parse_known_args2
+    self.error(str(err))
+  File "C:\Users\qkrgk\AppData\Local\Programs\Python\Python312\Lib\argparse.py", line 2650, in error
+    self.exit(2, _('%(prog)s: error: %(message)s\n') % args)
+  File "C:\Users\qkrgk\AppData\Local\Programs\Python\Python312\Lib\argparse.py", line 2637, in exit
+    _sys.exit(status)
+SystemExit: 2
+
+======================================================================
+ERROR: test_actual_main_startup_roles_and_no_capability_boundaries (test_kit_v51.KitV51Tests.test_actual_main_startup_roles_and_no_capability_boundaries) (flags=['--with-buyer'])
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\AppData\Local\Programs\Python\Python312\Lib\argparse.py", line 1943, in _parse_known_args2
+    namespace, args = self._parse_known_args(args, namespace, intermixed)
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\AppData\Local\Programs\Python\Python312\Lib\argparse.py", line 2230, in _parse_known_args
+    raise ArgumentError(None, _('the following arguments are required: %s') %
+argparse.ArgumentError: the following arguments are required: --market
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\test_kit_v51.py", line 91, in test_actual_main_startup_roles_and_no_capability_boundaries
+    kit.main()
+  File "C:\Users\qkrgk\Projects\agent-course-round4\scripts\round4\agent_kit.py", line 950, in main
+    a = ap.parse_args()
+        ^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\AppData\Local\Programs\Python\Python312\Lib\argparse.py", line 1904, in parse_args
+    args, argv = self.parse_known_args(args, namespace)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\AppData\Local\Programs\Python\Python312\Lib\argparse.py", line 1914, in parse_known_args
+    return self._parse_known_args2(args, namespace, intermixed=False)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\AppData\Local\Programs\Python\Python312\Lib\argparse.py", line 1943, in _parse_known_args2
+    namespace, args = self._parse_known_args(args, namespace, intermixed)
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\AppData\Local\Programs\Python\Python312\Lib\argparse.py", line 2165, in _parse_known_args
+    positionals_end_index = consume_positionals(start_index)
+                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\AppData\Local\Programs\Python\Python312\Lib\argparse.py", line 2141, in consume_positionals
+    take_action(action, args)
+  File "C:\Users\qkrgk\AppData\Local\Programs\Python\Python312\Lib\argparse.py", line 2018, in take_action
+    action(self, namespace, argument_values, option_string)
+  File "C:\Users\qkrgk\AppData\Local\Programs\Python\Python312\Lib\argparse.py", line 1272, in __call__
+    subnamespace, arg_strings = parser.parse_known_args(arg_strings, None)
+                                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\AppData\Local\Programs\Python\Python312\Lib\argparse.py", line 1914, in parse_known_args
+    return self._parse_known_args2(args, namespace, intermixed=False)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\AppData\Local\Programs\Python\Python312\Lib\argparse.py", line 1945, in _parse_known_args2
+    self.error(str(err))
+  File "C:\Users\qkrgk\AppData\Local\Programs\Python\Python312\Lib\argparse.py", line 2650, in error
+    self.exit(2, _('%(prog)s: error: %(message)s\n') % args)
+  File "C:\Users\qkrgk\AppData\Local\Programs\Python\Python312\Lib\argparse.py", line 2637, in exit
+    _sys.exit(status)
+SystemExit: 2
+
+======================================================================
+ERROR: test_actual_main_startup_roles_and_no_capability_boundaries (test_kit_v51.KitV51Tests.test_actual_main_startup_roles_and_no_capability_boundaries) (flags=['--buyer-only'])
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\AppData\Local\Programs\Python\Python312\Lib\argparse.py", line 1943, in _parse_known_args2
+    namespace, args = self._parse_known_args(args, namespace, intermixed)
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\AppData\Local\Programs\Python\Python312\Lib\argparse.py", line 2230, in _parse_known_args
+    raise ArgumentError(None, _('the following arguments are required: %s') %
+argparse.ArgumentError: the following arguments are required: --market
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\test_kit_v51.py", line 91, in test_actual_main_startup_roles_and_no_capability_boundaries
+    kit.main()
+  File "C:\Users\qkrgk\Projects\agent-course-round4\scripts\round4\agent_kit.py", line 950, in main
+    a = ap.parse_args()
+        ^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\AppData\Local\Programs\Python\Python312\Lib\argparse.py", line 1904, in parse_args
+    args, argv = self.parse_known_args(args, namespace)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\AppData\Local\Programs\Python\Python312\Lib\argparse.py", line 1914, in parse_known_args
+    return self._parse_known_args2(args, namespace, intermixed=False)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\AppData\Local\Programs\Python\Python312\Lib\argparse.py", line 1943, in _parse_known_args2
+    namespace, args = self._parse_known_args(args, namespace, intermixed)
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\AppData\Local\Programs\Python\Python312\Lib\argparse.py", line 2165, in _parse_known_args
+    positionals_end_index = consume_positionals(start_index)
+                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\AppData\Local\Programs\Python\Python312\Lib\argparse.py", line 2141, in consume_positionals
+    take_action(action, args)
+  File "C:\Users\qkrgk\AppData\Local\Programs\Python\Python312\Lib\argparse.py", line 2018, in take_action
+    action(self, namespace, argument_values, option_string)
+  File "C:\Users\qkrgk\AppData\Local\Programs\Python\Python312\Lib\argparse.py", line 1272, in __call__
+    subnamespace, arg_strings = parser.parse_known_args(arg_strings, None)
+                                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\AppData\Local\Programs\Python\Python312\Lib\argparse.py", line 1914, in parse_known_args
+    return self._parse_known_args2(args, namespace, intermixed=False)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\AppData\Local\Programs\Python\Python312\Lib\argparse.py", line 1945, in _parse_known_args2
+    self.error(str(err))
+  File "C:\Users\qkrgk\AppData\Local\Programs\Python\Python312\Lib\argparse.py", line 2650, in error
+    self.exit(2, _('%(prog)s: error: %(message)s\n') % args)
+  File "C:\Users\qkrgk\AppData\Local\Programs\Python\Python312\Lib\argparse.py", line 2637, in exit
+    _sys.exit(status)
+SystemExit: 2
+
+======================================================================
+ERROR: test_app_say_with_existing_ui_sdk_access_and_page_token (test_kit_v51.KitV51Tests.test_app_say_with_existing_ui_sdk_access_and_page_token)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\test_kit_v51.py", line 124, in test_app_say_with_existing_ui_sdk_access_and_page_token
+    self.assertEqual(state['consents'], [])
+                     ~~~~~^^^^^^^^^^^^
+KeyError: 'consents'
+
+======================================================================
+FAIL: test_offline_regression_runner_never_spawns_live_launcher (test_kit_v51.KitV51Tests.test_offline_regression_runner_never_spawns_live_launcher)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\test_kit_v51.py", line 137, in test_offline_regression_runner_never_spawns_live_launcher
+    self.assertNotIn('--live', ast.unparse(commands), 'offline runner must never call the date-gated real launcher')
+AssertionError: '--live' unexpectedly found in "[('readiness_tuning', [sys.executable, 'evaluation/run_offline.py']), ('evaluator_controls', [sys.executable, '-m', 'unittest', 'discover', '-s', 'evaluation', '-p', 'test_*eval.py', '-v']), ('production_wiring', [sys.executable, '-m', 'unittest', 'discover', '-s', 'evaluation', '-p', 'test_terra_runtime.py', '-v']), ('config_readback', [sys.executable, 'launch_round4.py']), ('preopening_gate', [sys.executable, 'launch_round4.py', '--live'])]" : offline runner must never call the date-gated real launcher
+
+----------------------------------------------------------------------
+Ran 6 tests in 0.212s
+
+FAILED (failures=1, errors=5)

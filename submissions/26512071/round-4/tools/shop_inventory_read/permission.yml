@@ -1,0 +1,9 @@
+name: shop_inventory_read
+description: 인증된 상점 재고와 잔액 스냅샷을 읽습니다. args는 빈 객체입니다.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

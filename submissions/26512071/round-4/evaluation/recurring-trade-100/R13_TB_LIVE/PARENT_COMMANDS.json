@@ -1,0 +1,29 @@
+{
+  "schema": "owner-batch-parent-commands-v2",
+  "oneoff": true,
+  "actor_restart": "NOT required; do not restart actors",
+  "next_parent_call": ".venv/Scripts/python.exe evaluation/recurring-trade-100/OWNER_BATCH_1575881874717548565/parent_sdk_component_probe.py",
+  "status": "BLOCKED_NOT_READY_FOR_REAL_PURCHASE",
+  "production_execution_accepted": false,
+  "historical_unsafe_order_do_not_execute": [
+    ".venv/Scripts/python.exe evaluation/recurring-trade-100/OWNER_BATCH_1575881874717548565/test_owner_batch.py",
+    ".venv/Scripts/python.exe -m unittest discover -s evaluation/recurring-trade-100 -p test_recurring_trade_guard.py",
+    "parent: fresh read-only wallet balance + ledger (no recycling of proceeds); abort if UNKNOWN",
+    "parent: backup .kit/recurring_trade_100_v1.sqlite3 then owner_batch.install(con, init_id, record, now) ONLY after APPROVAL_TEMPLATE accepted=true",
+    "parent: open_lease + issue_nonce, send OPERATOR_REQUEST.txt via existing operatorclient->Mind, record_decision(raw response text)",
+    "parent: run_batch with REAL kit adapter (quote/pay/confirm) and native_price_readiness()"
+  ],
+  "order": [
+    "READ OWNER_BATCH_RECEIPT.json blockers. No production install, quote, pay, JWT or actor changes."
+  ],
+  "next_parent_call_effect": "Fixture-only actual SDK component verification; production execution blocked.",
+  "prequote_required_facts": [
+    "fresh exact active DB/init/authority/anchor and all-route spend/reserve/UNKNOWN",
+    "wallet balance through existing authentication",
+    "trusted Market AI SKU/proposed finite qty/resale + current source/catalog binding",
+    "real generic price/checkout producer/journal readiness",
+    "maximum gas bound covered in no-loss and same authentic quote/payment/confirm binding"
+  ],
+  "next_parent_call_not_purchase_ready": true,
+  "next_parent_call_note": "Current next_parent_call is safe isolated verification only; retained old next_parent_call/write-adapter text is superseded."
+}

@@ -1,0 +1,201 @@
+{
+ "schema": "canonical-reply-closure-v1",
+ "accepted": false,
+ "authorship": {
+  "implementation_model": "claude-opus-5-5",
+  "max_turns_requested": 10,
+  "max_budget_usd": 1.5,
+  "reported_num_turns": 11,
+  "terminal_reason": "error_max_turns",
+  "total_cost_usd": 0.9594057999999999,
+  "followup": "Hermes narrow fixes: action/bare binding parity, exact extracted-data SHA, isolated ledger test fixture, negative/facts tests; no second model launch"
+ },
+ "source_manifest_sha256": "f04fe59807a0ea4ee9346db8402430e9b123d6811a55915710fcd0e47db2493b",
+ "sources": {
+  "decision_transport_launch.py": "c159f422cebf2913a0f6214d61ff5f1afae785a78b26372338cd95023679892e",
+  "batch_capture.py": "20d4691e38c380de0da16d4fe12b29834f46adb7308a9cd8b44951cde05bdd7b",
+  "batch_cli.py": "229d36a51949482caf0ce46ee3cd557fc172f8c6e16b58120e2134e1a6dff6f3",
+  "native_transport.py": "602813c3f01ed6343b0171eccdd4d8ef3f15146f627831deb96249969ae51c05",
+  "owner_batch.py": "29e37f28c0b9bf110275779559033a8dd7eea66e382a643c5c22e3347db73890",
+  "test_decision_transport.py": "8171a3c4783d4af1761af54fb831444c831e444503265aefa530ca555300919f",
+  "scope/main_launch.py": "f103b5ff6b1bd2ed3f60c592328f6968decc4aa08ba970d138f411e42791bae6",
+  "scope/scope_launch_candidate.py": "30184250b5f8c64e4b6cff59e5ccd5442b49913130da050f7ebd1b6eaea7bfa0",
+  "sdk/agent_kit.py": "183166a7e4c13b8e77309e9b52f244f35dbeb41d2a0e48166d136a278e7217e8",
+  "sdk/miniapp.py": "dc13817dca604a6cd1143df9cd831b1738d4c66d965544ead22ae968f2f656ae",
+  "sdk/maroo.py": "6249ca5b9339406066922bf8ec758e86e82f7fc848107d4c3687032c63182a0e"
+ },
+ "sourceManifest": {
+  "decision_transport_launch.py": "c159f422cebf2913a0f6214d61ff5f1afae785a78b26372338cd95023679892e",
+  "batch_capture.py": "20d4691e38c380de0da16d4fe12b29834f46adb7308a9cd8b44951cde05bdd7b",
+  "batch_cli.py": "229d36a51949482caf0ce46ee3cd557fc172f8c6e16b58120e2134e1a6dff6f3",
+  "native_transport.py": "602813c3f01ed6343b0171eccdd4d8ef3f15146f627831deb96249969ae51c05",
+  "owner_batch.py": "29e37f28c0b9bf110275779559033a8dd7eea66e382a643c5c22e3347db73890",
+  "test_decision_transport.py": "8171a3c4783d4af1761af54fb831444c831e444503265aefa530ca555300919f",
+  "scope/main_launch.py": "f103b5ff6b1bd2ed3f60c592328f6968decc4aa08ba970d138f411e42791bae6",
+  "scope/scope_launch_candidate.py": "30184250b5f8c64e4b6cff59e5ccd5442b49913130da050f7ebd1b6eaea7bfa0",
+  "sdk/agent_kit.py": "183166a7e4c13b8e77309e9b52f244f35dbeb41d2a0e48166d136a278e7217e8",
+  "sdk/miniapp.py": "dc13817dca604a6cd1143df9cd831b1738d4c66d965544ead22ae968f2f656ae",
+  "sdk/maroo.py": "6249ca5b9339406066922bf8ec758e86e82f7fc848107d4c3687032c63182a0e"
+ },
+ "test_sources": {
+  "test_canonical_reply.py": "b6ccfe7173f82acca544e83cac2a343179b1c5c75fc3e52e854ff02becdb8b44"
+ },
+ "protected_sources_unchanged": true,
+ "protected_sources": {
+  "owner_batch.py": "29e37f28c0b9bf110275779559033a8dd7eea66e382a643c5c22e3347db73890",
+  "native_transport.py": "602813c3f01ed6343b0171eccdd4d8ef3f15146f627831deb96249969ae51c05",
+  "batch_cli.py": "229d36a51949482caf0ce46ee3cd557fc172f8c6e16b58120e2134e1a6dff6f3",
+  "test_decision_transport.py": "8171a3c4783d4af1761af54fb831444c831e444503265aefa530ca555300919f"
+ },
+ "tests": {
+  "original_test_decision_transport": {
+   "returncode": 0,
+   "tail": [
+    "Ran 37 tests in 1.370s",
+    "",
+    "OK"
+   ]
+  },
+  "canonical_reply": {
+   "returncode": 0,
+   "tail": [
+    "Ran 16 tests in 0.232s",
+    "",
+    "OK"
+   ]
+  },
+  "owner_batch": {
+   "returncode": 0,
+   "tail": [
+    "Ran 35 tests in 5.780s",
+    "",
+    "OK"
+   ]
+  }
+ },
+ "required_tests_pass": true,
+ "legacy_batch_capture_suite": {
+  "result": "22 pass / 1 fail in initial author run",
+  "failure": "TestVerifyCapture.test_valid expects caller CaptureResult acceptance; existing verify_capture unconditionally rejects trusted_operator_capture_bridge_not_installed",
+  "disposition": "unchanged fail-closed legacy path; not weakened; not rerun because suite includes existing actual-root read-only DB probe",
+  "log": "CANONICAL_REPLY_TESTS_batch_capture.txt"
+ },
+ "real_capture": {
+  "nonce": "od-4bd92e756a83e441488420a0eb444c54",
+  "canonical_error": null,
+  "transform": {
+   "schema": "canonical-standard-reply-v1",
+   "kind": "standard_completed_reply",
+   "data_encoding": "dict",
+   "nonce_origin": "verified_reply_to",
+   "raw_sha256": "be0722563116b81940b2cbeb1afe57d3a2b99eb82946ad634b9c226c96ba7001",
+   "extracted_sha256": "5d97ae05e823c73ec6c1145c15cfa66f553b13137da13441ea0e2d46064fa200",
+   "canonical_sha256": "0f0e34a0e559fa433b5c4d9911dfab96f23d44344b885a16f276abb81bf94f46",
+   "business_sha256": "57d37b4f6308d4732124e0aefcce013bf516051e944df8f2f7b9e2c643cca11b",
+   "request_binding_sha256": "a34becc2c90c3fde24ea324f7ccf93fd8c18bc2204d69e2c93240bb677d1060d"
+  },
+  "decision": {
+   "catalog_snapshot_sha256": "5b2adf7aa2854d71564a0bf71b5e42b43b5015d23281f3eb6da19f300fc84fa2",
+   "customer_conditions": {
+    "grade": null,
+    "max_credits": null,
+    "min_life_s": null
+   },
+   "customer_explicit_qty": null,
+   "demand_kind": "customer_request",
+   "demand_source_id": "21636",
+   "demand_source_sha256": "cfdf16f94112f4058271cb36484906fdf8d070662d5bceef8ae8d3a922899d55",
+   "lease_id": "od-lease-acabaed47f07d7d3",
+   "proposed_purchase_qty": 1,
+   "proposed_purchase_qty_label": "inventory_estimate_not_customer_order",
+   "rationale": "조미김을 찾았으나 재고가 없어 구매하지 못한 명확한 미충족 수요이며, 일반적인 도시락김 30봉 상품을 1개 확보하는 것이 적절함.",
+   "resale_credits": 16000,
+   "schema": "owner-batch-market-decision-v1",
+   "server_nonce": "od-4bd92e756a83e441488420a0eb444c54",
+   "sku": "G0676df8f"
+  },
+  "business_unchanged": true,
+  "capture_file_sha256_before": "0246da24843f8b8ef631fc5edfc784717fee9c228db8067c666bff43d8b64194",
+  "capture_file_sha256_after": "0246da24843f8b8ef631fc5edfc784717fee9c228db8067c666bff43d8b64194",
+  "capture_file_unchanged": true,
+  "note": "Read-only replay only. Original capture not executable under changed source binding; fresh prepare required."
+ },
+ "snapshot_fact_verification": {
+  "buyer_count": 350,
+  "catalog_count": 5629,
+  "known_ready_exact_catalog_join": [
+   {
+    "sku": "Ge7c7a1f6",
+    "name": "크리넥스 3겹 데코&소프트 와이드 35mX24롤",
+    "kind": "goods"
+   },
+   {
+    "sku": "Gee21123c",
+    "name": "[호랑이김치] 국산100% 전라도 포기김치 김장 배추김치 2kg",
+    "kind": "food"
+   },
+   {
+    "sku": "Gfb75cab6",
+    "name": "[하남돼지집] 국내산 양념 돼지갈비 포갈비 500g",
+    "kind": "food"
+   }
+  ],
+  "facts_sha256": "41ec9cd47baddc33eba742c1968a58946703d3e2ebbe9e0bf3dc2df409955760",
+  "full_buyer_raw_text_in_user_turn": true,
+  "readiness_is_policy_restriction": false,
+  "synonym_strategy_added": false,
+  "freshprepare_override_required": true
+ },
+ "parent_commands": {
+  "cwd": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4",
+  "existingScopeAccepted": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\SCOPE_EXPANSION_1575830041672032368\\selftest_fix\\correction_v1\\PARENT_ACCEPTED.json",
+  "order": [
+   "Parent review and explicitly accept NEW route template; accepted:false template is not runnable",
+   "Parent ownership-checked actor reload preserving tunnel; recompute source hashes if concurrent edits",
+   "Parent freshprepare SAME source paths with exact generic3 override using prepare_argv",
+   "Parent readonly decide and inspect fresh sealed original/canonical/trail before any further approval"
+  ],
+  "route_approval_argv": [
+   "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.venv\\Scripts\\python.exe",
+   "-c",
+   "import json; from pathlib import Path; p=Path('C:\\\\Users\\\\qkrgk\\\\Projects\\\\agent-course-round4\\\\submissions\\\\26512071\\\\round-4\\\\evaluation\\\\recurring-trade-100\\\\OWNER_BATCH_1575881874717548565\\\\CANONICAL_REPLY_ROUTE_APPROVAL_TEMPLATE.json'); a=json.loads(p.read_bytes()); assert a[\"source_manifest_sha256\"]=='f04fe59807a0ea4ee9346db8402430e9b123d6811a55915710fcd0e47db2493b'; assert not a[\"decision_route_accepted\"] and not a[\"activate_actor\"]; assert not any(a[k] for k in (\"forge_authority\",\"quote_accepted\",\"pay_accepted\")); a.update(accepted=True,decision_route_accepted=True,activate_actor=True); o=Path('C:\\\\Users\\\\qkrgk\\\\Projects\\\\agent-course-round4\\\\submissions\\\\26512071\\\\round-4\\\\evaluation\\\\recurring-trade-100\\\\OWNER_BATCH_1575881874717548565\\\\CANONICAL_REPLY_ROUTE_APPROVED.json'); o.write_text(json.dumps(a,indent=1)+\"\\n\",encoding=\"utf-8\")"
+  ],
+  "route_approval_output": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565\\CANONICAL_REPLY_ROUTE_APPROVED.json",
+  "route_approval_command_executed": false,
+  "actor_argv": [
+   "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.venv\\Scripts\\python.exe",
+   "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565\\decision_transport_launch.py",
+   "--run",
+   "--route-approved",
+   "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565\\CANONICAL_REPLY_ROUTE_APPROVED.json",
+   "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\SCOPE_EXPANSION_1575830041672032368\\selftest_fix\\correction_v1\\PARENT_ACCEPTED.json"
+  ],
+  "prepare_argv": [
+   "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.venv\\Scripts\\python.exe",
+   "-c",
+   "import sys; from pathlib import Path; sys.path.insert(0,'C:\\\\Users\\\\qkrgk\\\\Projects\\\\agent-course-round4\\\\submissions\\\\26512071\\\\round-4\\\\evaluation\\\\recurring-trade-100\\\\OWNER_BATCH_1575881874717548565'); import batch_cli as c; c.KNOWN_READY_SKUS=['Ge7c7a1f6', 'Gee21123c', 'Gfb75cab6']; c.CATALOG_SOURCE=Path('C:\\\\Users\\\\qkrgk\\\\Projects\\\\agent-course-round4\\\\submissions\\\\26512071\\\\round-4\\\\evaluation\\\\recurring-trade-100\\\\OWNER_BATCH_1575881874717548565\\\\MAIN_FRAMEFIX_CATALOG_1795794894.json'); c.BUYER_POSTS_SOURCE=Path('C:\\\\Users\\\\qkrgk\\\\Projects\\\\agent-course-round4\\\\submissions\\\\26512071\\\\round-4\\\\evaluation\\\\recurring-trade-100\\\\OWNER_BATCH_1575881874717548565\\\\MAIN_FRAMEFIX_BUYERS_1795794894.json'); c.cmd_prepare_decision()"
+  ],
+  "decide_argv": [
+   "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.venv\\Scripts\\python.exe",
+   "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565\\batch_cli.py",
+   "--decide"
+  ]
+ },
+ "route_template": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565\\CANONICAL_REPLY_ROUTE_APPROVAL_TEMPLATE.json",
+ "route_template_accepted": false,
+ "not_executed": [
+  "git",
+  "actor reload",
+  "live Market model",
+  "external HTTP",
+  "quote",
+  "pay",
+  "JWT",
+  "rootDB mutation",
+  "livepublish",
+  "forge",
+  "cron",
+  "fresh production snapshot preparation"
+ ],
+ "activation_state": "candidate source on disk only; parent activation/live decision pending"
+}

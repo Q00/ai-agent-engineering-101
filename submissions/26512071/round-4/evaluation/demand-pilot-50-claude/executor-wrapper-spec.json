@@ -1,0 +1,41 @@
+{
+ "schema": "demand-executor-wrapper-spec-v1",
+ "frozen_source": "evaluation/demand-pilot-50-claude/frozen-safe-supply-kimchi-v4.py",
+ "frozen_sha256": "1d2a6b40eb6d78e4cdf4bd630c43b08f3104a30c009a129acc71e7b8cc382bdb",
+ "sku_regex": "[A-Za-z0-9_-]{1,64}",
+ "sku_injected_into_exec_globals_before_exec": true,
+ "replacements": [
+  {
+   "old": "M='kimchi-one-unit-20261125-v1';SKU='G02f9f99c';CAP=20*10**18;STATE='kimchi_supply_intent.json';TMP='kimchi_supply_intent.json.tmp'",
+   "new": "M='demand-led-small-lot-50-v1';CAP=50*10**18;STATE='demand_supply_intent_'+SKU+'.json';TMP=STATE+'.tmp'",
+   "count": 1
+  },
+  {
+   "old": "'kimchi-supply-intent-v1'",
+   "new": "'demand-supply-intent-v1'",
+   "count": 5
+  },
+  {
+   "old": "'sku':SKU,'qty':1",
+   "new": "'mandate_id':M,'sku':SKU,'qty':1",
+   "count": 4
+  },
+  {
+   "old": "a.get('max_tokrw')!=20",
+   "new": "a.get('max_tokrw')!=50",
+   "count": 1
+  },
+  {
+   "old": "u.get('kind')!='food' or type(u.get('expires_at')) is not int or u['expires_at']<=int(time.time())",
+   "new": "u.get('kind')=='food' and (type(u.get('expires_at')) is not int or u['expires_at']<=int(time.time()))",
+   "count": 1
+  },
+  {
+   "old": "'quote_id':qid,'total':total,'wei':wei,'to':to,'data':data}",
+   "new": "'quote_id':qid,'credits':total,'wei':str(wei),'to':to,'data':data,'quote_expires_at':int(time.time())+110}",
+   "count": 1
+  }
+ ],
+ "result_sha256": "5ce72f296b1cf7e661aaa8ac72c0cadee281424859fda6abdbf0eb1fddd1ec5f",
+ "read": "open(frozen_source,\"rb\").read() -> assert sha256 -> .decode(\"utf-8\"); apply each replacement asserting exact count; assert sha256(result.encode()) == result_sha256"
+}

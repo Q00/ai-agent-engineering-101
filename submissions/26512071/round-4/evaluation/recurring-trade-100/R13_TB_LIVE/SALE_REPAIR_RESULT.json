@@ -1,0 +1,221 @@
+{
+ "schema": "sale-repair-result-v1",
+ "produced_at": 1796043692.9071085,
+ "author": "claude-opus-5-5 child",
+ "committed": false,
+ "deployed": false,
+ "live_trading": false,
+ "genuine_sale": false,
+ "sandbox_only_evidence": true,
+ "changed_sources": {
+  "new": {
+   "evaluation/recurring-trade-100/OWNER_BATCH_1575881874717548565/sell_phase.py": "a5ad7485d06effeb26fa4496a03412bcbfbfb3049520ae06318c5b2b61a9e0d1",
+   "evaluation/recurring-trade-100/OWNER_BATCH_1575881874717548565/test_sell_phase.py": "cea691d1716d2e62c65391f898f5e5ae915a63754a7b1c39f339823799655212"
+  },
+  "edited_existing": [],
+  "note": "No existing source edited; hold_maintenance.py/price_reader.py/customer_desk.py/market_runtime.py/recurring_trade_runtime.py untouched (hashes re-verified equal to backups)."
+ },
+ "byte_backups": {
+  "manifest": "evaluation/recurring-trade-100/OWNER_BATCH_1575881874717548565/SALE_REPAIR_backups/manifest.json",
+  "manifest_sha256": "c8ff24b3a64c3203315bb318f96be91a6df45cb4dc4c137a22d59bb172b00ee6",
+  "files": {
+   "customer_desk.py": {
+    "sha256": "5bd89b4e02b7a161a566695a03ef13e4ae0a8aacaa006b84eb86d8b449418d49",
+    "bytes": 33216,
+    "backup": "customer_desk.py"
+   },
+   "price_reader.py": {
+    "sha256": "80e10f388b6aabf673e162541ba27d478f50195a8965267bc5592343178ee30f",
+    "bytes": 6686,
+    "backup": "price_reader.py"
+   },
+   "market_runtime.py": {
+    "sha256": "8a21dc7a7dc204824bda0ab31ff97ee7c4cc48cb570e4852de79813f8f1ed7ef",
+    "bytes": 33134,
+    "backup": "market_runtime.py"
+   },
+   "recurring_trade_runtime.py": {
+    "sha256": "9133500ebe0621598872f08fe3c9b323218edf10792ba348335b25cdee371764",
+    "bytes": 40311,
+    "backup": "recurring_trade_runtime.py"
+   },
+   "evaluation/recurring-trade-100/OWNER_BATCH_1575881874717548565/hold_maintenance.py": {
+    "sha256": "0f6b12ee72efeb8d54c20748e4fae3449c6eb760022dd5a918384420fd3f7cd1",
+    "bytes": 17390,
+    "backup": "evaluation__recurring-trade-100__OWNER_BATCH_1575881874717548565__hold_maintenance.py"
+   },
+   "evaluation/recurring-trade-100/OWNER_BATCH_1575881874717548565/checkout_bridge.py": {
+    "sha256": "e700af5e358dbf56d404744dcb133decde0809c47a2edd3ce1eb531f4ead09fe",
+    "bytes": 22393,
+    "backup": "evaluation__recurring-trade-100__OWNER_BATCH_1575881874717548565__checkout_bridge.py"
+   },
+   "card.json": {
+    "sha256": "f813af84cc1964dbcb0e224140389707487405834a9dba9d6ba6448a4e832a8d",
+    "bytes": 407,
+    "backup": "card.json"
+   },
+   "adaptive_price_bounds.json": {
+    "sha256": "3b94ea0dd033576dc6e3cfe69803b6e0721277aa933ee8d57726a563eb3a5f84",
+    "bytes": 2297,
+    "backup": "adaptive_price_bounds.json"
+   },
+   "adaptive_price_proposal.json": {
+    "sha256": "f36479010d8977bf2fde67b27801bdca4ea7534f2f91c2fe1dde8fee4e239966",
+    "bytes": 6024,
+    "backup": "adaptive_price_proposal.json"
+   }
+  }
+ },
+ "concrete_defects": [
+  {
+   "id": "registry_reader_price_drift",
+   "evidence": "evaluation/demand-pilot-50-claude/PARENT_ACTIVATION.json checkout_registry vs native price_reader at proposal validity",
+   "registry": {
+    "Ge7c7a1f6": 9692,
+    "Gfb75cab6": 9900,
+    "Gee21123c": 13210
+   },
+   "native_reader_valid": {
+    "Ge7c7a1f6": 9692,
+    "Gfb75cab6": 7523,
+    "Gee21123c": null
+   },
+   "reproduction": ".venv/Scripts/python.exe evaluation/recurring-trade-100/OWNER_BATCH_1575881874717548565/test_sell_phase.py Admission.test_real_checkout_registry_drift_reproduced",
+   "fix": "sell_phase.filter_card publishes a product only when card unit AND price equal the reader-validated price; drift is dropped, never rewritten"
+  },
+  {
+   "id": "global_maintenance_has_no_narrow_sell_phase",
+   "detail": "hold_maintenance wraps all POST->503 and products[]; no parent-acceptable existing-stock-only phase existed",
+   "fix": "sell_phase.sell_phase_app + admit(): fail-closed, parent-approved, nonce-once, <=6h window, acquisitions/spend locked to deny/0"
+  }
+ ],
+ "tests": [
+  {
+   "argv": [
+    ".venv/Scripts/python.exe",
+    "evaluation/recurring-trade-100/OWNER_BATCH_1575881874717548565/test_sell_phase.py"
+   ],
+   "exit": 0,
+   "result": "Ran 19 tests OK",
+   "log": "evaluation/recurring-trade-100/OWNER_BATCH_1575881874717548565/SALE_REPAIR_TESTS.txt",
+   "covers": [
+    "real native price_reader exec on fixture root copy",
+    "real uvicorn HTTP server + httpx client",
+    "cost",
+    "cert missing/binding",
+    "grade rejected/changed",
+    "expiry food/goods",
+    "nonce reuse/malformed/persistence/crash tmp/corrupt",
+    "budget spend!=0",
+    "acquisitions allowed",
+    "maintenance/no approval/template",
+    "window expired/too long",
+    "source pin rebind",
+    "below cost",
+    "stale reader",
+    "registry drift",
+    "acquisition POST 503",
+    "gate exception closes",
+    "production hashes unchanged"
+   ]
+  },
+  {
+   "argv": [
+    ".venv/Scripts/python.exe",
+    "-m",
+    "unittest",
+    "discover",
+    "-s",
+    "evaluation/recurring-trade-100/OWNER_BATCH_1575881874717548565",
+    "-p",
+    "test_hold_maintenance.py"
+   ],
+   "exit": 0,
+   "result": "Ran 46 tests OK",
+   "log": "evaluation/recurring-trade-100/OWNER_BATCH_1575881874717548565/SALE_REPAIR_REGRESSION_hold_maintenance.txt"
+  },
+  {
+   "argv": [
+    ".venv/Scripts/python.exe",
+    "evaluation/recurring-trade-100/OWNER_BATCH_1575881874717548565/sell_phase.py",
+    "check",
+    "--approval",
+    "evaluation/recurring-trade-100/OWNER_BATCH_1575881874717548565/SALE_REPAIR_APPROVAL_TEMPLATE.json"
+   ],
+   "exit": 2,
+   "result": "inactive: not_parent_accepted, owner_message_id, window_undated, skus",
+   "log": "evaluation/recurring-trade-100/OWNER_BATCH_1575881874717548565/SALE_REPAIR_CHECK_TEMPLATE.json"
+  }
+ ],
+ "native_actual_reader_evidence": {
+  "observed_at": 1796043647.8967292,
+  "reader_mode_now": "active",
+  "reader_prices_now": {},
+  "proposal_generated_at": 1795799991,
+  "proposal_age_seconds": 243656.89672923088,
+  "max_policy_age_seconds": 3600,
+  "reader_prices_at_generation_plus30": {
+   "Ge7c7a1f6": 9692,
+   "Gfb75cab6": 7523
+  },
+  "registry": {
+   "G02f9f99c": {
+    "unit": "u-e5500db82f4b",
+    "kind": "food",
+    "ceiling": 14500,
+    "floor": 5216
+   },
+   "Ge7c7a1f6": {
+    "unit": "u-dd53f4c44960",
+    "kind": "goods",
+    "ceiling": 20000,
+    "floor": 9231
+   },
+   "Gee21123c": {
+    "unit": "u-249edf670599",
+    "kind": "food",
+    "ceiling": 13210,
+    "floor": 10524
+   },
+   "Gfb75cab6": {
+    "unit": "u-01bc1130a878",
+    "kind": "food",
+    "ceiling": 9900,
+    "floor": 7164
+   }
+  }
+ },
+ "actual_stock_and_demand_blockers": [
+  "native reader returns {} now: adaptive_price_proposal.json is ~67h old (max_policy_age 3600s); producer propose() is denied by hold_maintenance -> no validated price for any SKU until parent runs official producer refresh",
+  "private inventory snapshot NOT fetched by child (no SDK token use); admission needs a fresh (<600s) snapshot with cert per unit, supplied by parent",
+  "Gee21123c and G02f9f99c have no reader-validated price even at proposal time; Gfb75cab6 registry 9900 != reader 7523 (dropped by gate)",
+  "sale POST must carry structured sku field(s); free-text A2A messages without sku stay 503 (fail-closed)",
+  "Toolbox/Signer sign_jwt denials of hold_maintenance remain; a real sale also needs parent to scope those to admitted units - NOT implemented/changed by child",
+  "demand: latest settlement report count3 is historical; no new buyer demand evidenced",
+  "control script pin_problems: script_sha_stale (parent-side)"
+ ],
+ "parent_rebind_required": {
+  "new_sources": [
+   "sell_phase.py",
+   "test_sell_phase.py"
+  ],
+  "hold_maintenance_approval": "unchanged (no edit); parent must add sell_phase.py to its source manifest and rebind before use",
+  "owner_hold_approval_1575912758547845241": "not renewed or broadened",
+  "remaining_82.91118": "not newly authorized"
+ },
+ "exactParentDeploymentCommands": [
+  ".venv/Scripts/python.exe evaluation/recurring-trade-100/OWNER_BATCH_1575881874717548565/test_sell_phase.py",
+  ".venv/Scripts/python.exe evaluation/recurring-trade-100/OWNER_BATCH_1575881874717548565/sell_phase.py pins",
+  ".venv/Scripts/python.exe evaluation/recurring-trade-100/OWNER_BATCH_1575881874717548565/sell_phase.py template > evaluation/recurring-trade-100/OWNER_BATCH_1575881874717548565/SELL_PHASE_APPROVAL.json   # parent edits: approved, parent_accepted_sell_phase, owner_message_id, expires_at(<=6h), skus chosen by official market AI",
+  "# parent: run official native producer refresh (adaptive_price_refresh@4) so price_reader has a fresh proposal; fetch fresh private inventory snapshot to SNAPSHOT.json via documented SDK getter",
+  ".venv/Scripts/python.exe evaluation/recurring-trade-100/OWNER_BATCH_1575881874717548565/sell_phase.py check --approval evaluation/recurring-trade-100/OWNER_BATCH_1575881874717548565/SELL_PHASE_APPROVAL.json --snapshot SNAPSHOT.json --nonce-ledger evaluation/recurring-trade-100/OWNER_BATCH_1575881874717548565/SELL_PHASE_NONCES.json   # exit 0 only if >=1 unit admitted",
+  "# parent-only deployment (not performed): wrap the hold_maintenance agent_app with sell_phase.sell_phase_app(app, gate) where gate() returns admit(...)[\"admitted\"], consume the nonce with sell_phase.NonceLedger(path).consume(nonce), then the parent restarts the actor"
+ ],
+ "boundaries_respected": [
+  "no commit/add/reset",
+  "no actor/process restart or kill",
+  "no quote/pay/confirm/sign/JWT",
+  "no production DB/journal/approval/config/public writes",
+  "no price or SKU chosen by child"
+ ]
+}

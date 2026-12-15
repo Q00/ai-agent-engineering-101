@@ -1,0 +1,152 @@
+{
+  "fixture_only": true,
+  "source_raw_sha256": "a4bc58b13ddab45279c19951571bf5407079bea949487262c86fb2565ce6002a",
+  "cases": {
+    "purchase": {
+      "passed": false,
+      "error": "AssertionError: changed retry accepted price",
+      "signs": 1
+    },
+    "general": {
+      "passed": true,
+      "signs": 0,
+      "result": {
+        "state": "completed",
+        "reply": "현재 판매 가능한 상품: 무타공 클립형 키친타올 걸이 행주 홀더 건조대 조리도구 거치대 주방 수건 걸이 (SKU G0026722f, 등급 B, 가격 4500 credits)"
+      }
+    },
+    "product": {
+      "passed": true,
+      "signs": 0,
+      "result": {
+        "state": "completed",
+        "reply": "현재 판매 가능한 상품: 무타공 클립형 키친타올 걸이 행주 홀더 건조대 조리도구 거치대 주방 수건 걸이 (SKU G0026722f, 등급 B, 가격 4500 credits)"
+      }
+    },
+    "sku_price": {
+      "passed": true,
+      "signs": 0,
+      "result": {
+        "state": "completed",
+        "reply": "현재 판매 가능한 상품: 무타공 클립형 키친타올 걸이 행주 홀더 건조대 조리도구 거치대 주방 수건 걸이 (SKU G0026722f, 등급 B, 가격 4500 credits)"
+      }
+    },
+    "sku_alone": {
+      "passed": true,
+      "signs": 0,
+      "result": {
+        "state": "completed",
+        "reply": "현재 판매 가능한 상품: 무타공 클립형 키친타올 걸이 행주 홀더 건조대 조리도구 거치대 주방 수건 걸이 (SKU G0026722f, 등급 B, 가격 4500 credits)"
+      }
+    },
+    "how_checkout": {
+      "passed": false,
+      "error": "AssertionError: unexpected authority",
+      "signs": 1
+    },
+    "negated": {
+      "passed": false,
+      "error": "AssertionError: unexpected authority",
+      "signs": 1
+    },
+    "conditional": {
+      "passed": true,
+      "signs": 0,
+      "result": {
+        "state": "completed",
+        "reply": "현재 판매 가능한 상품: 무타공 클립형 키친타올 걸이 행주 홀더 건조대 조리도구 거치대 주방 수건 걸이 (SKU G0026722f, 등급 B, 가격 4500 credits)"
+      }
+    },
+    "multi": {
+      "passed": true,
+      "signs": 0,
+      "result": {
+        "state": "completed",
+        "reply": "현재 판매 가능한 상품: 무타공 클립형 키친타올 걸이 행주 홀더 건조대 조리도구 거치대 주방 수건 걸이 (SKU G0026722f, 등급 B, 가격 4500 credits)"
+      }
+    },
+    "initial_grade": {
+      "passed": false,
+      "error": "AssertionError: unexpected authority",
+      "signs": 1
+    },
+    "initial_claim": {
+      "passed": true,
+      "signs": 0,
+      "result": {
+        "state": "rejected",
+        "reason": "claim_mismatch"
+      }
+    },
+    "initial_price": {
+      "passed": true,
+      "signs": 0,
+      "result": {
+        "state": "rejected",
+        "reason": "price_mismatch"
+      }
+    },
+    "empty": {
+      "passed": true,
+      "signs": 0,
+      "result": {
+        "state": "rejected",
+        "reason": "no_eligible_inventory"
+      }
+    },
+    "expired": {
+      "passed": true,
+      "signs": 0,
+      "result": {
+        "state": "rejected",
+        "reason": "no_eligible_inventory"
+      }
+    },
+    "cert_string": {
+      "passed": true,
+      "signs": 0,
+      "result": {
+        "state": "rejected",
+        "reason": "no_eligible_inventory"
+      }
+    },
+    "cert_flat": {
+      "passed": true,
+      "signs": 0,
+      "result": {
+        "state": "rejected",
+        "reason": "no_eligible_inventory"
+      }
+    },
+    "cert_wrong": {
+      "passed": true,
+      "signs": 0,
+      "result": {
+        "state": "rejected",
+        "reason": "no_eligible_inventory"
+      }
+    },
+    "reserved": {
+      "passed": true,
+      "signs": 0,
+      "result": {
+        "state": "rejected",
+        "reason": "unit_reserved"
+      }
+    },
+    "reserved_inquiry": {
+      "passed": false,
+      "error": "AssertionError: reserved advertised available",
+      "signs": 0
+    },
+    "corrupt_inquiry": {
+      "passed": true,
+      "signs": 0,
+      "result": {
+        "state": "completed",
+        "reply": "현재 판매 가능한 상품: 무타공 클립형 키친타올 걸이 행주 홀더 건조대 조리도구 거치대 주방 수건 걸이 (SKU G0026722f, 등급 B, 가격 4500 credits)"
+      }
+    }
+  },
+  "passed": false
+}

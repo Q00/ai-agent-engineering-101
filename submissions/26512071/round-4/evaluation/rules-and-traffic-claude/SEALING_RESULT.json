@@ -1,0 +1,58 @@
+{
+ "stage": "sealing checkpoint",
+ "owner_decision": "OWNER-SEALING-UPDATE.md: NEW checkout issuance private:true by default",
+ "tool": {
+  "name": "kimchi_customer_checkout",
+  "version": 9,
+  "forged_by": "market agent official forge_tool 22:21:21 (runtime.log)",
+  "logic_sha256": "f6df69c72ba70611ae8adbfc29c4956dfd2d5be168f4808283c0e010792e15f7",
+  "forge_json": {
+   "permission.yml": "282165d56044d5968aeda2b06469297d10497e4397d8ca9c7360d6f4180b1922",
+   "logic.py": "f6df69c72ba70611ae8adbfc29c4956dfd2d5be168f4808283c0e010792e15f7",
+   "test.py": "7b97fac7d36b8fadf1bdee6aeb2876664e3190455146e19f0ef188b9fcc09929"
+  },
+  "previous": "tools/.deprecated/kimchi_customer_checkout@8 logic 72992bc3…",
+  "diff_vs_v8": "payload gains 'private':True before k.sign_jwt; nothing else changed"
+ },
+ "independent_audit": {
+  "tool": "kimchi_customer_checkout",
+  "version": 9,
+  "logic_sha256": "f6df69c72ba70611ae8adbfc29c4956dfd2d5be168f4808283c0e010792e15f7",
+  "cases": {
+   "missing_journal_initializes_and_new_jwt_private_true": true,
+   "customer_private_false_ignored": true,
+   "privacy_persisted_in_reservation_terms": true,
+   "terms_unchanged": true,
+   "exact_retry_same_jwt_no_resign": true,
+   "restart_retry_same_jwt": true,
+   "altered_price_or_new_task_no_extra_authority": true,
+   "legacy_public_v8_jwt_retry_bytes_identical": true,
+   "corrupt_journal_holds": true,
+   "testing_refused": true,
+   "two_process_one_authority": true
+  }
+ },
+ "audit_script": "evaluation/rules-and-traffic-claude/audit_tools.py",
+ "audit_receipt": "evaluation/rules-and-traffic-claude/audit-tools.json",
+ "owned_pins_updated": "none needed (customer_desk.CHECKOUT_TOOLS maps SKU->tool name only)",
+ "owned_note": "market_runtime.PRIVATE_OWNER_NOTE in effective GuardMind.context (test_market_runtime)",
+ "generation": {
+  "pid_stopped": 57412,
+  "launcher": 17380,
+  "tunnel_unchanged": true,
+  "receipt": "stop-and-start-v2.json"
+ },
+ "status": {
+  "configured": true,
+  "source_ready": true,
+  "active_in_runtime": true,
+  "actual_sealed_sale": false
+ },
+ "protected_hashes": {
+  "checkout_state_v3.json": "e783887ce8c6e9437062b02a26f6bd31e1158d7ac90d97e395cb717d6e18e0ad",
+  ".kit/gas_budget_guard.sqlite3": "debd1996865a2b96fd6f0579733bef1987591decbad8ba2921ccf51ee54af975",
+  ".kit/kimchi_one_unit_20261125.sqlite3": "eeb3e1cad7d1d8743373995a33a105615e1ff1f99487223a611bedf57f53b9de",
+  "../../../scripts/round4/agent_kit.py": "183166a7e4c13b8e77309e9b52f244f35dbeb41d2a0e48166d136a278e7217e8"
+ },
+ "live_kimchi_checkout_state_present": false
+}

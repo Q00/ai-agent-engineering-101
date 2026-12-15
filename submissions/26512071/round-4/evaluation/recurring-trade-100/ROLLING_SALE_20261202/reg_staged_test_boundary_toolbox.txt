@@ -1,0 +1,33 @@
+EE
+======================================================================
+ERROR: test_7_toolbox_wrong_shop_url_zero_sign (test_boundary_toolbox.ToolboxBoundary.test_7_toolbox_wrong_shop_url_zero_sign)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_boundary_toolbox.py", line 24, in test_7_toolbox_wrong_shop_url_zero_sign
+    g, n0, r0 = self.gate('tb-task-0007'), len(self.signer.obligations), len(self.signer.refusals)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_boundary_toolbox.py", line 20, in gate
+    return sn.gate(self.root, {'units': self.market.units}, {original.SKU: original.UNIT},
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\sale_native.py", line 254, in gate
+    raise Refuse('reader_price_unavailable')
+sale_native.Refuse: reader_price_unavailable
+
+======================================================================
+ERROR: test_8_toolbox_foreign_concurrent_call_cannot_use_owner_permit (test_boundary_toolbox.ToolboxBoundary.test_8_toolbox_foreign_concurrent_call_cannot_use_owner_permit)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_boundary_toolbox.py", line 37, in test_8_toolbox_foreign_concurrent_call_cannot_use_owner_permit
+    g, n0, r0 = self.gate('tb-owner-0008'), len(self.signer.obligations), len(self.signer.refusals)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_boundary_toolbox.py", line 20, in gate
+    return sn.gate(self.root, {'units': self.market.units}, {original.SKU: original.UNIT},
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\sale_native.py", line 254, in gate
+    raise Refuse('reader_price_unavailable')
+sale_native.Refuse: reader_price_unavailable
+
+----------------------------------------------------------------------
+Ran 2 tests in 1.078s
+
+FAILED (errors=2)

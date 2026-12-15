@@ -1,0 +1,9 @@
+{
+  "supersedes": "PARENT_RELEASE_GAP.json path-matching probe",
+  "scope": "No file mutations; actual apply_release.check with exact Path hash double for wrapper present and protected guard drift",
+  "observed_blockers": [],
+  "protected_guard_sha_returned": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+  "wrapper_sha_returned": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "problem": "check reports protected hashes but never enforces equality with frozen checkpoint; cannot count check-only exit0 as protected-state acceptance. Parent must independently verify protected closure before apply.",
+  "actual_live_wrapper_exists": false
+}

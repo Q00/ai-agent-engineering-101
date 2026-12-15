@@ -1,0 +1,22 @@
+...............................................................................................F...............................
+======================================================================
+FAIL: test_neg_frozen_source_mismatch (test_publisher.Publisher.test_neg_frozen_source_mismatch)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\demand-pilot-50-claude\test_publisher.py", line 291, in test_neg_frozen_source_mismatch
+    self.assertEqual((out, replaces, changed, net.calls), ({'ok': False, 'error': 'source_mismatch'}, [], [], []))
+AssertionError: Tuples differ: ({'ok': False, 'error': 'source_mismatch'}, [], [], ['/api/inventory']) != ({'ok': False, 'error': 'source_mismatch'}, [], [], [])
+
+First differing element 3:
+['/api/inventory']
+[]
+
+- ({'error': 'source_mismatch', 'ok': False}, [], [], ['/api/inventory'])
+?                                                      ----------------
+
++ ({'error': 'source_mismatch', 'ok': False}, [], [], [])
+
+----------------------------------------------------------------------
+Ran 127 tests in 48.320s
+
+FAILED (failures=1)

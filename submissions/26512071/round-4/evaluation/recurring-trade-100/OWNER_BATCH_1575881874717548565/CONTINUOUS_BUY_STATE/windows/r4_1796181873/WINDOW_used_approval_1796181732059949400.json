@@ -1,0 +1,39 @@
+{
+  "schema": "decision-execute-approval-v1",
+  "execute_accepted": true,
+  "quote_accepted": true,
+  "pay_accepted": true,
+  "source_manifest_sha256": "c1f1213928336c61f4c1e023662c88af0806d1465767c3fb50280fb8f796c4ae",
+  "capture_sha256": "aca7aff9ca29886cba717249f6287090996c9f63467b3072d9c0217eb562c52e",
+  "server_nonce": "od-4b0807abc7e86ff6ee6bba06e112ac76",
+  "lease_id": "od-lease-3b1462c0d6bec196",
+  "max_units": 1,
+  "pay_limit_credits": 69012,
+  "gas_reserve_credits": 1200,
+  "max_gas_wei": 1200000000000000000,
+  "acquisition_mode": "hold_pending_registration",
+  "owner_hold_amendment_sha256": "560cfca5835b5d847168087595243f2ad0d8d3abaaa3c8568b2a2e04b65ba440",
+  "hold_owner_message_id": "1575912758547845241",
+  "hold_parent_message_id": "1575881874717548565",
+  "hold_risk_acknowledged": true,
+  "install_batch_amendment": {
+    "accepted": true,
+    "anchor": {
+      "scope": "{\"cap_wei\":\"100000000000000000000\",\"chain_id\":450815,\"credit_wei\":\"1000000000000000\",\"db_name\":\"recurring_trade_100_v1.sqlite3\",\"eligible_skus\":[\"Ge7c7a1f6\",\"Gee21123c\",\"Gfb75cab6\"],\"mandate\":\"recurring-procurement-100-v1\",\"max_per_review\":1,\"max_units\":1,\"review_seconds\":1800,\"role\":\"shop\",\"tool\":\"safe_restock_100\"}",
+      "init_id": "220c8154419839e0ba505ae653543794",
+      "db": "recurring_trade_100_v1.sqlite3"
+    },
+    "owner_message_id": "1575912758547845241"
+  },
+  "install_hold": {
+    "accepted": true,
+    "owner_message_id": "1575912758547845241",
+    "init_id": "220c8154419839e0ba505ae653543794",
+    "lifetime_wei": 100000000000000000000,
+    "source_sha256": {
+      "owner_batch.py": "bdb7149132db8690cabf0f07b93408872b6b42df63ec7e566640b5b0d1a9bcc4",
+      "native_transport.py": "2d2cad7d2c01a9ecfacac3e68b4334d8db105b692e2f0c9f341921b95e1818e0",
+      "gas_receipts.py": "96e631b33cac5c640698d1c20202fd36ff537da4ff355cfae129d1af1ad909f8"
+    }
+  }
+}

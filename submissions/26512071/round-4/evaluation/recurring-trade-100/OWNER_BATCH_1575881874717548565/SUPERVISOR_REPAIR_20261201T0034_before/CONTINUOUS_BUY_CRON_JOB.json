@@ -1,0 +1,19 @@
+{
+  "registered": false,
+  "note": "Artifact only. DO NOT REGISTER until the parent independently writes CONTINUOUS_BUY_APPROVAL.json (accepted:true) matching CONTINUOUS_BUY_APPROVAL_TEMPLATE.false.json pins.",
+  "jobs": [
+    {
+      "name": "continuous-owner-buy",
+      "schedule": "* * * * *",
+      "no_agent": true,
+      "argv": [
+        "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.venv\\Scripts\\python.exe",
+        "CONTINUOUS_BUY_LAUNCH.py"
+      ],
+      "workdir": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565",
+      "max_runtime_s": 540,
+      "overlap": "second process exits 0 silently (global PID+birth lock); never queued, never retried",
+      "stdout_policy": "empty when closed/routine; one JSON line only for PAID_HOLD_RECEIPT or BLOCKED"
+    }
+  ]
+}

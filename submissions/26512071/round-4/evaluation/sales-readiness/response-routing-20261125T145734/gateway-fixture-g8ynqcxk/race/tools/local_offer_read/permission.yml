@@ -1,0 +1,9 @@
+name: local_offer_read
+description: 지정된 sales-readiness 요구사항 및 checkout 검증 소스만 UTF-8로 읽습니다. args: {file:string, offset?:integer, limit?:integer}. 허용 목록 밖 파일과 키/JWT 파일은 거부합니다.
+permission:
+  pay_limit: 0
+  timeout: 10
+logic: logic.py
+test: test.py
+version: 3
+replaces: local_offer_read@2

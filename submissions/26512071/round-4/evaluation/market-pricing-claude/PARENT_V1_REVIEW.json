@@ -1,0 +1,8 @@
+{
+  "tool_sha256": "b707b9785a585af5e92882c74790347a80016d31c11aa158fa55d301aaedae83",
+  "result": {
+    "state": "error",
+    "reason": "ValueError"
+  },
+  "blocker": "native v1 expects skus list and top-level ceiling_credits; actual owned bounds has skus dict and perSKU ceiling. Source also d.get on actual ledger bare-list, inventory items vs actual units, settlement fields top-level vs actual data. Fees pc/fixed unused in floor; cache neither loaded rows nor persisted. Not activation-ready; independent positive fixtures required."
+}

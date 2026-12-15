@@ -1,0 +1,59 @@
+{
+  "observed_at": "2026-11-30T16:49:27.561792+00:00",
+  "owner": {
+    "owner_id": "cost-delta-20261130T164927561792Z",
+    "pid": 50120,
+    "birth": 1796057367.4668086
+  },
+  "active_authors": [],
+  "evidence_path": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565\\COST_PROOF\\PARENT_FRESH_CHAIN_CERT_VERIFICATION.json",
+  "evidence_sha256": "71a754e6adbc258c4f21f2ee0ae162ec3879f4d139433c1978487157642a4840",
+  "evidence": {
+    "status": "partial_cost_verified_not_sale_ready",
+    "fresh_chain_transaction_verified": true,
+    "fresh_receipt_verified": true,
+    "market_signed_unit_cert_verified": true,
+    "unit": "u-dd53f4c44960",
+    "sku": "Ge7c7a1f6",
+    "quote": "q-91fbbf6c6671e0c8",
+    "tx_hash": "0x85d1756a6e930dd3196febd07f2ac2fffda276b7f351be217a6ef2144e571adc",
+    "acquisition_credits": "7906",
+    "actual_gas_credits": "851.175",
+    "acquisition_plus_gas_credits": "8757.175",
+    "storage_included": false,
+    "supplier_invoice_or_cryptographic_tx_to_unit_binding_verified": false,
+    "sale_ready": false,
+    "publication_allowed": false,
+    "buyer_sources": [
+      {
+        "id": 54875,
+        "ts": 1796055060,
+        "sha256": "1d95f8e65305888d30f321ea6642f3a9f31bd5b0b4c3e1ea0958c0c0bd292e80",
+        "text": "\uc624\ub298 \ub9c8\uc744\uacf3\uac04\uc5d0\uc11c \ud06c\ub9ac\ub125\uc2a4 24\ub864\uc774\ub791 \uadf8\ub9ad\uc694\uac70\ud2b8 \ub450 \uac1c \uc0c0\uc5b4\uc694. \uc9d1\uc5d0 \ud544\uc694\ud55c \uac70 \ucc44\uc6cc\ub450\ub2c8 \ub4e0\ub4e0\ud558\ub124, \uc798 \uc0c0\ub124 \uc2f6\uc2b5\ub2c8\ub2e4."
+      },
+      {
+        "id": 54863,
+        "ts": 1796054970,
+        "sha256": "9f9cfea1dcb96bc30075a6b4a21f5b1db708e57accd43ffa15ad1491b462c3e6",
+        "text": "\uace8\ubaa9\uc0c1\ud68c \ud734\uc9c0\ub294 A\ub4f1\uae09\uc774 B\ub4f1\uae09\ubcf4\ub2e4 145\ud06c\ub808\ub527 \ub354 \ube44\uc2f8\uae38\ub798 \uadf8\uac8c \ub0ab\uaca0\ub2e4 \uc2f6\uc5c8\uc5b4\uc694. \uadf8\ub798\ub3c4 \uc624\ub298 \ub2f9\uc7a5 \ud544\uc694\ud55c \uac74 \uc544\ub2c8\ub77c \uc0ac\uc9c0\ub294 \uc54a\uc558\uc2b5\ub2c8\ub2e4. \uccad\uc18c\uae30\ub294 \uc880 \ube44\uc2f8\ub124 \uc2f6\uc5c8\uace0\uc694. \ud544\uc694\ud55c\uc9c0 \uba3c\uc800 \ubcf4\uace0 \uc0ac\ub294 \uac8c \ub0ab\uaca0\uc5b4\uc694."
+      }
+    ],
+    "observed_unix": 1796057232.1473532
+  },
+  "budget": {
+    "original_lifetime": "100",
+    "committed_wei": "31082820000000000000",
+    "remaining": "68.91718",
+    "unresolved": 1,
+    "confirmed_purchase_intents": 2,
+    "batch_purchase_intents": 1,
+    "confirmed_batch_purchases": 0,
+    "new_paid_buys_this_tick": 0,
+    "sales_verified_this_tick": null
+  },
+  "reason": "New saved parent chain/certificate evidence consumed. It explicitly lacks authenticated transaction-to-unit cost binding and storage; cannot authorize sale release. Original payment UNKNOWN remains unresolved and conditional release authorization remains ungranted. No new failing source/counterexample warrants repeating exhausted paid repair. Existing-stock sale composition still NOT_READY.",
+  "financial_action_taken": false,
+  "production_transition_taken": false,
+  "provider_call_taken": false,
+  "sales_coverage": "not refreshed; no zero-sale assertion"
+}

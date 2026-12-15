@@ -1,0 +1,27 @@
+test_actual_held_row_removes_card_and_prevents_signing (test_parent_hold_http.ParentHoldHTTP.test_actual_held_row_removes_card_and_prevents_signing) ... <frozen importlib._bootstrap_external>:757: ResourceWarning: unclosed <socket.socket fd=556, family=2, type=1, proto=0, laddr=('127.0.0.1', 58227)>
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+03:15:56 [forge] loaded 1 tools: generic_sku_checkout
+agent_card passed to DefaultRequestHandlerV2: AgentCard is not spec-compliant - REQUIRED fields missing or empty: skills. This is allowed and does not raise, but it may not verify or interoperate across SDKs and could be rejected in a future major release. See https://a2a-protocol.org/latest/specification/#57-field-presence-and-optionality
+ok
+test_actual_installer_http_native_signer_and_rollback (test_parent_hold_http.ParentHoldHTTP.test_actual_installer_http_native_signer_and_rollback) ... 03:15:57 [forge] loaded 1 tools: generic_sku_checkout
+agent_card passed to DefaultRequestHandlerV2: AgentCard is not spec-compliant - REQUIRED fields missing or empty: skills. This is allowed and does not raise, but it may not verify or interoperate across SDKs and could be rejected in a future major release. See https://a2a-protocol.org/latest/specification/#57-field-presence-and-optionality
+ok
+test_foreign_grant_and_pay_ops_zero_sign_and_zero_rpc (test_parent_hold_http.ParentHoldHTTP.test_foreign_grant_and_pay_ops_zero_sign_and_zero_rpc) ... 
+SAFE_POSITIVE {"http_post": true, "a2a_task": "c8c06915-a43a-4752-8e0c-60b514f8e2c4", "jwt_sig_recovers_shop": true, "unit": "u-dd53f4c44960", "item": "Ge7c7a1f6", "price": 9692, "claim": "C", "shop_url": "https://fixture.invalid", "task_bound": true, "cert_crypto": true, "iat_lt_not_after": true, "buyer_claim_in_server_record": "buyer-fixture", "jwt_printed": false}
+03:15:58 [forge] loaded 1 tools: generic_sku_checkout
+agent_card passed to DefaultRequestHandlerV2: AgentCard is not spec-compliant - REQUIRED fields missing or empty: skills. This is allowed and does not raise, but it may not verify or interoperate across SDKs and could be rejected in a future major release. See https://a2a-protocol.org/latest/specification/#57-field-presence-and-optionality
+ok
+test_missing_held_database_fails_closed (test_parent_hold_http.ParentHoldHTTP.test_missing_held_database_fails_closed) ... ok
+test_missing_phase_authority_zero_sign (test_parent_hold_http.ParentHoldHTTP.test_missing_phase_authority_zero_sign) ... 03:15:59 [forge] loaded 1 tools: generic_sku_checkout
+agent_card passed to DefaultRequestHandlerV2: AgentCard is not spec-compliant - REQUIRED fields missing or empty: skills. This is allowed and does not raise, but it may not verify or interoperate across SDKs and could be rejected in a future major release. See https://a2a-protocol.org/latest/specification/#57-field-presence-and-optionality
+ok
+test_original_sdk_pointer_survives_reviewed_alias_replacement (test_parent_hold_http.ParentHoldHTTP.test_original_sdk_pointer_survives_reviewed_alias_replacement) ... 03:16:00 [forge] loaded 1 tools: generic_sku_checkout
+ok
+test_phase_source_drift_zero_sign (test_parent_hold_http.ParentHoldHTTP.test_phase_source_drift_zero_sign) ... 03:16:00 [forge] loaded 1 tools: generic_sku_checkout
+agent_card passed to DefaultRequestHandlerV2: AgentCard is not spec-compliant - REQUIRED fields missing or empty: skills. This is allowed and does not raise, but it may not verify or interoperate across SDKs and could be rejected in a future major release. See https://a2a-protocol.org/latest/specification/#57-field-presence-and-optionality
+ok
+
+----------------------------------------------------------------------
+Ran 7 tests in 5.383s
+
+OK

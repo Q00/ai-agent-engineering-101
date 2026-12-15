@@ -1,0 +1,1 @@
+checkout v10 확인했습니다. 이어서 같은 방식으로 (2) publish_shop_card 새 버전(frozen-card-publisher.py 원문은 REFERENCE에 있음, 치환 2개)과 (3) forum_engagement@3(당신의 현재 v2 wrapper에 "price=c.get('list_price')" -> "price=PRICE()" 치환 1개와 POLICY READ 추가, 나머지 동일)을 공식 forge하세요. test.py는 가짜 httpx·임시 정책으로 실제 logic을 오프라인 실행하고 fixture를 지우세요. 권한 동일. forge만, 카드 게시·포럼 게시는 하지 마세요. 결과는 버전과 테스트 결과만.

@@ -1,0 +1,54 @@
+{
+  "result": {
+    "task": {
+      "id": "fd45bc5d-9f1c-4a21-af64-c3da6654dad1",
+      "contextId": "3ad2412a-a8bb-4adc-8a57-7919c8f96909",
+      "status": {
+        "state": "TASK_STATE_INPUT_REQUIRED",
+        "message": {
+          "messageId": "d61fc004-0811-4e34-9acf-59bec5d5fa27",
+          "contextId": "3ad2412a-a8bb-4adc-8a57-7919c8f96909",
+          "taskId": "fd45bc5d-9f1c-4a21-af64-c3da6654dad1",
+          "role": "ROLE_AGENT",
+          "parts": [
+            {
+              "text": "현재 확인되는 상품 목록과 구매 가능 여부를 안내합니다. 요청하신 내용은 정보 확인이며 구매·예약·체크아웃 요청은 아닙니다.\n[확인된 조건] 무타공 클립형 키친타올 걸이 행주 홀더 건조대 조리도구 거치대 주방 수건 걸이 1개 / 4500 credits / 등급 A (다른 거래에 예약됨)\n[확인된 조건] 크리넥스 3겹 데코&소프트 와이드 35mX24롤 1개 / 20000 credits / 등급 C\n[확인된 조건] 한상궁김치 총각김치 2kg/단단한 알타리 무김치 1개 / 7500 credits / 등급 C, 남은 기한 약 30.5시간"
+            }
+          ]
+        },
+        "timestamp": "2026-11-26T00:06:21.289513Z"
+      },
+      "artifacts": [
+        {
+          "artifactId": "ecd96953-81dc-4179-9724-6c904693f342",
+          "name": "data",
+          "parts": [
+            {
+              "data": {
+                "desk": "ai"
+              }
+            }
+          ]
+        }
+      ],
+      "history": [
+        {
+          "messageId": "50d7d73f55e74f46bbe1c0ce45a9f705",
+          "contextId": "3ad2412a-a8bb-4adc-8a57-7919c8f96909",
+          "taskId": "fd45bc5d-9f1c-4a21-af64-c3da6654dad1",
+          "role": "ROLE_USER",
+          "parts": [
+            {
+              "text": "[운영 접속 진단: 구매 아님] 현재 판매 중인 상품 목록과 각 가격, 등급만 알려주세요. 구매·예약·체크아웃 발급은 요청하지 않습니다."
+            }
+          ],
+          "metadata": {
+            "from": "owner-diagnostic-connectivity-restore"
+          }
+        }
+      ]
+    }
+  },
+  "id": 1,
+  "jsonrpc": "2.0"
+}

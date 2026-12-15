@@ -1,0 +1,13 @@
+name: shop_checkout_status
+description: 실재고가 있을 때만 현재 unit을 검증하고 단일 영속 reservation 및 shop 서명 checkout JWT를 발급합니다. stock 0, 중복 reservation, 만료·변조·가격 불일치 시 거절합니다. args: {order, sku, price, unit, claim(optional), warranty_hours(optional), private(optional)}
+permission:
+  network: [market.ourolabs.ai]
+  write: [checkout_state.json]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 30
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 1

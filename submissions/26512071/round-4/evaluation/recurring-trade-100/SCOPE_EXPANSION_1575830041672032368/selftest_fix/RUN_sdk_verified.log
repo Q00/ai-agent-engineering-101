@@ -1,0 +1,36 @@
+test_actual_forge_runs_sdk_selftest_with_args_none (selftest_fix.test_sdk_forge_selftest.ForgeSelftest.test_actual_forge_runs_sdk_selftest_with_args_none) ... 22:03:53 [forge] scope_restock_100a v1 passed its test and is ready
+ERROR
+test_caller_flags_and_spoofed_test_mode_rejected (selftest_fix.test_sdk_forge_selftest.Negatives.test_caller_flags_and_spoofed_test_mode_rejected) ... ok
+test_ordinary_same_name_args_none_rejected (selftest_fix.test_sdk_forge_selftest.Negatives.test_ordinary_same_name_args_none_rejected) ... ok
+test_source_reader_gets_no_selftest_grade (selftest_fix.test_sdk_forge_selftest.Negatives.test_source_reader_gets_no_selftest_grade) ... ok
+
+======================================================================
+ERROR: test_actual_forge_runs_sdk_selftest_with_args_none (selftest_fix.test_sdk_forge_selftest.ForgeSelftest.test_actual_forge_runs_sdk_selftest_with_args_none)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\AppData\Local\Programs\Python\Python312\Lib\shutil.py", line 633, in _rmtree_unsafe
+    os.unlink(fullname)
+PermissionError: [WinError 32] 다른 프로세스가 파일을 사용 중이기 때문에 프로세스가 액세스 할 수 없습니다: 'C:\\Users\\qkrgk\\AppData\\Local\\Temp\\sdk-forge-selftest-sc9j28rx\\memory\\ops_memory.sqlite3'
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\SCOPE_EXPANSION_1575830041672032368\selftest_fix\test_sdk_forge_selftest.py", line 125, in tearDown
+    self._tmp.cleanup()
+  File "C:\Users\qkrgk\AppData\Local\Programs\Python\Python312\Lib\tempfile.py", line 954, in cleanup
+    self._rmtree(self.name, ignore_errors=self._ignore_cleanup_errors)
+  File "C:\Users\qkrgk\AppData\Local\Programs\Python\Python312\Lib\tempfile.py", line 934, in _rmtree
+    _shutil.rmtree(name, onexc=onexc)
+  File "C:\Users\qkrgk\AppData\Local\Programs\Python\Python312\Lib\shutil.py", line 781, in rmtree
+    return _rmtree_unsafe(path, onexc)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\AppData\Local\Programs\Python\Python312\Lib\shutil.py", line 635, in _rmtree_unsafe
+    onexc(os.unlink, fullname, err)
+  File "C:\Users\qkrgk\AppData\Local\Programs\Python\Python312\Lib\tempfile.py", line 909, in onexc
+    _os.unlink(path)
+PermissionError: [WinError 32] 다른 프로세스가 파일을 사용 중이기 때문에 프로세스가 액세스 할 수 없습니다: 'C:\\Users\\qkrgk\\AppData\\Local\\Temp\\sdk-forge-selftest-sc9j28rx\\memory\\ops_memory.sqlite3'
+
+----------------------------------------------------------------------
+Ran 4 tests in 2.301s
+
+FAILED (errors=1)

@@ -1,0 +1,112 @@
+{
+  "exit_code": 1,
+  "actual_models": [
+    "claude-opus-5-5"
+  ],
+  "results": [
+    {
+      "duration_api_ms": 106575,
+      "stop_reason": "tool_use",
+      "session_id": "66f2bdc3-769d-4cd7-b30d-d8e908f2e5f2",
+      "total_cost_usd": 0.6151104,
+      "usage": {
+        "input_tokens": 20,
+        "cache_creation_input_tokens": 37415,
+        "cache_read_input_tokens": 385152,
+        "output_tokens": 11934,
+        "output_tokens_details": {
+          "thinking_tokens": 4933
+        },
+        "server_tool_use": {
+          "web_search_requests": 0,
+          "web_fetch_requests": 0
+        },
+        "service_tier": "standard",
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 37415,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "inference_geo": "global",
+        "iterations": [
+          {
+            "input_tokens": 2,
+            "output_tokens": 1043,
+            "cache_read_input_tokens": 53289,
+            "cache_creation_input_tokens": 996,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 996
+            },
+            "type": "message"
+          }
+        ],
+        "speed": "standard",
+        "fallback_credit": null
+      },
+      "modelUsage": {
+        "claude-opus-5-5": {
+          "inputTokens": 20,
+          "outputTokens": 11934,
+          "cacheReadInputTokens": 385152,
+          "cacheCreationInputTokens": 37415,
+          "webSearchRequests": 0,
+          "costUSD": 0.6151104,
+          "contextWindow": 1000000,
+          "maxOutputTokens": 128000,
+          "thinkingTokens": 4933,
+          "canonicalModel": "claude-opus-5-5",
+          "provider": "firstParty",
+          "costBasis": "list"
+        }
+      },
+      "permission_denials": [],
+      "terminal_reason": "max_turns",
+      "fast_mode_state": "off",
+      "fast_mode_disabled_reason": "sdk_opt_in_required",
+      "subagent_stats": {
+        "spawned": 0,
+        "requested": {
+          "background": 0,
+          "foreground": 0,
+          "unset": 0
+        },
+        "started_in_background": 0,
+        "max_depth": 0,
+        "spawned_by_subagents": 0,
+        "completed": 0,
+        "failed": 0,
+        "killed": {
+          "parent": 0,
+          "user": 0,
+          "system": 0
+        },
+        "refused": {
+          "depth_limit": 0,
+          "concurrency_limit": 0,
+          "budget": 0
+        },
+        "by_type": {}
+      },
+      "safety_stops": 0,
+      "is_error": true,
+      "num_turns": 11,
+      "subtype": "error_max_turns",
+      "errors": [
+        "Reached maximum number of turns (10)"
+      ],
+      "type": "result",
+      "duration_ms": 112583,
+      "uuid": "685a642c-5b33-43d3-a371-1e92fa22809b",
+      "queued_turn_count": 0,
+      "result_index": 0
+    }
+  ],
+  "db_full_rows_unchanged": true,
+  "db_file_unchanged": true,
+  "protected_unchanged": false,
+  "source_hashes": {
+    "owner_batch.py": "ee08a6a43a16bb20ce96f8c50a4320da48f4c77da22fd9af44e2959fd2d2ff4d",
+    "native_transport.py": "7dab09f79d1c9eaa58275e0b09e998d529d90ab22cec14a6493201ddc85931d0",
+    "gas_receipts.py": "89716e70bb720e8a5a882b5b1eb036295fbb240625d1e19cdf8cb3ff50ee5c71"
+  }
+}

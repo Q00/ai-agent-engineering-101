@@ -1,0 +1,29 @@
+{
+  "source_tools": [
+    {
+      "tool": "safe_supply_demand",
+      "official_version": 2,
+      "logic_sha256": "1ec5ace8b2a6126511a4f2e54a98081387f64af02eba4c41803bcbb4421df0a8",
+      "has_run": true,
+      "positive_acceptance": "PENDING"
+    },
+    {
+      "tool": "generic_sku_checkout",
+      "official_version": 3,
+      "logic_sha256": "8646abc77848b0627dbc58e635a63e6494a6fae901046fa508d3ff4dbba1598a",
+      "has_run": true,
+      "positive_acceptance": "PENDING"
+    },
+    {
+      "tool": "read_checkout_source",
+      "official_version": 5,
+      "logic_sha256": "ebdfcbe118d4f4420faf7e7703e05ad8ac750ca9d77669fa490890ab28c3b252",
+      "has_run": true,
+      "positive_acceptance": "EXACT_FROZEN_READ_AND_KEY_REJECTION_VERIFIED"
+    }
+  ],
+  "public_price_credits": 7500,
+  "financial_activation_accepted": false,
+  "financial_db_exists": false,
+  "next_gate": "Independent full positive supplier/issuer tests, actual candidate->guard->purchase->sell/display wiring; parent acceptance before any live pay"
+}

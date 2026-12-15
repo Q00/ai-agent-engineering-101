@@ -1,0 +1,13 @@
+name: shop_checkout_status
+description: 인증된 live 재고 문의를 안내하고, 정확한 단일 SKU 구매 의도일 때만 지정된 원본 v8 checkout delegate를 절대경로와 원본 SHA-256으로 검증한 뒤 위임합니다. args: {data,text,task_id}
+permission:
+  network: [market.ourolabs.ai]
+  write: [checkout_state_v3.json, checkout_state_v3.json.tmp, checkout_state_v3.lock, evaluation/sales-readiness/checkout-fixture-v4]
+  identity: [shop]
+  wallet: [sign_jwt]
+  timeout: 30
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 11
+replaces: shop_checkout_status@10

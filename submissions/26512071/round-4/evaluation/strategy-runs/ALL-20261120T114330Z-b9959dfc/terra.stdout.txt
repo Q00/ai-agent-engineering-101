@@ -1,0 +1,57 @@
+{
+  "receipt": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\runs\\TERRA-REGRESSION-20261120T114332Z-19c8efb1\\results.json",
+  "label": "OFFLINE PRODUCTION WIRING + REGRESSIONS; NO LIVE STARTUP",
+  "cases": [
+    {
+      "case": "readiness_tuning",
+      "exit_code": 0,
+      "status": "PASS",
+      "unittest_count": 20,
+      "additional_checks": 4,
+      "receipt": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\runs\\20261120T114332Z-b5916975\\results.json"
+    },
+    {
+      "case": "evaluator_controls",
+      "exit_code": 0,
+      "status": "PASS",
+      "unittest_count": 6
+    },
+    {
+      "case": "production_wiring",
+      "exit_code": 0,
+      "status": "PASS",
+      "unittest_count": 9
+    },
+    {
+      "case": "config_readback",
+      "exit_code": 0,
+      "status": "PASS"
+    },
+    {
+      "case": "preopening_gate",
+      "exit_code": 2,
+      "status": "PASS"
+    }
+  ],
+  "unittest_count": 35,
+  "additional_checks": 4,
+  "source_sha256": {
+    "submissions\\26512071\\round-4\\agent.json": "79a7dda536f339c1e39cb31b7c500c1446f548b0cb49b78ccd1e69c0ad9e274f",
+    "submissions\\26512071\\round-4\\launch_round4.py": "a68711f17558300446db10970968e690edb607acdf9c949b91ce8b6cc4f0a688",
+    "submissions\\26512071\\round-4\\terra_runtime.py": "bc4209e174e0f2058cf19c2ccae3a0a9e36218c585fe8847fe6f48cca437da16",
+    "submissions\\26512071\\round-4\\test_readiness.py": "7e90121d9700b08227b396f781c2ad1f3e62f4aaf0e72e471f8c25f477780fac",
+    "submissions\\26512071\\round-4\\evaluation\\test_model_eval.py": "5b2b0f3c0e28da907c2c5ad368bbb129a8012c2acaae3be1a4f93f289bacd2d0",
+    "submissions\\26512071\\round-4\\evaluation\\test_terra_eval.py": "7a9d95cfdb901ab9a0fbc5f15303c32597e282485cfea167d3803948694d75e5",
+    "submissions\\26512071\\round-4\\evaluation\\test_terra_runtime.py": "53f93c0a64532d22f2c24f915044761ced875b23cccf5909a7c8e34691eb3035",
+    "submissions\\26512071\\round-4\\evaluation\\run_terra_regressions.py": "d1a4aef4d22923fd2a63b11b816f4853238309f19ad3b99242fffa4955d88cfc",
+    "scripts\\round4\\agent_kit.py": "5a3c7d45a26289bc03d02f62a2cb2a40618f66d8ef7a34016ea4c5e44d40f212",
+    "scripts\\round4\\forge_runner.py": "63cefea8129cf0f96a18b52dffebe97fd4240f901d690d7c32779fe97cdb4cff"
+  },
+  "baseline_preserved": true,
+  "strategy_unchanged": true,
+  "persona_change": "authorized local brand only",
+  "authored_source_secret_scan": "PASS",
+  "model_calls": 0,
+  "market_run": false,
+  "status": "PASS"
+}

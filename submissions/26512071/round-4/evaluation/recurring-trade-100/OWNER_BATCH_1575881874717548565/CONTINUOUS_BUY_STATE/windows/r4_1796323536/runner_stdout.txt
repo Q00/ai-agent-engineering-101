@@ -1,0 +1,51 @@
+{
+ "schema": "owned-decision-snapshot-v1",
+ "prepared_at": 1796323426.0938218,
+ "files": {
+  "facts.json": "0fd84adc2f9463a5251bebc0e21f172de97e82d54940090014915b132fe926f3",
+  "catalog_raw.json": "4134764a8a07592d80bd67e2c4db6376aaa6e43a991266cbc487e95c9eb10e03",
+  "demand_observations.json": "13c794ce97a5765acae01f312f6842c863f79333b755eee23f054972d7e7ea1c"
+ },
+ "catalog_snapshot_sha256": "4134764a8a07592d80bd67e2c4db6376aaa6e43a991266cbc487e95c9eb10e03",
+ "catalog_count": 5629,
+ "demand_source_sha256": "13c794ce97a5765acae01f312f6842c863f79333b755eee23f054972d7e7ea1c",
+ "demand_source_count": 100,
+ "lease_id": "od-lease-2a924b275f9c9aed",
+ "source_manifest_sha256": "6d2038d63bc795008b9252239f73632abd2426c87c184a32099381578b646e65",
+ "prepared": true,
+ "snapshot_sha256": "c78d0ca8864c0276a10ffc2804b927a00b2595de13006a166a25a7962227f8ca"
+}
+{
+ "ok": true,
+ "nonce": "od-928961b83c01278fad024fdc7acb5293",
+ "capture_sha256": "e8b189c2e1d101858e6a7641494546cf87f69ea822e34d0a04bd91b37fdd2cfe",
+ "decision_available": true,
+ "query_error": null,
+ "stage2_frame_error": null,
+ "response_sha256": "f07df4a644b59225d4de73f3111acab8cf8fca53e533f3ca486255438f6361bf",
+ "snapshot_sha256": "c78d0ca8864c0276a10ffc2804b927a00b2595de13006a166a25a7962227f8ca",
+ "queries": 12,
+ "rejected_queries": 9,
+ "candidates": 22,
+ "decision_parse_problem": null,
+ "http_status": 200
+}
+{
+ "ok": true,
+ "executed": true,
+ "receipts": [
+  {
+   "unit_index": 1,
+   "qid": "q-ec1a4bc66202c231",
+   "unit": "u-b46ce1d58b3c",
+   "tx": "0xb36cac19364e1a2499174d7166d0998d2464bd1f001b1e0f3ea381d951f48a90",
+   "cost": 5889,
+   "ready": false,
+   "state": "held_pending_registration",
+   "certificate_verified": true,
+   "facts_sha256": "e2dad4975291f65eaef1e3af3f3d6ff36a4b399ee15f73ec57efe7795e8d0151"
+  }
+ ],
+ "http_status": 200
+}
+{"state": "execution_returned_verify_receipts", "nonce": "od-928961b83c01278fad024fdc7acb5293", "market_decision": {"catalog_snapshot_sha256": "4134764a8a07592d80bd67e2c4db6376aaa6e43a991266cbc487e95c9eb10e03", "customer_conditions": {"grade": null, "max_credits": null, "min_life_s": null}, "customer_explicit_qty": 6, "demand_kind": "customer_request", "demand_source_id": "32734", "demand_source_sha256": "13c794ce97a5765acae01f312f6842c863f79333b755eee23f054972d7e7ea1c", "lease_id": "od-lease-2a924b275f9c9aed", "proposed_purchase_qty": 1, "proposed_purchase_qty_label": "inventory_estimate_not_customer_order", "rationale": "고객이 생수 2L 6병을 명시적으로 찾았고 해당 묶음 상품의 미충족 수요가 확인됨. 1팩만 매입해 수요 및 비용 위험을 제한한다.", "resale_credits": 6500, "schema": "owner-batch-market-decision-v1", "server_nonce": "od-928961b83c01278fad024fdc7acb5293", "sku": "G00b8acf0"}, "execution": {"ok": true, "executed": true, "receipts": [{"unit_index": 1, "qid": "q-ec1a4bc66202c231", "unit": "u-b46ce1d58b3c", "tx": "0xb36cac19364e1a2499174d7166d0998d2464bd1f001b1e0f3ea381d951f48a90", "cost": 5889, "ready": false, "state": "held_pending_registration", "certificate_verified": true, "facts_sha256": "e2dad4975291f65eaef1e3af3f3d6ff36a4b399ee15f73ec57efe7795e8d0151"}], "http_status": 200}, "held_receipt_readback": [["G51cdde1a", "q-b3c3acc1b9888541", "0xe3afdc406adde8894aef7fe8fb8fb728720698d097a045a2e424611e4883e558", "held_pending_registration", 0], ["G2f0cd216", "q-a05245ff9ea91015", "0x5f4d703f52c1f39d9615510401acad85cb55779b52b6ef27634f02bd52e92c80", "held_pending_registration", 0], ["G02f9f99c", "q-e9a6308187dc409e", "0x054253500a645b8b287021076521f609a4470ecb439eb5aa05a3a7453b1afa4d", "held_pending_registration", 0], ["G02f9f99c", "q-33dafa8f60a05a95", "0x075d520d9678fe2c8226a550ed5d5cf46d774c3d5207e4284b9dc428961848de", "held_pending_registration", 0], ["G180066f2", "q-f1660eb5e5b70e33", "0x8e4cf560c1d6db51f1a15226a594bfcfe147d957fac6023fb4659cf2faf36ecb", "held_pending_registration", 0], ["Ge7c7a1f6", "q-3c74a8b6c9d2608b", "0xa42c16e7f8fe0a342315565abf4ff9d65211ce480aaf116349003d7ada2e1306", "held_pending_registration", 0], ["Ge7c7a1f6", "q-f49d58631ec60483", "0xba1c064c4309bfc2a95efa6738a96abc24b0acb3f517e412ac254d11f61ebac7", "held_pending_registration", 0], ["G02a83f63", "q-5312cc9ff15c4e21", "0xa2635dbbdec7c2b32a17c494fe7a01fa4c3a73df752b9fa6b8f5b7daaa3d750a", "held_pending_registration", 0], ["G9cb0dff4", "q-081dff7617dc9542", "0x505af77d79b414d8c00b0affd3cc2b24ca6bcabea81e352359e52f53f331bd19", "held_pending_registration", 0], ["Ge4f2abc0", "q-03fbed0a69f01125", "0xa3788df160743e21da379fa5ae2d1fb8483f15cc14fc7ff4813439efc88ec53f", "held_pending_registration", 0], ["Ge7c7a1f6", "q-4dd4cf3deba98da1", "0x8566b445c337de7286b6a451be3efd3345b3e8d2ecfd5b0450553d4c248add3f", "held_pending_registration", 0], ["G51cdde1a", "q-58bdf88e85872c2e", "0x42ed9d5b30864298f9abab174de524b6da009a505604bf9c55e9ccf3fb5c43f5", "held_pending_registration", 0], ["G14707899", "q-0ad8c792f07efcf0", "0x3c968477538f97bbce9b4468fc46883235546cac991cf8a9a6b1612e30483371", "held_pending_registration", 0], ["G0746760c", "q-dd9a698b8cdf34e8", "0x9680fd7da2f7da72e41692faebafe6d10753f992dd44e5bea0b922e3713cc8ec", "held_pending_registration", 0], ["G9cb0dff4", "q-ef182e7601ab6aa4", "0xa03ba08300e666b849aa765ef84715baaf7304763388379111dd6fea9aea57cc", "held_pending_registration", 0], ["G51cdde1a", "q-10f1a3c72bb5b5e2", "0xb352203c19d19db5a6fe6e07f199eaf670e35ac00715385489509d12eb81a723", "held_pending_registration", 0], ["G6ccdd589", "q-3747eb4da727574c", "0x267a25ac1b29dcb334de2129ffdbce2b88d8904289e3fbea98fee7abf9aa6be5", "held_pending_registration", 0], ["Ge7c7a1f6", "q-c9b8fb05c2fe8598", "0x35b158efc6946ccc673cefc4d288547294da21d45b7fb0d21b95045cdf8abe17", "held_pending_registration", 0], ["G0746760c", "q-27fe8b1b7cc9afbc", "0x8776276f0f06f52b365b78a516077fcdf98fb0f176290b47c5c7f6c1a4fec3d8", "held_pending_registration", 0], ["G00b8acf0", "q-ec1a4bc66202c231", "0xb36cac19364e1a2499174d7166d0998d2464bd1f001b1e0f3ea381d951f48a90", "held_pending_registration", 0]], "ledger_after": {"committed_wei": 295111820000000000000, "remaining_wei": 4888180000000000000, "unresolved": 0}}

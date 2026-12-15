@@ -1,0 +1,105 @@
+{
+  "at": "2026-12-01T12:28:43.202121",
+  "readonly_actor": {
+    "pid": 34844,
+    "birth": 1796095462.740506,
+    "cwd": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4",
+    "listeners": [
+      {
+        "pid": 34844,
+        "port": 18840
+      },
+      {
+        "pid": 34844,
+        "port": 18940
+      }
+    ]
+  },
+  "tracked_service": "proc_520c572d20be",
+  "same_public_url": true,
+  "public_card": {
+    "maintenance": true,
+    "products_count": 0
+  },
+  "parent_source_acceptance": "read_only_native_selection_only",
+  "independent_review": "provider failed; no independent PASS asserted",
+  "cli_author": {
+    "pid": 46244,
+    "elapsed_s": 213.25,
+    "exit": 0,
+    "init_exact": true,
+    "models": [
+      "claude-opus-5-5"
+    ],
+    "results": [
+      {
+        "subtype": "success",
+        "is_error": false,
+        "num_turns": 9,
+        "total_cost_usd": 0.5791938000000001,
+        "duration_ms": 211897,
+        "session_id": "611f2053-4f11-47cb-8966-31e8116121d8"
+      }
+    ],
+    "reason": null,
+    "native_sha256": "f6bc9de38f507c36c9a3bb0085a59a27e32156e2208252bf1707c4e3ef309114",
+    "max_turns": 12,
+    "max_budget_usd": 1.5,
+    "cli_invocations": 1
+  },
+  "tests_distinct": 158,
+  "tests_all_exit_zero": true,
+  "corrected_real_selection": {
+    "nonce": "no-8bfe11659543b0d3aefdb9733ee952af",
+    "hmac_verified": true,
+    "input_digest_verified": true,
+    "outcome": "selected_native_p",
+    "native_price": 15034,
+    "evaluated_price_credits": 15034,
+    "net_at_native_price": 0.8250000000007276,
+    "shop_fee_at_native_price": 360,
+    "cost_upper_exact": "14672.175",
+    "eligible_sequences": [
+      18372,
+      22371,
+      24040,
+      24925
+    ],
+    "evidence_rows": 4,
+    "coverage": {
+      "first_sequence": 1,
+      "last_sequence": 50609,
+      "complete": true,
+      "hash_linked_not_independently_authenticated": true
+    },
+    "publication": false,
+    "model_calls_this_intent": 1,
+    "total_preserved_intents": 2,
+    "expires_at": 1796096077.3236144,
+    "seal_file": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.kit\\native_offer_approval_private\\captures\\sealed\\no-8bfe11659543b0d3aefdb9733ee952af.json"
+  },
+  "selection_ttl_still_valid_at_check": true,
+  "prior_real_selection_rejected": "PARENT_REJECTED_FIRST_LIVE_ECONOMIC_PACKET.json",
+  "protected": {
+    ".kit/recurring_trade_100_v1.sqlite3": {
+      "sha256": "1b7aa9e20fca33984067286154d33f14ae9269264a6bb43a9092c6369e16a808",
+      "baseline_equal": true
+    },
+    "evaluation/recurring-trade-100/OWNER_BATCH_1575881874717548565/hold_maintenance.py": {
+      "sha256": "0f6b12ee72efeb8d54c20748e4fae3449c6eb760022dd5a918384420fd3f7cd1",
+      "baseline_equal": true
+    },
+    "price_reader.py": {
+      "sha256": "80e10f388b6aabf673e162541ba27d478f50195a8965267bc5592343178ee30f",
+      "baseline_equal": true
+    },
+    "frozen/adaptive_price_refresh@4.logic.py": {
+      "sha256": "0ee41d16dd9832e3ed2186f00a5067a5f557a735a8d633362366bdc3cdfa071b",
+      "baseline_equal": true
+    }
+  },
+  "buying_halt_and_unknown_preserved": true,
+  "sale_phase_deployed": false,
+  "new_sale_JWT_or_payment_issued_by_work": false,
+  "approval_history_warning": "The first v2 approved files were overwritten by an escaped-path replacement mistake; corrected separately under importfix then contextfix/economics. Failed preflights and adopted versions remain in receipts; no finance authority changed."
+}

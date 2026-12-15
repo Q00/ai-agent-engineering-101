@@ -1,0 +1,19 @@
+{
+  "reply": "공급 창이 닫혀 있어 견적이 거절되었습니다. 다음 개장은 2026-11-26 03:00:49 KST로 제공되었습니다. 품목·등급·총 credits·goods/storage/fees·견적 기한은 결과에 제공되지 않았습니다. 매입이나 결제는 하지 않았습니다.",
+  "data": {
+    "ok": true,
+    "result": {
+      "ok": false,
+      "status": "FAIL_CLOSED",
+      "reason": "quote_rejected",
+      "http_status": 429,
+      "body": {
+        "error": "supply is closed; the next restock window opens in 368 s",
+        "wait": 368.3,
+        "opens_at": 1795629649,
+        "closes_at": 1795629829
+      }
+    }
+  },
+  "state": "input_required"
+}

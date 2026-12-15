@@ -1,0 +1,32 @@
+{
+  "accepted": false,
+  "budget_increase": false,
+  "owner_message_id": "1576978634256818258",
+  "previous_owner_message_id": "1575912758547845241",
+  "continuous_script_sha256": "edf4bc470f49029ecfbbd6e5aeea3c4bccabb756478ad7491fab0ff79975d3c0",
+  "launcher_script_sha256": "b49f7febdd0c80ae7df4c0d7517f9ceb5d14393e7c4832f567928b5b75de7f29",
+  "runner_script": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565\\PARENT_NEXT_WINDOW_RUN.py",
+  "runner_script_sha256": "614655c8e7e6b0f29c1ec840c685636383fbbd9bd1581e781bedae866fde337f",
+  "source_manifest_sha256": "912ebad174e70ffe9f196f97436dee8c6e77b809d3845de2867f2681d677aeae",
+  "sdk_market_kit": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\scripts\\round4\\market_kit.py",
+  "sdk_market_kit_sha256": "948e9a1a65a7f1b7baa022765945059e1816c07b060c3e690b4ba6b1efb9d2e4",
+  "db_path": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.kit\\recurring_trade_100_v1.sqlite3",
+  "init_id": "220c8154419839e0ba505ae653543794",
+  "lifetime_cap_wei": "100000000000000000000",
+  "gas_reserve_credits": 100,
+  "state_dir": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565\\CONTINUOUS_BUY_STATE",
+  "schedule": "* * * * *",
+  "approval_path": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565\\CONTINUOUS_BUY_APPROVAL.json",
+  "delegation": "Parent-only acceptance. Each open window gets a per-window PARENT_NEXT_WINDOW_CONTROL.json under state_dir/windows/<id>/ carrying the runner-validated previous owner_message_id, current source manifest and original runner script hash. Root control/claim untouched.",
+  "cap": "Original lifetime100 all-in cap only; no new DB, no fresh allowance, no increase.",
+  "launcher": {
+    "argv": [
+      "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.venv\\Scripts\\python.exe",
+      "CONTINUOUS_BUY_LAUNCH.py"
+    ],
+    "workdir": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565",
+    "schedule": "* * * * *",
+    "no_agent": true,
+    "max_runtime_s": 540
+  }
+}

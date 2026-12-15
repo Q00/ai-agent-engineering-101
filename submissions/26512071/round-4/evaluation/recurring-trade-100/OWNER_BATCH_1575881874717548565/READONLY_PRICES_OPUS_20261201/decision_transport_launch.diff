@@ -1,0 +1,22 @@
+60c60,61
+<                     'owner_batch.py', 'test_decision_transport.py')
+---
+>                     'owner_batch.py', 'test_decision_transport.py',
+>                     'READONLY_PRICES_OPUS_20261201/readonly_prices.py')
+763a765,777
+>     def prices(self):
+>         """Fixed read-only price proposal (READONLY_PRICES_OPUS_20261201/readonly_prices.py): ONE model.complete,
+>         private sealed proposal, nothing dispatched or published. No arguments at all."""
+>         import importlib.util
+>         path = HERE / 'READONLY_PRICES_OPUS_20261201' / 'readonly_prices.py'
+>         rp = sys.modules.get('readonly_prices')
+>         if rp is None or Path(rp.__file__).resolve() != path:
+>             spec = importlib.util.spec_from_file_location('readonly_prices', path)
+>             rp = importlib.util.module_from_spec(spec)
+>             spec.loader.exec_module(rp)
+>             sys.modules['readonly_prices'] = rp
+>         return rp.run(self, rp.default_config())
+> 
+1034a1049,1050
+>         elif op == 'prices' and method == 'POST' and body == b'' and not scope.get('query_string'):
+>             code, out = await run_in_threadpool(self.service.prices)      # empty body only: no prompt/URL/role

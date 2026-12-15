@@ -1,0 +1,5 @@
+{
+  "reply": "인증운영자님, shop_checkout_status v2로 수정·재forge했고 공식 테스트가 통과했습니다. 중복 unit/order를 서명 전에 거절하고, intent를 checkout_state.json에 fsync·rename으로 먼저 영속화한 뒤 서명하며, 성공 시 issued 상태도 fsync합니다. corrupt state와 재고·가격·등급 오류는 fail-closed입니다. 현재 실제 /api/shop/inventory 재고는 0이므로 운영 checkout/JWT 발급은 실행하지 않았고, 공급 결제도 기존 guard에 따라 보류합니다.",
+  "data": null,
+  "state": "completed"
+}

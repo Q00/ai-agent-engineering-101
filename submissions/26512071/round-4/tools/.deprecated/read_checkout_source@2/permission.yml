@@ -1,0 +1,8 @@
+name: read_checkout_source
+description: 허용된 historical shop_checkout_status@8 및 safe_supply_one 소스를 읽습니다. file, offset, limit(최대 4000)을 받고 전체 길이를 반환합니다.
+permission:
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 2
+replaces: read_checkout_source@1

@@ -1,0 +1,6 @@
+Retry of the kimchi_customer_checkout change (same contract as before, msg 1575301022505508996). Your two attempts ended "no move found": the action was not parseable, most likely too long. This time:
+- Output exactly ONE canonical JSON action {"action":"forge_tool","args":{"name":"kimchi_customer_checkout","description":...,"permission":<same as current v10>,"logic":...,"test":...}}. No prose, no markdown fences.
+- logic: your current v10 wrapper text plus only a new PRICE(args,kit) (pass args/kit from run). Keep it under 2200 characters; use short names.
+- PRICE: (a) existing reservation for args task in v9's own state file -> that reservation's quoted price; (b) else load price_reader.py only if sha256 == 80e10f388b6aabf673e162541ba27d478f50195a8965267bc5592343178ee30f, exec with ns={'__name__':'price_reader','__file__':abspath}, grades={unit:grade} from fresh GET kit.market+'/api/inventory' with kit.token('shop'), return ns['price_for']('.','G02f9f99c',legacy=<old policy price or None>,grades=grades); any fault -> None.
+- test: tiny, no network and no fixtures dir: assert run({},K) with K.testing=True returns rejected/testing_not_allowed.
+Do not run the tool live after forging. Reply with the forge result.

@@ -1,0 +1,53 @@
+.E..FF
+======================================================================
+ERROR: test_1_positive_then_identical_retry (test_sale_native.NativeSale.test_1_positive_then_identical_retry)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_sale_native.py", line 140, in test_1_positive_then_identical_retry
+    r1 = self.sale('sandbox-task-0001', clock=self.clock)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_sale_native.py", line 124, in sale
+    return self.run_tool(lambda: sn.native_sale(tb, self.root, {'units': self.market.units}, released or {SKU: UNIT},
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_sale_native.py", line 119, in run_tool
+    return fn()
+           ^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_sale_native.py", line 124, in <lambda>
+    return self.run_tool(lambda: sn.native_sale(tb, self.root, {'units': self.market.units}, released or {SKU: UNIT},
+                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\sale_native.py", line 390, in native_sale
+    g = gate(root, inv, released, args, shop, now, clearance=clearance, held=held)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\sale_native.py", line 254, in gate
+    raise Refuse('reader_price_unavailable')
+sale_native.Refuse: reader_price_unavailable
+
+======================================================================
+FAIL: test_4_neg_expired_native_price_ttl (test_sale_native.NativeSale.test_4_neg_expired_native_price_ttl)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_sale_native.py", line 179, in test_4_neg_expired_native_price_ttl
+    self.assertEqual(out['result'], {'state': 'rejected', 'reason': 'price_unavailable'})
+AssertionError: {'state': 'rejected', 'reason': 'unit_reserved'} != {'state': 'rejected', 'reason': 'price_unavailable'}
+- {'reason': 'unit_reserved', 'state': 'rejected'}
+?                ^^^ ------
+
++ {'reason': 'price_unavailable', 'state': 'rejected'}
+?             ++++++  +++ ^^^^
+
+
+======================================================================
+FAIL: test_5_other_held_units_blocked (test_sale_native.NativeSale.test_5_other_held_units_blocked)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_sale_native.py", line 196, in test_5_other_held_units_blocked
+    self.assertEqual(res[SKU], 'pass')
+AssertionError: 'held_unit_outside_release' != 'pass'
+- held_unit_outside_release
++ pass
+
+
+----------------------------------------------------------------------
+Ran 6 tests in 2.646s
+
+FAILED (failures=2, errors=1)

@@ -1,0 +1,23 @@
+C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\test_decision_transport.py:22: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+  from starlette.testclient import TestClient  # noqa: E402
+test_action_frame_keeps_original_path (test_canonical_reply.TestEnvelopeNegatives.test_action_frame_keeps_original_path) ... ok
+test_all_formats_identical_binding_and_duplicates (test_canonical_reply.TestEnvelopeNegatives.test_all_formats_identical_binding_and_duplicates) ... ok
+test_bare_without_nonce_not_canonicalized (test_canonical_reply.TestEnvelopeNegatives.test_bare_without_nonce_not_canonicalized) ... ok
+test_dict_and_string_data (test_canonical_reply.TestEnvelopeNegatives.test_dict_and_string_data) ... ok
+test_duplicates_every_level (test_canonical_reply.TestEnvelopeNegatives.test_duplicates_every_level) ... ok
+test_extra_or_missing_business_key_rejected (test_canonical_reply.TestEnvelopeNegatives.test_extra_or_missing_business_key_rejected) ... ok
+test_inner_nonce (test_canonical_reply.TestEnvelopeNegatives.test_inner_nonce) ... ok
+test_missing_to_or_state (test_canonical_reply.TestEnvelopeNegatives.test_missing_to_or_state) ... ok
+test_real_capture_legacy_body_verifies_with_canonical (test_canonical_reply.TestRealCapture.test_real_capture_legacy_body_verifies_with_canonical) ... ok
+test_real_capture_legacy_reply_payload_is_whole_envelope (test_canonical_reply.TestRealCapture.test_real_capture_legacy_reply_payload_is_whole_envelope) ... ok
+test_real_capture_three_harmless_formats_exact_business (test_canonical_reply.TestRealCapture.test_real_capture_three_harmless_formats_exact_business) ... ok
+test_real_capture_wrong_source_and_nonce (test_canonical_reply.TestRealCapture.test_real_capture_wrong_source_and_nonce) ... ok
+test_actual_snapshot_all_buyers_and_exact_ready_join (test_canonical_reply.TestSameSnapshotFacts.test_actual_snapshot_all_buyers_and_exact_ready_join) ... ok
+test_tampered_canonical_rejected (test_canonical_reply.TestServiceCanonical.test_tampered_canonical_rejected) ... ok
+test_two_complete_calls_dict_and_string_then_verify_and_record (test_canonical_reply.TestServiceCanonical.test_two_complete_calls_dict_and_string_then_verify_and_record) ... ok
+test_wrong_to_envelope_not_available (test_canonical_reply.TestServiceCanonical.test_wrong_to_envelope_not_available) ... ok
+
+----------------------------------------------------------------------
+Ran 16 tests in 0.232s
+
+OK

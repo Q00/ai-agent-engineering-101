@@ -1,0 +1,66 @@
+{
+ "root": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4",
+ "blockers": [
+  "missing:demand_facts.py",
+  "missing:conditional_restock.py",
+  "sha_mismatch:market:market_runtime.py",
+  "sha_mismatch:runtime:recurring_trade_runtime.py",
+  "release_not_applied:conditional_restock.py",
+  "release_not_applied:recurring_trade_runtime.py",
+  "release_not_applied:demand_facts.py",
+  "release_not_applied:market_runtime.py"
+ ],
+ "already_migrated": false,
+ "binding": {
+  "sources": {
+   "archive": "bcb86da03c15512ea1fbb8a24606963bc428d6b05e9f94c9f496b04d6953bc8c",
+   "b1": "f641aef09e781335754bd69eccd7297fed43ee9836304e034648614f345cfe53",
+   "demand_facts": null,
+   "guard": "51ed97fb1b3f83e2beb1a1c333fc83a6eaec5e43c7c4dd32024696f3354e931f",
+   "helper": null,
+   "init_marker": "81b896a38be8aef34779e6d8b2a24a915746c9a4c38828a270a24f886be3fc77",
+   "ledger_db": "40b3a95c9f7e5ae17a67c089ab45eb8c737d777b00edfb983bf47dfe6e864874",
+   "market": "53e13387c91919cfa226ff9c693a58326bf4fc38f9d1a4f03f66cd0f3f64cf1b",
+   "native": "56a5c0b0823f9931c9d384b9802f7874af3acda4e6961e9dda8910e719cf10aa",
+   "owner_approval": "cccb8e4607ac745b0e0afd42533a7c53062e4b32c1d85eb9d91399f632274927",
+   "runtime": "5ee5849733922a5bcb8c05805509cb4ef3b3c6111472ce971b04681c0991e899",
+   "source_manifest": "51a8472f3ea80cd43f96f0db55b79045c551540dec61e26027c50c4d619f064c",
+   "wrapper_logic": "c6f3e58c7044668d6792ca376cbe2a3373a616d2863434463b899397dad98976",
+   "wrapper_permission": "5a5bc75377787ecf443d4a6387fb7ee5c9aab6ead205da94704fde2681e3877c"
+  },
+  "init_id": "220c8154419839e0ba505ae653543794",
+  "ledger": {
+   "intents": 2,
+   "spent_wei": "17088820000000000000",
+   "remaining_wei": "82911180000000000000",
+   "unresolved": []
+  },
+  "previous_activation_sha256": "fde8238adf22ebbe7d6ca8177cc2bfad9ef3ccbb9a7f1b015cb4bbdee593ed91",
+  "planned_activation_sha256": "e9015a7521a14d72f8a7fe78bb5445228e38d55b08f3e431fd6811b60ec47b67"
+ },
+ "binding_sha256": "a74e4c45d17650d6270672f69da62e01626944c8a8220aa31639421ad1cc0a55",
+ "planned": {
+  "schema": "recurring-trade-parent-activation-v1",
+  "mandate_id": "recurring-procurement-100-v1",
+  "accepted": true,
+  "guard_sha256": "51ed97fb1b3f83e2beb1a1c333fc83a6eaec5e43c7c4dd32024696f3354e931f",
+  "runtime_sha256": "5ee5849733922a5bcb8c05805509cb4ef3b3c6111472ce971b04681c0991e899",
+  "b1_sha256": "f641aef09e781335754bd69eccd7297fed43ee9836304e034648614f345cfe53",
+  "executor_logic_sha256": [
+   "56a5c0b0823f9931c9d384b9802f7874af3acda4e6961e9dda8910e719cf10aa"
+  ],
+  "init_id": "220c8154419839e0ba505ae653543794",
+  "demand_facts_sha256": null,
+  "market_runtime_sha256": "53e13387c91919cfa226ff9c693a58326bf4fc38f9d1a4f03f66cd0f3f64cf1b",
+  "conditional_sha256": null,
+  "conditional_logic_sha256": [
+   "c6f3e58c7044668d6792ca376cbe2a3373a616d2863434463b899397dad98976"
+  ],
+  "conditional_permission_sha256": "5a5bc75377787ecf443d4a6387fb7ee5c9aab6ead205da94704fde2681e3877c",
+  "executor_archive_logic_sha256": "bcb86da03c15512ea1fbb8a24606963bc428d6b05e9f94c9f496b04d6953bc8c",
+  "source_manifest_sha256": "51a8472f3ea80cd43f96f0db55b79045c551540dec61e26027c50c4d619f064c",
+  "previous_activation_sha256": "fde8238adf22ebbe7d6ca8177cc2bfad9ef3ccbb9a7f1b015cb4bbdee593ed91",
+  "producer": "evaluation/recurring-trade-100/FORGE_ONCE_1575716834458468373/migration/migrate_activation.py"
+ },
+ "planned_activation_sha256": "e9015a7521a14d72f8a7fe78bb5445228e38d55b08f3e431fd6811b60ec47b67"
+}

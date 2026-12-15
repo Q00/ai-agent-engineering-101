@@ -1,0 +1,18 @@
+{
+  "status": "READER_AND_BOTH_ISSUER_CASES_PARENT_PASSED",
+  "reader_tests": "PARENT_CONSUMER_READER_ORIGIN_ALIGNED.txt",
+  "checkout_tests": "PARENT_CHECKOUT_VALID_JOURNAL_GREEN.txt",
+  "G02_tool_version": 12,
+  "generic_tool_version": 8,
+  "fixture_corrections": [
+    "Hook full-history fixture seq1 not100 after factual origin fix",
+    "Generic fixture initializes exact parent-created journal schema/id",
+    "Fresh synthetic case clears reservations preserving journal identity; production state untouched"
+  ],
+  "notes": [
+    "9 checkout executions include4 inherited duplicate G02 tests; do not sum as9 distinct independent business cases",
+    "Ephemeral test signer verifies sign inputs; retain existing realSDK/realJWS gates before final activation"
+  ],
+  "protected_production_authority_reset": false,
+  "new_prices_live": false
+}

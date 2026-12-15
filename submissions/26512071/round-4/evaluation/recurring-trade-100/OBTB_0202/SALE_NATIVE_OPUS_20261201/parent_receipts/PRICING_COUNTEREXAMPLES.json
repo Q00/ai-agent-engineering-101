@@ -1,0 +1,18 @@
+{
+  "wrong_move": {
+    "accepted": true,
+    "status": "proposed_not_active"
+  },
+  "missing_move": {
+    "accepted": true,
+    "status": "proposed_not_active"
+  },
+  "actual_all_in_cost_transported": false,
+  "all_three_inventory_units_transported": false,
+  "notes": [
+    "FixedSKU is caller argument, not pinned module constant. No server-owned authenticated collector or executable RPC integration provided.",
+    "PROPOSED_PATCH.md self.inventory() returns (status,dict), but pp.propose needs inventory dict with observed_at. CATALOG_NOW and ALL_ORIGINAL_BUYER_TEXTS_WITH_SOURCE_SHA undefined.",
+    "sale_service_compose.py only offers plan; does not launch or route a sale. No actual deploy/rollback implementation delivered.",
+    "These counterexamples are purely isolated FakeModel fixtures, never official price observations."
+  ]
+}

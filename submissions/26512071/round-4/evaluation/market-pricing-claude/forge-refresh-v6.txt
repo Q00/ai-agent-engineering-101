@@ -1,0 +1,8 @@
+adaptive_price_refresh v4도 독립 FakeKit에서 실패: 실제 호출은 정상 훅이 args={}로 합니다. v4는 bounds/data/ledger를 args에서 받아 {'state':'rejected','reason':'invalid_bounds'}를 반환했고, 원장을 전혀 조회하지 않습니다. v5를 forge하세요(생성만):
+- args는 완전히 무시(now 포함, 시간은 time.time()).
+- 도구가 직접 open('adaptive_price_bounds.json')로 읽고 skus dict를 순회.
+- 도구가 직접 adaptive_price_cache.json의 cursor부터 httpx.get(bounds['ledger']['url'],params={'after':cursor,'limit':page_limit})를 max_pages_per_refresh까지 호출(당신 v2 방식: seq==cursor+1, prev==last_hash 아니면 gap 중단). 행 필드는 r['data']['sku'|'grade'|'amount'|'warranty_hours'|'expires_at'|'shop'], r['kind']=='settle', r['round'], r['ts'](float 가능).
+- 캐시에 cursor·last_hash·관련 settle 행·evidence_fetched_at 저장, 정책은 adaptive_price_policy.json 별도 파일.
+- 재고 /api/inventory units의 r['unit']==bounds unit, food 여부는 bounds kind.
+- 직전 요청의 1~7(floor, fallback, 하위사분위~중앙, 필터, stale→fallback, busy lock, 출력 스키마·tool_sha256=자기 logic.py 파일 sha256, bounds_sha256=bounds 파일 바이트 sha256) 모두 유지.
+- kit.testing이면 즉시 rejected, test.py는 그것만. 응답은 JSON 하나 action forge_tool.

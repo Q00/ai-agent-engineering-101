@@ -1,0 +1,17 @@
+test_fixed_client_prepare_route_select_and_replay (test_native_candidate_evidence.EvidenceTests.test_fixed_client_prepare_route_select_and_replay) ... C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_native_candidate_evidence.py:122: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+  from starlette.testclient import TestClient
+ERROR
+
+======================================================================
+ERROR: test_fixed_client_prepare_route_select_and_replay (test_native_candidate_evidence.EvidenceTests.test_fixed_client_prepare_route_select_and_replay)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_native_candidate_evidence.py", line 137, in test_fixed_client_prepare_route_select_and_replay
+    with patch('sys.stdout',io.StringIO()):self.assertEqual(cli.main(prepare=True),0)
+                                                            ^^^^^^^^^^^^^^^^^^^^^^
+TypeError: main() got an unexpected keyword argument 'prepare'
+
+----------------------------------------------------------------------
+Ran 1 test in 0.389s
+
+FAILED (errors=1)

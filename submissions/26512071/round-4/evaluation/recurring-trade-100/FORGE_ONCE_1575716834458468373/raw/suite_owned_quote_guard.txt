@@ -1,0 +1,26 @@
+RUNTIME_PATH=C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\FORGE_ONCE_1575716834458468373\candidate\recurring_trade_runtime.py
+UNIQUE_IDS=17
+WORKER_POSITIVE {"same_quote_proof": {"validated_execute_quote_id": "q-1", "preintent_quote_id": "q-1", "paid_quote_id": "q-1", "confirmed_quote_id": "q-1", "same_quote": true, "ticket_sha256": "e1f68a5f609ca8523e207a2d6a5d3bab66e12bd4fe3ec8e82b7c76300e3a73b1", "tx_hash": "0xecc6d964cf562320c769d373774ac92cb6d0fd2d07be14aecef26c1419f4f53b", "unit": "u-new0000000"}}
+
+test_harness_crlf_normalization_is_actual_crlf (test_quote_guard.Constants.test_harness_crlf_normalization_is_actual_crlf) ... ok
+test_helper_imports_stdlib_only_under_isolated_python (test_quote_guard.Constants.test_helper_imports_stdlib_only_under_isolated_python) ... ok
+test_stdlib_mirror_equals_guard (test_quote_guard.Constants.test_stdlib_mirror_equals_guard) ... ok
+test_reject_matrix_writes_nothing (test_quote_guard.GateNegative.test_reject_matrix_writes_nothing) ... ok
+test_stale_lease_and_halt (test_quote_guard.GateNegative.test_stale_lease_and_halt) ... ok
+test_ticket_and_lease_failures (test_quote_guard.GateNegative.test_ticket_and_lease_failures) ... ok
+test_nonfood_null_expiry_and_prior_bytes (test_quote_guard.GatePositive.test_nonfood_null_expiry_and_prior_bytes) ... ok
+test_positive_writes_exclusive_record_bound_to_ticket (test_quote_guard.GatePositive.test_positive_writes_exclusive_record_bound_to_ticket) ... ok
+test_dependency_fixtures_fail_closed (test_quote_guard.Loader.test_dependency_fixtures_fail_closed) ... ok
+test_positive (test_quote_guard.Loader.test_positive) ... ok
+test_direct_worker_without_ticket_and_expired_ticket (test_quote_guard.Worker.test_direct_worker_without_ticket_and_expired_ticket) ... ok
+test_malformed_pins_hold_before_network (test_quote_guard.Worker.test_malformed_pins_hold_before_network) ... ok
+test_negatives_zero_intent_zero_pay (test_quote_guard.Worker.test_negatives_zero_intent_zero_pay) ... ok
+test_positive_single_quote_chain_and_replay (test_quote_guard.Worker.test_positive_single_quote_chain_and_replay) ... ok
+test_pre_quote_negatives (test_quote_guard.Worker.test_pre_quote_negatives) ... ok
+test_tampered_helper_after_activation_refused_by_loader_and_worker (test_quote_guard.Worker.test_tampered_helper_after_activation_refused_by_loader_and_worker) ... ok
+test_unknown_outcome_holds_before_quote (test_quote_guard.Worker.test_unknown_outcome_holds_before_quote) ... ok
+
+----------------------------------------------------------------------
+Ran 17 tests in 6.306s
+
+OK

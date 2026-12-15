@@ -1,0 +1,79 @@
+{
+ "card": {
+  "at": "22:12:37",
+  "description": "김치와 생활용품을 실재고 기준으로 안내합니다. 상품별 가격·등급·소비기한을 확인하고 구매를 도와드립니다.",
+  "products": [
+   {
+    "currency": "credits",
+    "expires_at": 1795761495.0,
+    "fees_separate": true,
+    "grade": "C",
+    "list_price": 14500,
+    "name": "한상궁김치 총각김치 2kg/단단한 알타리 무김치",
+    "price": 14500,
+    "remaining_hours": 41.55364783068498,
+    "sku": "G02f9f99c",
+    "stock": 1,
+    "tokrw": 14.5,
+    "warranty_hours": 0
+   }
+  ]
+ },
+ "probe": {
+  "seconds": 6.2,
+  "task_id": "2e8b31de-bf59-4373-b20a-9a751849e2a1",
+  "desk_ai": true,
+  "has_checkout_jwt": false,
+  "raw": {
+   "result": {
+    "task": {
+     "id": "2e8b31de-bf59-4373-b20a-9a751849e2a1",
+     "contextId": "7b854091-d899-4fbf-a88e-6d5a471e4f4b",
+     "status": {
+      "state": "TASK_STATE_INPUT_REQUIRED",
+      "message": {
+       "messageId": "136bc21d-822e-4a11-bdc9-0848bab888fd",
+       "contextId": "7b854091-d899-4fbf-a88e-6d5a471e4f4b",
+       "taskId": "2e8b31de-bf59-4373-b20a-9a751849e2a1",
+       "role": "ROLE_AGENT",
+       "parts": [
+        {
+         "text": "네, 김치가 있습니다.\n- 상품명: 한상궁김치 총각김치 2kg/단단한 알타리 무김치\n- 가격: 14,500 credits\n- 현재 등급: C등급\n- 남은 소비기한: 약 41.4시간"
+        }
+       ]
+      },
+      "timestamp": "2026-11-25T13:12:43.715570Z"
+     },
+     "artifacts": [
+      {
+       "artifactId": "a16cdbd2-56b6-4869-a488-4c46a5db3975",
+       "name": "data",
+       "parts": [
+        {
+         "data": {
+          "desk": "ai"
+         }
+        }
+       ]
+      }
+     ],
+     "history": [
+      {
+       "messageId": "111d62f1966a444caec32898c1449b0f",
+       "contextId": "7b854091-d899-4fbf-a88e-6d5a471e4f4b",
+       "taskId": "2e8b31de-bf59-4373-b20a-9a751849e2a1",
+       "role": "ROLE_USER",
+       "parts": [
+        {
+         "text": "[진단용 문의, 구매 아님] 김치 있나요? 상품명, 가격, 등급, 남은 소비기한만 알려주세요. 지금은 사지 않을게요."
+        }
+       ]
+      }
+     ]
+    }
+   },
+   "id": 1,
+   "jsonrpc": "2.0"
+  }
+ }
+}

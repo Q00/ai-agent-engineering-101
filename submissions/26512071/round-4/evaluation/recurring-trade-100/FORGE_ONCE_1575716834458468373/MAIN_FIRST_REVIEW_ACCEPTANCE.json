@@ -1,0 +1,15 @@
+{
+  "status": "FIRST_POST_DEPLOYMENT_REVIEW_VERIFIED_HOLD_NO_MATCHED_DEMAND",
+  "consumer_file": "run-1795757196157266900.json",
+  "actual_model_reply_at": "2026-11-27T14:26:36+09:00",
+  "actual_model_reason": "최신 인증 재고를 확인했습니다. 현재 강한 exact SKU·등급·예산·잔여수명 수요 관찰 및 obs ID가 없어 demand_match를 구성할 수 없습니다. 역사적 판매 기록은 미래 수요 증거가 아니므로 safe_restock_100은 실행하지 않고 이번 검토는 보류합니다.",
+  "review_outcome": "model_declined",
+  "native_results": [],
+  "activated": true,
+  "remaining_wei": "82911180000000000000",
+  "unresolved": [],
+  "observer_exit": 0,
+  "status_exit": 0,
+  "interpretation": "The consumer reached the actual market model. It abstained because no source-bound demand match was available. This is not a purchase, settlement, or proof of profitable sales. No forced buy, price/grade fabrication, authority reset, or extra manual review admitted.",
+  "next_gate": "Existing scheduled consumer continues at its authorized cadence; genuine source-bound matching demand is required before procurement."
+}

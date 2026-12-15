@@ -1,0 +1,24 @@
+{
+  "schema": "frame-parser-fix-parent-packet-v1",
+  "accepted": false,
+  "source_manifest_sha256": "7c208475e2bd110390b2087f52740ff3fb569180f1da16c8b65454f4843edffc",
+  "cwd": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4",
+  "actor_argv": [
+    "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.venv\\Scripts\\python.exe",
+    "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565\\decision_transport_launch.py",
+    "--run",
+    "--route-approved",
+    "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565\\FRAME_PARSER_FIX_ROUTE_APPROVAL_TEMPLATE.json",
+    "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\SCOPE_EXPANSION_1575830041672032368\\selftest_fix\\correction_v1\\PARENT_ACCEPTED.json"
+  ],
+  "argv_is_unexecutable_until_parent_accepts_route_and_activation": true,
+  "parent_order": [
+    "wait for parallel checkout child; recalculate complete source manifest and approvals",
+    "review and explicitly accept separate route template/actor activation only; quote/pay/forge remain false",
+    "ownership-check exact old actor and preserve tunnel; actor reload with actor_argv after approval",
+    "fresh prepare using batch_cli --prepare-decision; old snapshot/capture source binding invalid after source change",
+    "batch_cli --decide (readonly decision only); inspect decision_available/query_error and sealed capture",
+    "no execute/quote/pay under this packet"
+  ],
+  "source_implementation": "complete args subdocument decoded with JSONDecoder.raw_decode; no missing brace appended; no value or identifier repair"
+}

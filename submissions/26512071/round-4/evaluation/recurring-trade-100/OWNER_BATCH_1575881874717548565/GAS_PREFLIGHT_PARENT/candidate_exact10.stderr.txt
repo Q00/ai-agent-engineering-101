@@ -1,0 +1,36 @@
+test_existing_mock_shape_hides_boundary (test_guard_rejected_exact_boundary.Boundary.test_existing_mock_shape_hides_boundary) ... ok
+test_green_live_shape_with_adequate_reservation (test_guard_rejected_exact_boundary.Boundary.test_green_live_shape_with_adequate_reservation) ... ok
+test_latent_lowercase_to_fails_after_intent (test_guard_rejected_exact_boundary.Boundary.test_latent_lowercase_to_fails_after_intent) ... ok
+test_neg_cap (test_guard_rejected_exact_boundary.Boundary.test_neg_cap) ... ok
+test_neg_from (test_guard_rejected_exact_boundary.Boundary.test_neg_from) ... ok
+test_neg_gas (test_guard_rejected_exact_boundary.Boundary.test_neg_gas) ... ok
+test_neg_memo (test_guard_rejected_exact_boundary.Boundary.test_neg_memo) ... FAIL
+test_neg_to (test_guard_rejected_exact_boundary.Boundary.test_neg_to) ... ok
+test_neg_value (test_guard_rejected_exact_boundary.Boundary.test_neg_value) ... ok
+test_red_exact_live_shape_guard_rejected (test_guard_rejected_exact_boundary.Boundary.test_red_exact_live_shape_guard_rejected) ... FAIL
+
+======================================================================
+FAIL: test_neg_memo (test_guard_rejected_exact_boundary.Boundary.test_neg_memo)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\test_guard_rejected_exact_boundary.py", line 145, in test_neg_memo
+    self._neg('differ from the admitted quote', data='0x' + '00' * 32)
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\test_guard_rejected_exact_boundary.py", line 131, in _neg
+    self.assertIn(expect, str(cm.exception))
+AssertionError: 'differ from the admitted quote' not found in 'batch signer: admitted_quote_mismatch; diagnostic receipt unpersisted'
+
+======================================================================
+FAIL: test_red_exact_live_shape_guard_rejected (test_guard_rejected_exact_boundary.Boundary.test_red_exact_live_shape_guard_rejected)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\test_guard_rejected_exact_boundary.py", line 106, in test_red_exact_live_shape_guard_rejected
+    self.assertEqual(msg, f'batch signer: value + gas x max fee {LIVE_TOTAL} above reserved '
+AssertionError: 'batch signer: reserved_exceeded; diagnostic receipt unpersisted' != 'batch signer: value + gas x max fee 1491541000000000000[33 chars]0000'
+- batch signer: reserved_exceeded; diagnostic receipt unpersisted
++ batch signer: value + gas x max fee 14915410000000000000 above reserved 13994000000000000000
+
+
+----------------------------------------------------------------------
+Ran 10 tests in 5.587s
+
+FAILED (failures=2)

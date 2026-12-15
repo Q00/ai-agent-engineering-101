@@ -1,0 +1,29 @@
+test_known_four_pre_purchase_on_live_root_read_only (test_checkout_closure.KnownAndCert.test_known_four_pre_purchase_on_live_root_read_only) ... ok
+test_real_cert_verified_with_actual_market_address (test_checkout_closure.KnownAndCert.test_real_cert_verified_with_actual_market_address) ... ok
+test_activation_tamper_blocks_signing (test_checkout_closure.Negative.test_activation_tamper_blocks_signing) ... ok
+test_below_cost_halts_before_pay_in_real_quote_gate (test_checkout_closure.Negative.test_below_cost_halts_before_pay_in_real_quote_gate) ... ok
+test_below_cost_refused (test_checkout_closure.Negative.test_below_cost_refused) ... FAIL
+test_pre_purchase_without_decision_and_live_root_refused (test_checkout_closure.Negative.test_pre_purchase_without_decision_and_live_root_refused) ... ok
+test_price_mismatch_12000_refused_and_restored (test_checkout_closure.Negative.test_price_mismatch_12000_refused_and_restored) ... ok
+test_toolbox_refused_without_confirmed_purchase (test_checkout_closure.Negative.test_toolbox_refused_without_confirmed_purchase) ... ok
+test_wrong_journal_permission_denied_by_sandbox (test_checkout_closure.Negative.test_wrong_journal_permission_denied_by_sandbox) ... ok
+test_wrong_sku_not_in_db_denied_by_sandbox (test_checkout_closure.Negative.test_wrong_sku_not_in_db_denied_by_sandbox) ... ok
+test_native_price_issuance_generic_checkout_sdk_sandbox (test_checkout_closure.Positive.test_native_price_issuance_generic_checkout_sdk_sandbox) ... ok
+
+======================================================================
+FAIL: test_below_cost_refused (test_checkout_closure.Negative.test_below_cost_refused)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\test_checkout_closure.py", line 219, in test_below_cost_refused
+    self.assertIsInstance(r, str); self.assertIn('post', self.log, (r, self.log))
+                                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'post' not found in {'pre': {'sku': 'Gabc12345', 'phase': 'pre_purchase', 'ready': True, 'reason': None, 'checks': {'price_reader_mode': 'active', 'decision_id': 1, 'decision_resale_credits': 7200, 'official_permission_write': False, 'oneoff_permission_scope': ['demand_checkout_records/Gabc12345.json', 'demand_checkout_records/Gabc12345.json.tmp', 'demand_checkout_records/Gabc12345.json.lock']}, 'pre_purchase_apis': ['inspect_pre_purchase'], 'requires_confirmed_outcome_apis': ['confirmed_apply', 'build_oneoff_toolbox', 'run_owner_oneoff'], 'route': 'owner_oneoff_adapter_after_confirm'}} : ('quote_gate:non_positive_net_or_below_cost', {'pre': {'sku': 'Gabc12345', 'phase': 'pre_purchase', 'ready': True, 'reason': None, 'checks': {'price_reader_mode': 'active', 'decision_id': 1, 'decision_resale_credits': 7200, 'official_permission_write': False, 'oneoff_permission_scope': ['demand_checkout_records/Gabc12345.json', 'demand_checkout_records/Gabc12345.json.tmp', 'demand_checkout_records/Gabc12345.json.lock']}, 'pre_purchase_apis': ['inspect_pre_purchase'], 'requires_confirmed_outcome_apis': ['confirmed_apply', 'build_oneoff_toolbox', 'run_owner_oneoff'], 'route': 'owner_oneoff_adapter_after_confirm'}})
+
+----------------------------------------------------------------------
+Ran 11 tests in 7.720s
+
+FAILED (failures=1)
+
+KNOWN4 {"G02f9f99c": [false, "kimchi_route_separate:generic@6 hard-excludes G02f9f99c (line 38); kimchi uses its own kimchi-checkout-v1 journal/tool, not this generic closure", "kimchi_dedicated"], "Ge7c7a1f6": [true, null, "generic_sku_checkout_official_permission"], "Gee21123c": [true, null, "generic_sku_checkout_official_permission"], "Gfb75cab6": [true, null, "generic_sku_checkout_official_permission"]}
+
+CLOSED-LOOP native 7649 fallback jwt.price 7649

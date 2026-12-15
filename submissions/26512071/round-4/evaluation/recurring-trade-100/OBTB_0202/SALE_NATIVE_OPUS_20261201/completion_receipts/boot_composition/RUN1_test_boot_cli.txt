@@ -1,0 +1,11 @@
+test_actual_boot_http_jwt_rollback (__main__.BootCLI.test_actual_boot_http_jwt_rollback) ... 
+SAFE_BOOT {"boot_pid": 41044, "http_get_card": true, "http_post_200": true, "jwt_sig_recovers_shop": true, "unit": "u-dd53f4c44960", "rollback_rc": 0, "runtime_ack": true, "post_after_rollback": 503, "sdk_do_ops": ["sign_jwt"], "claims_journal_retained": true, "boot_order": ["setUpClass:ephemeral_wallet+loopback_market", "fixture_db:ledger_ddl_copy", "chm.install(agent_kit)", "agent_kit.Toolbox(root,ctx)", "SaleRuntime.load", "ss.service_app(agent_kit.agent_app)", "agent_kit.serve"]}
+ok
+test_state_dir_override_and_production_preflight_hold (__main__.BootCLI.test_state_dir_override_and_production_preflight_hold) ... 
+SAFE_PREFLIGHT {"cmd": "boot", "state": "HOLD", "problems": ["production_requires_parent_hold_launch_cmd_run_seam", "root_hold_maintenance_lacks_phase_apis:DB_REL,original_sdk_do"]}
+ok
+
+----------------------------------------------------------------------
+Ran 2 tests in 6.827s
+
+OK

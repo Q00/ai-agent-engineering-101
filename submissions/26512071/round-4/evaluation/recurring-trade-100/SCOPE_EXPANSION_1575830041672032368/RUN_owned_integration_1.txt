@@ -1,0 +1,47 @@
+test_parse_rejects_two_or_unknown_fields (__main__.Constraints.test_parse_rejects_two_or_unknown_fields) ... ok
+test_unspecified_conditions_are_null_not_fabricated (__main__.Constraints.test_unspecified_conditions_are_null_not_fabricated) ... ok
+test_unverifiable_grade_life_kind_fail (__main__.Constraints.test_unverifiable_grade_life_kind_fail) ... ok
+test_checkout_unregistered_holds_before_executor (__main__.Ordering.test_checkout_unregistered_holds_before_executor) ... ok
+test_decision_then_execute_order_and_single_use (__main__.Ordering.test_decision_then_execute_order_and_single_use) ... ok
+test_execute_before_decision_never_calls_executor (__main__.Ordering.test_execute_before_decision_never_calls_executor) ... ok
+test_fixture_decision_cannot_execute_via_session (__main__.Ordering.test_fixture_decision_cannot_execute_via_session) ... ok
+test_no_session_refused_and_old_tool_passthrough (__main__.Ordering.test_no_session_refused_and_old_tool_passthrough) ... ok
+test_caller_official_flag_refused (__main__.Provenance.test_caller_official_flag_refused) ... ok
+test_customer_event_text_cannot_decide (__main__.Provenance.test_customer_event_text_cannot_decide) ... ok
+test_decision_without_owned_lease_or_nonce_refused (__main__.Provenance.test_decision_without_owned_lease_or_nonce_refused) ... ERROR
+test_lease_swap_refused (__main__.Provenance.test_lease_swap_refused) ... ok
+test_owned_writer_records_official_and_replay_refused (__main__.Provenance.test_owned_writer_records_official_and_replay_refused) ... ok
+test_snapshot_older_than_1800_refused (__main__.Provenance.test_snapshot_older_than_1800_refused) ... ok
+test_token_single_use_and_not_transferable (__main__.Provenance.test_token_single_use_and_not_transferable) ... ok
+test_approved_source_pins (__main__.StatusSignerSources.test_approved_source_pins) ... ok
+test_composed_signer_matches_test_chain (__main__.StatusSignerSources.test_composed_signer_matches_test_chain) ... ERROR
+test_registration_staging_is_not_ready (__main__.StatusSignerSources.test_registration_staging_is_not_ready) ... ok
+test_status_uses_global_snapshot (__main__.StatusSignerSources.test_status_uses_global_snapshot) ... ok
+
+======================================================================
+ERROR: test_decision_without_owned_lease_or_nonce_refused (__main__.Provenance.test_decision_without_owned_lease_or_nonce_refused)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\SCOPE_EXPANSION_1575830041672032368\test_owned_integration.py", line 95, in test_decision_without_owned_lease_or_nonce_refused
+    os.unlink(self.root / oi.LEASE)                                              # lease lost mid-review
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+PermissionError: [WinError 32] 다른 프로세스가 파일을 사용 중이기 때문에 프로세스가 액세스 할 수 없습니다: 'C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\SCOPE_EXPANSION_1575830041672032368\\fixture-runs\\f373746a75414f0f86e8840a6d8f79ee\\recurring_review.lease'
+
+======================================================================
+ERROR: test_composed_signer_matches_test_chain (__main__.StatusSignerSources.test_composed_signer_matches_test_chain)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\SCOPE_EXPANSION_1575830041672032368\test_owned_integration.py", line 244, in test_composed_signer_matches_test_chain
+    cls = oi.composed_signer(T.kit.Signer, T.kit.Signer, {T.NEW_SHA}, self.init_id, self.mig['record_sha256'],
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\SCOPE_EXPANSION_1575830041672032368\owned_integration.py", line 332, in composed_signer
+    return sa.amendment_signer(runtime_signer_cls, official, frozenset(approved_tool_sha256), init_id, record_sha256,
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\SCOPE_EXPANSION_1575830041672032368\scope_amendment_guard.py", line 838, in amendment_signer
+    raise GuardRejected('amendment signer needs the recurring signer and exact sha256/init/record pins')
+gas_budget_guard.GuardRejected: amendment signer needs the recurring signer and exact sha256/init/record pins
+
+----------------------------------------------------------------------
+Ran 19 tests in 19.117s
+
+FAILED (errors=2)

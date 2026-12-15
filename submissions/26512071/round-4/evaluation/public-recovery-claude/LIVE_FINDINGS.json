@@ -1,0 +1,35 @@
+{
+  "new_issue_found_by_parent": true,
+  "external_kimchi_inquiry": {
+    "kst": "2026-11-25 19:07:12",
+    "scope": "task:7c83967cc87b86bdf3b0a88c",
+    "request": "집에서 먹을 김치 재고·상품명·가격·등급·소비기한 및 조건 맞으면 checkout 요청",
+    "handler_response": "요청 조건 또는 기존 구매 상태를 확인할 수 없어 거절합니다.",
+    "state": "rejected",
+    "no_paid_sale": true
+  },
+  "external_product_list_inquiry": {
+    "kst": "2026-11-25 19:57:28",
+    "scope": "task:4aeff03022e0a91996b14c0d",
+    "request": "상품 목록과 가격을 알려주세요",
+    "handler_response": "지나송 마리엔 웨딩스타일 이중암막커튼 특대형(540×230cm), 136900 credits, sku G02f9f99c, grade C expiry1795761495",
+    "expected_stock_is_kimchi_not_curtain": true
+  },
+  "current_catalog_exact_sku": [
+    {
+      "sku": "G02f9f99c",
+      "name": "한상궁김치 총각김치 2kg/단단한 알타리 무김치",
+      "category": "식품>김치/반찬/즉석요리>김치",
+      "list_price": 14500,
+      "kind": "food",
+      "shelf_hours": 168
+    }
+  ],
+  "source_proven_causes": {
+    "source": "tools/.deprecated/shop_checkout_status@34/logic.py",
+    "source_sha256": "f4290957411671dce89eac55b1e3c8b2f4bb687d327b9d8021ae580a639d37ff",
+    "purchase_rejection": "line33 matches any substring 구매, including conditional refusal 구매하지 않을게요; generic 김치 does not match brand-specific kim predicate line32; request data is null, so line47 immediately rejects buy_requires_data_task. This is normal consultation incorrectly classified as authorized buy, not absent stock or customer misconduct. Use input_required with truthful food offer/clarification, not immediate rejection/signing.",
+    "wrong_curtain": "info(k,sku=None) line20 selects first catalog entry unconditionally, but chooses first future-dated stock unit separately. Lines22–23 combine unrelated catalog name/list_price with kimchi unit SKU/grade/expiry. Must join each eligible inventory unit to catalog by exact unit.sku; nonfood expiryNone must not be globally filtered from product-list inquiries.",
+    "fix_boundary": "Business code must be fixed by actual official-agent forge, controlled by Claude recovery implementer; parent read-only findings do not manually replace generated tools."
+  }
+}

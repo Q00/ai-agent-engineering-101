@@ -1,0 +1,264 @@
+{
+ "schema": "scope-wiring-result-v1",
+ "author": "claude-opus-5-5",
+ "stage": "CANDIDATE_WIRING_NOT_INSTALLED",
+ "status": "CANDIDATE_COMPLETE_NOT_INSTALLED",
+ "independent_parent_verification": {
+  "file": "PARENT_INDEPENDENT_WIRING_VERIFICATION.json",
+  "ok": true,
+  "test_executions": 110,
+  "compile_exit": 0,
+  "scope_apply_check_exit": 0,
+  "candidate_launcher_preflight_exit": 0,
+  "root_baseline_drift": {},
+  "staged_pin_mismatch": {},
+  "real_mro_probe": "PARENT_REAL_MRO_GREEN.json",
+  "real_mro_terminal_sdk_run_calls": 1,
+  "paid_path_is_fixture_not_official": true,
+  "author_session": "3b0b6a78-d26d-4ba6-a210-606ff4fb224c",
+  "author_model_observed": "claude-opus-5-5",
+  "author_cumulative_cost_usd": 5.6497274000000015
+ },
+ "incomplete_missing": [],
+ "launcher": {
+  "file": "scope_launch_candidate.py",
+  "preflight_file": "CANDIDATE_LAUNCH_PREFLIGHT.txt",
+  "template": "PARENT_CANDIDATE_LAUNCH_APPROVAL_TEMPLATE.json",
+  "request": "GENERATION_REQUEST.txt",
+  "implements": [
+   "candidate preload + __file__/sha assert before activate.py runpy",
+   "ScopeSigner accepted only in candidate mode from candidate file",
+   "SourceTransport(GatedToolbox(DeskToolbox)) scope_source_read: 9-file sha-pinned allowlist, offset/limit<=16000, no glob/abs/traversal; call/run/listing delegate otherwise",
+   "GenerationMind: source index only for exact nonce-bound request in miniapp shape; a2a/customer/mixed/altered/raw-sender negatives; WORLD/FORMAT unchanged",
+   "acceptance binds launcher+gate+base launcher+all sources+request nonce/sha; template accepted=false; old gates untouched"
+  ]
+ },
+ "tests_green": true,
+ "mro_fix": "PARENT_REAL_MRO_RED fixed: DeskToolbox.call(scope_restock_100a) -> super().call (MemoryToolbox.call -> SDK Toolbox.call -> self.run) -> guarded DeskToolbox.run admits ONCE; regression RealMRO with only terminal SDK Toolbox.run spied (1 admission, 1 SDK run, .call/.run repeats refused, stats path ran); review outcome executed only when result ok is True else execution_failed; actor fixture no longer patches MemoryToolbox.call",
+ "final_correction_done": {
+  "3_no_keyword_sku_preselection": "context carries catalog rows/sha only; model pages full official snapshot via actor-side scope_snapshot_read (exact bridge snapshot ids, sha re-check, offset/limit<=50)",
+  "2_direct_run": "DeskToolbox.run -> rt.scope_run -> scope_call with the original SDK run as single executor delegate; direct run before grant denied (cross-process test)",
+  "4_sender": "only kind=human, frm a person in your app (..), no data/task, exact nonce-bound text; a2a copy of prompt rejected (cross-process test)"
+ },
+ "official_fetch_disclosure": "official catalog was read twice in the previous checkpoint (one saved sanitized shape, one unsaved sizing read); none in this checkpoint",
+ "production_scope_expanded": false,
+ "official_market_tool_success": false,
+ "live_activation": false,
+ "live_actions": "none: no root write, DB migration on production, actor stop/start, pay/JWT/reservation, cron, budget reset, auth rotation, git commit, memory write",
+ "root_sources_unchanged": true,
+ "root_now": {
+  "recurring_trade_runtime.py": "9133500ebe0621598872f08fe3c9b323218edf10792ba348335b25cdee371764",
+  "market_runtime.py": "8a21dc7a7dc204824bda0ab31ff97ee7c4cc48cb570e4852de79813f8f1ed7ef",
+  "conditional_restock.py": "54f3c228bdb92f76314dd4df91f02bf5fa5b2b786f3e4c70af1cb2b0d1beb97a",
+  "demand_facts.py": "f60b3f0dfb593c21fcc8850b1ad382adaae1400a67d6b322eb29fb917072dca8",
+  "recurring_trade_guard.py": "51ed97fb1b3f83e2beb1a1c333fc83a6eaec5e43c7c4dd32024696f3354e931f"
+ },
+ "candidate_manifest": {
+  "conditional_restock.py": {
+   "candidate_sha256": "7e2a570f543d0313dbf55366ebb95bc0ec414bb0687d4540f62766665cd7cdfe",
+   "root_sha256": "54f3c228bdb92f76314dd4df91f02bf5fa5b2b786f3e4c70af1cb2b0d1beb97a"
+  },
+  "demand_facts.py": {
+   "candidate_sha256": "db073565e9c257a4cd7fbebc2ed8861afa2254017406a19e51fc7522e4999ff0",
+   "root_sha256": "f60b3f0dfb593c21fcc8850b1ad382adaae1400a67d6b322eb29fb917072dca8"
+  },
+  "market_runtime.py": {
+   "candidate_sha256": "2d173e858b8e4803e5958d93e6e6ca67c442b27fca7d69488a109d944e300840",
+   "root_sha256": "8a21dc7a7dc204824bda0ab31ff97ee7c4cc48cb570e4852de79813f8f1ed7ef"
+  },
+  "recurring_trade_runtime.py": {
+   "candidate_sha256": "f52c14bc320d3c952d317a220f807aa3798072af98f73695b8d10ae2224e9e3f",
+   "root_sha256": "9133500ebe0621598872f08fe3c9b323218edf10792ba348335b25cdee371764"
+  }
+ },
+ "staged_pins": {
+  "make_candidate.py": "c55b46d742675be80af5ed0940e47a80b9280502592b9ee8a86975484155cecc",
+  "rt_scope_block.py": "af84b0e5d156a65c3af20e0ae56da0652b7b8791c7185d004cf9d6e4df7c1b76",
+  "actor_fixture_proc.py": "d57a28be683fbe517fc27ca5e9e5b0edadf960bc9b0157ba17d83ec11c0cc077",
+  "owned_integration.py": "8b5e3395821760a44b273934806e5461ba8913b1904c92716643a6a0679ada66",
+  "scope_apply.py": "ac5f99e746152f08c1b2e34a56e106d79ab45a5033de764f22991f76c15cb364",
+  "test_owned_integration.py": "34a0ff10fb30f2e1611041ec26b69277e420432ee53f15292c38d75a9c659268",
+  "test_wiring_candidate.py": "5acb2760e9b6d873074f54128a8f4cdd76cfa3eb273c035d9fa3a3e02935574b",
+  "finalize_wiring.py": "3c891898eaa28f8663ade2a290bed59dd30e443e5dd506a5d7e837755e952a13",
+  "scope_launch_candidate.py": "19c987bac172c99a4051c72f7af507c9eddfa886f9da6d93baad6ce7b9b88778",
+  "PARENT_CANDIDATE_LAUNCH_APPROVAL_TEMPLATE.json": "79443d2ccefb6c3aaf53d2cfc91d278672c39a55349a7a3a1eb6305cee4d5c2b",
+  "GENERATION_REQUEST.txt": "07f98db60d3d4c4ba38a4a733fe94fad791ea6d02fbdf33b8c41d2eedd6a5928",
+  "candidate/recurring_trade_runtime.py": "f52c14bc320d3c952d317a220f807aa3798072af98f73695b8d10ae2224e9e3f",
+  "candidate/market_runtime.py": "2d173e858b8e4803e5958d93e6e6ca67c442b27fca7d69488a109d944e300840",
+  "candidate/conditional_restock.py": "7e2a570f543d0313dbf55366ebb95bc0ec414bb0687d4540f62766665cd7cdfe",
+  "candidate/demand_facts.py": "db073565e9c257a4cd7fbebc2ed8861afa2254017406a19e51fc7522e4999ff0"
+ },
+ "runs": [
+  {
+   "name": "original_guard_27",
+   "argv": [
+    "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.venv\\Scripts\\python.exe",
+    "-s",
+    "evaluation/recurring-trade-100/test_recurring_trade_guard.py",
+    "-v"
+   ],
+   "exit": 0,
+   "file": "RUN_wiring_original_guard_27.txt",
+   "sha256": "e33d58ae222d6f7b7e944f55bbc97c585f69377148541d21bcc0b62867eac0fc",
+   "ran": 27,
+   "result": "OK"
+  },
+  {
+   "name": "scope_amendment",
+   "argv": [
+    "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.venv\\Scripts\\python.exe",
+    "-s",
+    "evaluation/recurring-trade-100/SCOPE_EXPANSION_1575830041672032368/test_scope_amendment.py",
+    "-v"
+   ],
+   "exit": 0,
+   "file": "RUN_wiring_scope_amendment.txt",
+   "sha256": "ff2d7757aec1c2470650999af250bc72d6c4ea4cadc3fb8a9cb23262fd095ffc",
+   "ran": 31,
+   "result": "OK"
+  },
+  {
+   "name": "scope_routing",
+   "argv": [
+    "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.venv\\Scripts\\python.exe",
+    "-s",
+    "evaluation/recurring-trade-100/SCOPE_EXPANSION_1575830041672032368/test_scope_routing.py",
+    "-v"
+   ],
+   "exit": 0,
+   "file": "RUN_wiring_scope_routing.txt",
+   "sha256": "d7fbc8107da5b1b2eb150e3b62230ea1f2dce5e329e5503845e341bf15c727a8",
+   "ran": 12,
+   "result": "OK"
+  },
+  {
+   "name": "scope_forge_gate",
+   "argv": [
+    "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.venv\\Scripts\\python.exe",
+    "-s",
+    "evaluation/recurring-trade-100/SCOPE_EXPANSION_1575830041672032368/test_scope_forge_gate.py",
+    "-v"
+   ],
+   "exit": 0,
+   "file": "RUN_wiring_scope_forge_gate.txt",
+   "sha256": "446d90d6980fe187a0a009806b1512ee84d2871f70eb67e2d7a00ead67a16a7e",
+   "ran": 6,
+   "result": "OK"
+  },
+  {
+   "name": "owned_integration_20",
+   "argv": [
+    "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.venv\\Scripts\\python.exe",
+    "-s",
+    "evaluation/recurring-trade-100/SCOPE_EXPANSION_1575830041672032368/test_owned_integration.py",
+    "-v"
+   ],
+   "exit": 0,
+   "file": "RUN_wiring_owned_integration_20.txt",
+   "sha256": "e2230cf8f798f7186005733d9861d95f945feb480a319036424d99bdcb8e473c",
+   "ran": 20,
+   "result": "OK"
+  },
+  {
+   "name": "wiring_candidate",
+   "argv": [
+    "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.venv\\Scripts\\python.exe",
+    "-s",
+    "evaluation/recurring-trade-100/SCOPE_EXPANSION_1575830041672032368/test_wiring_candidate.py",
+    "-v"
+   ],
+   "exit": 0,
+   "file": "RUN_wiring_wiring_candidate.txt",
+   "sha256": "c9322678ba02c6c46270945e7975c30deafd368c4d1fcde826ed8767a17769f2",
+   "ran": 14,
+   "result": "OK"
+  },
+  {
+   "name": "scope_apply_check",
+   "argv": [
+    "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.venv\\Scripts\\python.exe",
+    "-s",
+    "evaluation/recurring-trade-100/SCOPE_EXPANSION_1575830041672032368/scope_apply.py",
+    "--check"
+   ],
+   "exit": 0,
+   "file": "RUN_wiring_scope_apply_check.txt",
+   "sha256": "0139f8e786211995a31a5a7fb00b54ecd07a98740197c560837947cac84a916c",
+   "ran": null,
+   "result": null
+  },
+  {
+   "name": "candidate_launch_preflight",
+   "argv": [
+    "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.venv\\Scripts\\python.exe",
+    "-s",
+    "evaluation/recurring-trade-100/SCOPE_EXPANSION_1575830041672032368/scope_launch_candidate.py",
+    "--preflight"
+   ],
+   "exit": 0,
+   "file": "RUN_wiring_candidate_launch_preflight.txt",
+   "sha256": "8d5e786e0522178c60b1ba62b7f72f34b181ec9d18bfe11f14bc24a3425b6442",
+   "ran": null,
+   "result": null
+  }
+ ],
+ "wiring": {
+  "recurring_trade_runtime": [
+   "signer->ScopeSigner (no anchor: _legacy_signer; anchor: oi.runtime_signer_candidate(original_signer=_legacy_signer))",
+   "status -> oi.status_global (global both routes) ; active_note + SCOPE_NOTE",
+   "call_hook: scope_restock_100a -> scope_call -> bridge_execute",
+   "review: no anchor -> _legacy_review verbatim; anchor -> _scope_review (CLI, OwnedReview.begin = the one O_EXCL lease; bridge file; decision_stage; stage 2)",
+   "review_context: legacy + scope_review_context (exact nonce-bound text sha, every event; sender string never trusted)",
+   "scope_register: HOLD unless SETTLED + validated_quote same-quote proof; never READY"
+  ],
+  "market_runtime": [
+   "DeskToolbox.call: scope_restock_100a -> recurring_trade_runtime.scope_call (same class, MRO unchanged); GuardMind.context unchanged (calls rt.review_context)"
+  ],
+  "conditional_restock": [
+   "scope_conditions / scope_quote_problem / customer_funds_problem / scope_eligible, CALLED by rt.bridge_execute and rt.scope_register"
+  ],
+  "demand_facts": [
+   "scope_catalog_rows (human retail/cost-floor keys dropped)",
+   "scope_demand_obs (exact snapshot refs, non-customer/secret dropped)",
+   "scope_context_packet (<=6000, demand-named rows when catalog >30 rows, fail closed, never truncated)"
+  ],
+  "scope_apply": [
+   "migrate_owned_binding (migration 2: exact OWNED_BINDING_DDL, same DB/init, original rows + global spent/remaining compared; never re-applied); migrate() runs it after migration 1",
+   "check(): overlays WIRING_STAGED_PINS.json for staged deltas; SOURCE_BASELINE root untouched"
+  ],
+  "owned_integration": [
+   "runtime_signer_candidate(original_signer=...) required; refuses rt.signer (recursion)"
+  ]
+ },
+ "cross_process": {
+  "design": "CLI review process and live actor share ONLY the root filesystem + ledger DB: fixed lease bytes (sha in bridge), recurring_review.scope_bridge.json (O_EXCL by the lease holder), immutable owned_invocations row (insertable only via the in-process token path in the CLI). Actor verifies all.",
+  "tested": "test_wiring_candidate.test_cross_process_two_stage_review spawns actor_fixture_proc.py as a SEPARATE OS process (twice) using actual installed() DeskToolbox/GuardMind and exact miniapp Event shape (text.strip()[:2000], frm \"a person in your app (u)\"). Reply built from the actor-emitted context.",
+  "NOT_proven": "No HTTP hop (operator_client/miniapp server not run); fixture root/DB, patched official fetchers in the CLI process, executor spy. Not a live cross-process or official success claim."
+ },
+ "official_contract": {
+  "file": "OFFICIAL_CONTRACT_SHAPE.json",
+  "sha256": "53e01f489e708dbd45624f90ff32e32355fe979f37cf541c4bdbc3774d56aae2",
+  "catalog_ok": true,
+  "demand_ok": true,
+  "findings": [
+   "catalog = array of 5629 rows {category,kind,list_price,name,shelf_hours,sku}; NO grade field -> explicit grade conditions are refused (grade_unverified)",
+   "demand observations carry ref -> decision obs list uses exact refs",
+   "full catalog cannot fit any prompt/context -> demand-named row filter added; keyword row filter REMOVED in final correction (forbidden owned SKU preselection)"
+  ],
+  "disclosure": "The saved snapshot is from ONE read. A second unsaved local read of the same public catalog was made afterwards only to size the context packet."
+ },
+ "open_items": [
+  "Official business tool scope_restock_100a does not exist (no forge here); executor result schema incl. validated_quote is an assumption -> registration always HOLD until the forged tool emits it",
+  "HTTP hop (operator_client -> miniapp -> actor) untested; bridge freshness uses the ledger clock",
+  "PARENT_SCOPE_ACTIVATION.json schema is defined by candidate scope_anchor() only; nothing writes it",
+  "Parent should re-run every suite itself with its own returncodes (RUN_wiring_*.txt are author runs)"
+ ],
+ "parent_review_notes_addressed": {
+  "1_cross_process": "bridge file + DB row; real subprocess test (no HTTP hop)",
+  "2_miniapp_shape": "actual Event shape; sender not trusted; prompt <=1500 asserted; no truncation positives",
+  "3_obs_refs": "exact refs, list schema; reply built from actor-emitted context",
+  "4_registration": "HOLD without same-quote validated proof + explicit decision sha; never READY",
+  "5_helpers_called": "bridge_execute/scope_register call cr helpers; original 3-SKU approval untouched",
+  "6_returncodes": "finalize_wiring.py records each subprocess returncode, no pipelines"
+ }
+}

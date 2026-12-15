@@ -1,0 +1,60 @@
+{
+ "gate": "isolated_snapshot_proposal_stage_first_gate",
+ "status": "PASSED",
+ "at": "2026-11-26T09:45:34",
+ "author_model": "claude-opus-5-5 (owned transport/firewall/sandbox/guard/tests only; price choice = frozen market-authored v4)",
+ "test_argv": [
+  ".venv/Scripts/python.exe",
+  "-m",
+  "unittest",
+  "-v",
+  "evaluation/market-pricing-claude/test_price_snapshot.py"
+ ],
+ "test_log": "evaluation/market-pricing-claude/snapshot-gate-tests.txt",
+ "returncode": 0,
+ "tests_total": 19,
+ "tests_ok": 19,
+ "tests_failed": [],
+ "mutation_checks": {
+  "guard floor disabled": "killed (floor test fails)",
+  "fractional ts floored before firewall": "killed (boundary test fails)"
+ },
+ "sha256": {
+  "price_snapshot.py": "694a3d73c375bd0f41d9a2dda9d8ba24f8d6bfedaae2d794f8a36695c1e26bd0",
+  "price_snapshot_child.py": "36867ab5ecbad72741b87ea9c45b9347a5bb28481e2968400f0d71eed986f448",
+  "frozen/adaptive_price_refresh@4.logic.py": "0ee41d16dd9832e3ed2186f00a5067a5f557a735a8d633362366bdc3cdfa071b",
+  "adaptive_price_bounds.json": "b19835bfff836763d0d11038966bb2949409be8cb1205aec56b5f5489246e59f",
+  "adaptive_price.py": "b9404462b5e45b4fbeed497ee049bdd109bbf99dc00d619cc97d0368c5895878",
+  "evaluation/market-pricing-claude/test_price_snapshot.py": "d3b957d7ba789fc7eb026c2c5d0060a3507974eb613fbdbd4673ca7d5f308bf0",
+  "evaluation/market-pricing-claude/historical/test_adaptive_price.direct18.py": "ec70b296f9968901778a8e2f651653fb45306c31cb4e991e43e6a5207db5b47d",
+  "tools/adaptive_price_refresh/logic.py": "2d6525ed3a0b6c063fa9ff6e13932871c276fd2d8274ffdcadbaec1a435a91c4",
+  "evaluation/market-pricing-claude/snapshot-gate-tests.txt": "e6a6fa79891d12c6d6833e1ea854a40b2c425078f67da4624c663e3e0ebe1fc5"
+ },
+ "producer": {
+  "source": "frozen/adaptive_price_refresh@4.logic.py",
+  "byte_copy_of": "tools/.deprecated/adaptive_price_refresh@4/logic.py",
+  "sha256": "0ee41d16dd9832e3ed2186f00a5067a5f557a735a8d633362366bdc3cdfa071b",
+  "author": "operating market AI via native forge_tool (v4, forged_at 1795652903)",
+  "modified": false,
+  "native_params": "{} -> v4 defaults (min_n 3, sellers 1, window 604800, fallback_margin 0.05, life tol 86400); agent/model-selected experimental, NOT owner-picked, NOT claimed market-optimal",
+  "market_forged_wrapper": "NOT created: requires the live market AI forge session owned by parent; transport integer view used instead (see integer_view_disclosure)"
+ },
+ "architecture": {
+  "collector": "price_snapshot.collect_ledger: original raw rows of all kinds, after/limit pages, bounded max_pages, dedup by seq, gaps/link_breaks/conflicts, O_EXCL lock, partial progress saved per page. Hash linkage = continuity only (hash_linked_not_independently_authenticated=true)",
+  "inventory": "price_snapshot.collect_inventory(read) takes the output of official tools/shop_inventory_read (status 200, inventory.units)",
+  "firewall": "exact-float factual checks: settle, round, exact sku, bound unit present, current grade, offered warranty int, own/exclude shops, exclude buyers/diagnostic/test, amount int>0, future (ts>now), stale (now-ts>v4 window), food event-time life>0 and |life diff|<=v4 own tolerance, current unit unexpired",
+  "integer_view_disclosure": "v4 accepts only int ts/expires. After the firewall, ts becomes ceil(ts); now is an int, so this never turns a future row past or a stale row fresh (boundary test). Integral float expiries become int (same value). Non-integral row expiry: row conservatively dropped; non-integral unit expiry: SKU rejected. ceil(ts) shrinks the v4 life diff by <1s, so v4 may conservatively drop a row within 1s of its tolerance; native sample_seqs and firewall_passed_seqs are both published.",
+  "sandbox": "price_snapshot_child.py: separate python -I subprocess, temp cwd, source hash checked before compile (wrong hash -> zero execution, tested), sockets denied, private httpx stub serving ONLY {sandbox}/api/inventory = collected snapshot, official forge_runner.Kit testing=False with no signer/wallet, placeholder token (no credential). No httpx monkeypatch in any production process.",
+  "guard": "accepts the native int price unchanged or rejects it (no clamp/substitute/retry): ledger complete & no gap/link/conflict, inventory ok, native ran ok, native cache generated this run (stale-cache resurrection rejected), bound unit, current grade, basis, market samples subset of firewall-passed, owned exact no-loss floor (closed form, Fractions; kimchi 5216, tissue 9231 vs v4 internal 5215/9230), parent ceiling",
+  "publish": "adaptive_price_proposal.json written atomically; a rejected run supersedes an older accepted one; hashes raw_native_output/raw_native_cache/input_ledger_rows/input_inventory_raw/served_inventory/native_args/original_bounds/producer/adapter/child; owned_provenance_corrections mark v4 remaining_hours(seconds)/fresh/bounds_sha as non-authoritative",
+  "reader": "price_snapshot.read_accepted: {} unless evaluation/market-pricing-claude/SNAPSHOT_ACTIVATION.json (schema adaptive-price-snapshot-activation-v1, accepted true) pins adapter/child/producer/bounds sha AND the proposal hashes match; freshness max_policy_age_seconds; floor/ceiling/unit/warranty/grade rechecked"
+ },
+ "contract_revision": "historical/test_adaptive_price.direct18.py (native run with args {}) kept immutable; new fixture drives the real adapter pipeline. Assertions kept: floor, ceiling, unit/grade/warranty, labelled fallback, stale/gap rejection, no live effects.",
+ "evidence_notes": "Fixture templates are real raw ledger rows (paid-evidence.json) and the real authenticated inventory capture; grade-C rows/amounts are synthetic fixtures, never saved as evidence. Real round-4 rows are A/B -> zero C comparables -> labelled fallback (tissue fallback is NOT C settlement evidence). No C tissue trade exists in saved evidence.",
+ "live_effects": "none: no network collection run, no proposal in project root, no activation file, no runtime/tunnel restart, no checkout/JWT/journal/procurement/financial write. Unreviewed cache/policy already in parent quarantine-unreleased-20261126T0935 (untouched).",
+ "not_done": [
+  "market-forged int/float wrapper of v4 (needs a parent-run native forge session)",
+  "consumer integration (desk/issuer/publisher/forum readers)",
+  "live collection + parent activation"
+ ]
+}

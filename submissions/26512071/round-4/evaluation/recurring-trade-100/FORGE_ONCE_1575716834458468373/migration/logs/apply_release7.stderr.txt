@@ -1,0 +1,35 @@
+test_actual_frozen_equality_then_only_wrapper_blocker (__main__.Release.test_actual_frozen_equality_then_only_wrapper_blocker) ... FAIL
+test_checkonly_process_is_inert (__main__.Release.test_checkonly_process_is_inert) ... FAIL
+test_every_protected_and_frozen_file_tamper_or_missing_refused (__main__.Release.test_every_protected_and_frozen_file_tamper_or_missing_refused) ... ok
+test_frozen_snapshot_file_tamper_refused (__main__.Release.test_frozen_snapshot_file_tamper_refused) ... ok
+test_generation_json_is_the_only_live_exclusion (__main__.Release.test_generation_json_is_the_only_live_exclusion) ... ok
+test_live_before_snapshot_file_tamper_refused (__main__.Release.test_live_before_snapshot_file_tamper_refused) ... ok
+test_protected_list_must_be_covered_by_snapshot (__main__.Release.test_protected_list_must_be_covered_by_snapshot) ... ok
+
+======================================================================
+FAIL: test_actual_frozen_equality_then_only_wrapper_blocker (__main__.Release.test_actual_frozen_equality_then_only_wrapper_blocker)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\FORGE_ONCE_1575716834458468373\tests\test_apply_release.py", line 104, in test_actual_frozen_equality_then_only_wrapper_blocker
+    self.assertEqual(rep['blockers'], ['official_wrapper_demand_quote_guard_100_not_forged'])
+AssertionError: Lists differ: [] != ['official_wrapper_demand_quote_guard_100_not_forged']
+
+Second list contains 1 additional elements.
+First extra element 0:
+'official_wrapper_demand_quote_guard_100_not_forged'
+
+- []
++ ['official_wrapper_demand_quote_guard_100_not_forged']
+
+======================================================================
+FAIL: test_checkonly_process_is_inert (__main__.Release.test_checkonly_process_is_inert)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\FORGE_ONCE_1575716834458468373\tests\test_apply_release.py", line 156, in test_checkonly_process_is_inert
+    self.assertEqual(p.returncode, 2, p.stderr)
+AssertionError: 0 != 2 : 
+
+----------------------------------------------------------------------
+Ran 7 tests in 13.911s
+
+FAILED (failures=2)

@@ -1,0 +1,16 @@
+E.
+======================================================================
+ERROR: test_authentic_binding_positive_and_negative_controls (__main__.RefundTests.test_authentic_binding_positive_and_negative_controls)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\strategy_candidate\refunds\test_refunds.py", line 38, in test_authentic_binding_positive_and_negative_controls
+    bundle, verify, sign = fixture()
+                           ^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\strategy_candidate\refunds\test_refunds.py", line 17, in fixture
+    from refund_policy import digest, canonical
+ImportError: cannot import name 'digest' from 'refund_policy' (C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\strategy_candidate\refunds\refund_policy.py)
+
+----------------------------------------------------------------------
+Ran 2 tests in 0.001s
+
+FAILED (errors=1)

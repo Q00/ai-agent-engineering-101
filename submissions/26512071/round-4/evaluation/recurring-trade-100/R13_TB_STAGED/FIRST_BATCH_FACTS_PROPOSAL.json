@@ -1,0 +1,47 @@
+{
+  "schema": "owner-batch-first-facts-proposal-v1",
+  "is_ai_choice": false,
+  "note": "Facts the MARKET AI needs; no SKU/qty/price chosen by Opus.",
+  "fresh_finance": {
+    "read_at": 1795790396.0856035,
+    "db": ".kit/recurring_trade_100_v1.sqlite3",
+    "mode": "sqlite read-only uri (mode=ro); no wallet/RPC/market call made",
+    "committed_wei": 17088820000000000000,
+    "remaining_wei": 82911180000000000000,
+    "unresolved": 0,
+    "init_id_db": "220c8154419839e0ba505ae653543794",
+    "init_id_matches": true,
+    "scope_amendment_installed": false,
+    "batch_amendment_installed": false,
+    "rows": {
+      "intents": 2,
+      "outcomes": 2
+    },
+    "last_admission_created": 1795746441.582917,
+    "remaining_tokrw": 82.91118,
+    "status": "LEDGER_OK_WALLET_UNVERIFIED",
+    "note": "Ledger remaining read fresh now (not the historical 82.91118 assumption; it happens to match). Wallet balance NOT read (no RPC).",
+    "native_price_readiness": {
+      "Ge7c7a1f6": true,
+      "Gee21123c": true,
+      "Gfb75cab6": true,
+      "G02f9f99c": true
+    }
+  },
+  "prequote_required_facts": [
+    "fresh ledger: unresolved == 0 across intents/amend_intents/batch_units (UNKNOWN halts)",
+    "fresh wallet/budget read by parent: remaining_wei int, fresh=True",
+    "batch amendment installed on SAME db with init_id 220c8154419839e0ba505ae653543794",
+    "open lease (finite max_units, expiry) + owner nonce bound to catalog/demand snapshot sha256",
+    "captured MARKET AI decision recorded via owner_batch.record_decision (provenance owned-invocation-capture:operatorclient->Mind)",
+    ">= 1800 s since last original/amend admission (last=1795746441.582917)",
+    "native price floor exists for chosen SKU (adaptive_price_bounds.json) else HALT before quote",
+    "max_gas_wei and gas_reserve_credits supplied by parent from native kit config"
+  ],
+  "candidate_skus_with_native_price_floor": [
+    "Ge7c7a1f6",
+    "Gee21123c",
+    "Gfb75cab6",
+    "G02f9f99c"
+  ]
+}

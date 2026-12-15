@@ -1,0 +1,51 @@
+{
+ "schema": "owned-decision-snapshot-v1",
+ "prepared_at": 1796192495.0114899,
+ "files": {
+  "facts.json": "fc5cb5f8312f6818375d4f5f02d559aa048d04987999e28076ffdf581586d5ac",
+  "catalog_raw.json": "cafbb58df374aa14624616f37ffee80bdd91afc3a1e9b3f2f25af856aac5f3f5",
+  "demand_observations.json": "0384833bca3c2456f5f27473dbc8ca587061be61e0764f6635fa2ad05e532ed5"
+ },
+ "catalog_snapshot_sha256": "cafbb58df374aa14624616f37ffee80bdd91afc3a1e9b3f2f25af856aac5f3f5",
+ "catalog_count": 5629,
+ "demand_source_sha256": "0384833bca3c2456f5f27473dbc8ca587061be61e0764f6635fa2ad05e532ed5",
+ "demand_source_count": 100,
+ "lease_id": "od-lease-3a1bf2b83e6e7c70",
+ "source_manifest_sha256": "fb197097648778c60e83c0919139ed2750f93583ded2b4847b3dce5ad1267267",
+ "prepared": true,
+ "snapshot_sha256": "9b4b3d0387970d131e5824033fa345d07057abe6859d070e1890a78b2c873fc7"
+}
+{
+ "ok": true,
+ "nonce": "od-e9be43345994cb0d0f7e571731294461",
+ "capture_sha256": "c162074053537f61dcae46ee67edc84129ef85e2d564087290d324b886c55b0d",
+ "decision_available": true,
+ "query_error": null,
+ "stage2_frame_error": null,
+ "response_sha256": "0e65d5b0cbca649eda1d14d60d96d6e8d714a45853be1b53a6b214b329a0a4f9",
+ "snapshot_sha256": "9b4b3d0387970d131e5824033fa345d07057abe6859d070e1890a78b2c873fc7",
+ "queries": 12,
+ "rejected_queries": 3,
+ "candidates": 23,
+ "decision_parse_problem": null,
+ "http_status": 200
+}
+{
+ "ok": true,
+ "executed": true,
+ "receipts": [
+  {
+   "unit_index": 1,
+   "qid": "q-a05245ff9ea91015",
+   "unit": "u-efe14a1c4a4a",
+   "tx": "0x5f4d703f52c1f39d9615510401acad85cb55779b52b6ef27634f02bd52e92c80",
+   "cost": 10512,
+   "ready": false,
+   "state": "held_pending_registration",
+   "certificate_verified": true,
+   "facts_sha256": "ec54a4287afd87aef7dc5fdbb0d683b88f3e53ab63573757e1c0d3682200415e"
+  }
+ ],
+ "http_status": 200
+}
+{"state": "execution_returned_verify_receipts", "nonce": "od-e9be43345994cb0d0f7e571731294461", "market_decision": {"catalog_snapshot_sha256": "cafbb58df374aa14624616f37ffee80bdd91afc3a1e9b3f2f25af856aac5f3f5", "customer_conditions": {"grade": null, "max_credits": null, "min_life_s": null}, "customer_explicit_qty": null, "demand_kind": "customer_request", "demand_source_id": "23820", "demand_source_sha256": "0384833bca3c2456f5f27473dbc8ca587061be61e0764f6635fa2ad05e532ed5", "lease_id": "od-lease-3a1bf2b83e6e7c70", "proposed_purchase_qty": 1, "proposed_purchase_qty_label": "inventory_estimate_not_customer_order", "rationale": "게시글의 명란젓 요청에 일치하며, 수량이 명시되지 않아 1개만 추정한다. 재판매가는 카탈로그 표시가격 기준이다.", "resale_credits": 13900, "schema": "owner-batch-market-decision-v1", "server_nonce": "od-e9be43345994cb0d0f7e571731294461", "sku": "G2f0cd216"}, "execution": {"ok": true, "executed": true, "receipts": [{"unit_index": 1, "qid": "q-a05245ff9ea91015", "unit": "u-efe14a1c4a4a", "tx": "0x5f4d703f52c1f39d9615510401acad85cb55779b52b6ef27634f02bd52e92c80", "cost": 10512, "ready": false, "state": "held_pending_registration", "certificate_verified": true, "facts_sha256": "ec54a4287afd87aef7dc5fdbb0d683b88f3e53ab63573757e1c0d3682200415e"}], "http_status": 200}, "held_receipt_readback": [["G51cdde1a", "q-b3c3acc1b9888541", "0xe3afdc406adde8894aef7fe8fb8fb728720698d097a045a2e424611e4883e558", "held_pending_registration", 0], ["G2f0cd216", "q-a05245ff9ea91015", "0x5f4d703f52c1f39d9615510401acad85cb55779b52b6ef27634f02bd52e92c80", "held_pending_registration", 0]], "ledger_after": {"committed_wei": 48338820000000000000, "remaining_wei": 51661180000000000000, "unresolved": 0}}

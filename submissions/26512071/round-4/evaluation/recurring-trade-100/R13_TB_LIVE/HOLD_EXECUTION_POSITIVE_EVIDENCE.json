@@ -1,0 +1,86 @@
+{
+ "receipts": [
+  {
+   "unit_index": 1,
+   "qid": "q1",
+   "unit": "u-1",
+   "tx": "0xcfb8671652e05842f3e1b9d732419c68cc4126a4558cf06c4151e7b3b0ebd7b1",
+   "cost": 1000,
+   "ready": false,
+   "state": "held_pending_registration",
+   "certificate_verified": true,
+   "facts_sha256": "fbd212438dc0beca26f5a834cbfd9bb8c432ed03559457407669a1c85732a6ec"
+  },
+  {
+   "unit_index": 2,
+   "qid": "q2",
+   "unit": "u-2",
+   "tx": "0x903e94c00350058ef9dcbe575aff131f98c80d808729c30a37b6c021d48599be",
+   "cost": 1000,
+   "ready": false,
+   "state": "held_pending_registration",
+   "certificate_verified": true,
+   "facts_sha256": "64239a10767429d1428f1fe8c9f7b2b0255bcea40bf27291eb2209f40fcb4c65"
+  }
+ ],
+ "calls": [
+  [
+   "Signer.do",
+   "owner_batch_gas_budget_guard",
+   "agent_kit",
+   "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\scripts\\round4\\agent_kit.py",
+   "pay"
+  ],
+  [
+   "pay_boundary",
+   [
+    [
+     "quote",
+     "q1"
+    ]
+   ]
+  ],
+  [
+   "maroo.pay",
+   "maroo",
+   "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\scripts\\round4\\maroo.py"
+  ],
+  [
+   "Signer.do",
+   "owner_batch_gas_budget_guard",
+   "agent_kit",
+   "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\scripts\\round4\\agent_kit.py",
+   "pay"
+  ],
+  [
+   "pay_boundary",
+   [
+    [
+     "quote",
+     "q1"
+    ],
+    [
+     "confirm",
+     "q1"
+    ],
+    [
+     "quote",
+     "q2"
+    ]
+   ]
+  ],
+  [
+   "maroo.pay",
+   "maroo",
+   "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\scripts\\round4\\maroo.py"
+  ],
+  [
+   "Signer.revoke",
+   false
+  ]
+ ],
+ "broadcasts": [
+  "0xcfb8671652e05842f3e1b9d732419c68cc4126a4558cf06c4151e7b3b0ebd7b1",
+  "0x903e94c00350058ef9dcbe575aff131f98c80d808729c30a37b6c021d48599be"
+ ]
+}

@@ -1,0 +1,143 @@
+{
+  "status": "CODE_AND_OFFLINE_TRANSPORT_VERIFIED_PARENT_ACTIVATION_PENDING",
+  "source_manifest_sha256": "393423e96e9157899136253873454ffa84dfca81bd371d4c531e6417476f2f7b",
+  "files": [
+    "decision_transport_launch.py",
+    "batch_capture.py",
+    "batch_cli.py",
+    "test_decision_transport.py"
+  ],
+  "prepared": {
+    "catalog_count": 5629,
+    "buyer_post_count": 185,
+    "forum_cursor": 21540,
+    "forum_cursor_namespace": "public_forum_not_monitor_ledger",
+    "snapshot_sha256": "ed01ab196ebd7e9a2b4ed2449ff9208135423dc7de08ef76fa24685ce3fbaa4c"
+  },
+  "verification": {
+    "decision-transport-parent-verified.txt": {
+      "tests": 63,
+      "exit_code": 0
+    },
+    "decision-transport-original27.txt": {
+      "tests": 27,
+      "exit_code": 0
+    },
+    "decision-transport-scope31.txt": {
+      "tests": 31,
+      "exit_code": 0
+    },
+    "execute_false_gate": {
+      "exit_code": 2,
+      "output": {
+        "executed": false,
+        "reason": "fail_closed_no_parent_approval",
+        "gates": [
+          "parent_execute_approval",
+          "sealed_capture",
+          "source_manifest",
+          "nonce_lease_binding",
+          "batch_installed"
+        ]
+      }
+    }
+  },
+  "db": {
+    "mode": "read_only",
+    "init_id": "220c8154419839e0ba505ae653543794",
+    "protected_nonces": [
+      "6",
+      "7"
+    ],
+    "remaining_wei": "82911180000000000000",
+    "batch_installed": false
+  },
+  "processes": {
+    "51876": {
+      "alive": true,
+      "name": "cloudflared"
+    },
+    "17316": {
+      "alive": true,
+      "name": "python"
+    }
+  },
+  "model_author_receipts": [
+    {
+      "log": "decision-transport-opus.stream.jsonl",
+      "models": [
+        "claude-opus-5-5"
+      ],
+      "subtype": "error_max_turns",
+      "cost_usd": 1.9395861999999997,
+      "num_turns": 25
+    },
+    {
+      "log": "decision-transport-correction-opus.stream.jsonl",
+      "models": [
+        "claude-opus-5-5"
+      ],
+      "subtype": "error_max_turns",
+      "cost_usd": 0.8463764,
+      "num_turns": 11
+    }
+  ],
+  "aggregate_author_cost_usd": 2.7859625999999995,
+  "author_note": "Both exact Opus checkpoints hit their turn caps after saving code. Parent transport/proof/test repairs are independently identified; saved artifacts, not author exit, are accepted.",
+  "permissions": {
+    "activation": false,
+    "quote": false,
+    "pay": false,
+    "forge": false,
+    "financial_cron_resumed": false,
+    "real_model_called": false
+  },
+  "parent_commands": {
+    "cwd": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4",
+    "environment": {
+      "PYTHONPATH": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4;C:\\Users\\qkrgk\\Projects\\agent-course-round4\\scripts\\round4",
+      "PYTHONNOUSERSITE": "1",
+      "unset": [
+        "PYTHONHOME",
+        "PYTHONSTARTUP",
+        "PYTHONUSERBASE",
+        "PYTHONINSPECT"
+      ]
+    },
+    "bootstrap_argv": [
+      "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.venv\\Scripts\\python.exe",
+      "-s",
+      "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565\\decision_transport_launch.py",
+      "--run",
+      "--route-approved",
+      "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565\\DECISION_ROUTE_APPROVAL.json",
+      "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\SCOPE_EXPANSION_1575830041672032368\\selftest_fix\\correction_v1\\PARENT_ACCEPTED.json"
+    ],
+    "prepare_argv": [
+      "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.venv\\Scripts\\python.exe",
+      "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565\\batch_cli.py",
+      "--prepare-decision"
+    ],
+    "decide_argv": [
+      "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.venv\\Scripts\\python.exe",
+      "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565\\batch_cli.py",
+      "--decide",
+      "--port",
+      "18840"
+    ],
+    "execute_argv_prefix": [
+      "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.venv\\Scripts\\python.exe",
+      "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565\\batch_cli.py",
+      "--execute",
+      "--port",
+      "18840",
+      "--nonce"
+    ],
+    "execute_nonce_source": "Append exact nonce returned by --decide; parent must separately create DECISION_EXECUTE_APPROVAL.json bound to source/capture/nonce/lease; quote/pay/execute true only after explicit parent approval."
+  },
+  "known_preexisting_test_failure": "test_batch_capture.TestVerifyCapture.test_valid expects unauthenticated caller CaptureResult acceptance; baseline failed before changes; deliberately not weakened.",
+  "warnings": [
+    "Starlette TestClient httpx deprecation only; no dependency changes.",
+    "Live model, activation, quote/pay and checkout positive completion intentionally not exercised."
+  ]
+}

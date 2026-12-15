@@ -1,0 +1,276 @@
+"""SALE_NATIVE_OPUS_20261201 native offer approval: the official MarketAI SELECTS the exact frozen native P or HOLD.
+
+POST /api/owned-decision/native-offer (empty body, no query; loopback + app-key) -> DecisionService.native_offer -> run().
+The candidate comes ONLY from a fixed Parent-private pointer (never a caller file/price/nonce). Before inference the
+stage is re-verified (RESULT sha, producer/reader sha, complete ledger, own aliases derived from the signed journal,
+exact unit/SKU/grade C, fresh cost check, native P >= integral ceiling of the exact cost upper bound, TTL never
+refreshed) and the unchanged original price_reader consumes the stage; any failure -> refusal with 0 model calls.
+Then a once-only durable intent, exactly ONE self.model.complete with WORLD+'\\n\\n'+FORMAT, never retried. Raw reply
+or error is HMAC-sealed for every outcome. Price != P is rejected; nothing is dispatched, published or activated."""
+import hashlib
+import hmac
+import importlib.util
+import json
+import math
+import os
+import secrets
+import threading
+from decimal import Decimal
+from pathlib import Path
+
+SCHEMA = 'native-offer-selection-v1'
+POINTER_SCHEMA = 'native-candidate-pointer-v1'
+UNIT, SKU, GRADE = 'u-dd53f4c44960', 'Ge7c7a1f6', 'C'
+PRODUCER_SHA = '0ee41d16dd9832e3ed2186f00a5067a5f557a735a8d633362366bdc3cdfa071b'
+READER_SHA = '80e10f388b6aabf673e162541ba27d478f50195a8965267bc5592343178ee30f'
+ZERO_GATES = ('sign', 'pay', 'forge', 'join', 'publish', 'activate', 'dispatch')
+FACTS_MARK = '\nFACTS_JSON='
+MODEL_DEADLINE_S = 170
+MAX_TOKENS = 2000
+DATA_KEYS = {'nonce', 'input_digest', 'decision', 'price_credits', 'unit', 'sku', 'grade'}
+PRIVATE = Path('C:/Users/qkrgk/AppData/Local/hermes/cache/scratch/native-offer-approval-private')
+EXECUTOR = ('Executor constraint: existing tools generic_sku_checkout / kimchi checkout pin the OLD reader only. A '
+            'selection here is an existing-stock listing price candidate, NOT a confirmed order, NOT a new purchase, '
+            'NOT publication. Unknown cost 13.994 and the buying pause are unchanged.')
+INSTRUCTIONS = (
+    'Owner native offer selection. The price below is the frozen Market-authored native rule output for ONE exact '
+    'unit; you do not price. Either select exactly that price (decision "SELECT_P", price_credits = native_price) or '
+    'decision "HOLD" (price_credits null). No tool use. Answer with one JSON object and nothing else: '
+    '{"thought": "...", "action": "reply", "args": {"to": <nonce>, "text": "<short>", "state": "completed", '
+    '"data": {"nonce": <nonce>, "input_digest": <input_digest>, "decision": "SELECT_P"|"HOLD", '
+    '"price_credits": <native_price or null>, "unit": <unit>, "sku": <sku>, "grade": <grade>}}}. ' + EXECUTOR)
+_LOCK = threading.Lock()
+
+
+class Config:
+    def __init__(self, pointer_path, out_dir, key_path):
+        self.pointer_path, self.out_dir, self.key_path = Path(pointer_path), Path(out_dir), Path(key_path)
+
+
+def default_config():
+    return Config(PRIVATE / 'PARENT_NATIVE_CANDIDATE_POINTER.json', PRIVATE / 'captures', PRIVATE / 'keys' / 'hmac.key')
+
+
+class Refuse(Exception):
+    def __init__(self, code, error):
+        super().__init__(error)
+        self.code, self.error = code, error
+
+
+class Reject(ValueError):
+    pass
+
+
+def sha256(b):
+    return hashlib.sha256(b).hexdigest()
+
+
+def canon(x):
+    return json.dumps(x, sort_keys=True, separators=(',', ':'), ensure_ascii=False).encode('utf-8')
+
+
+def _key(cfg):
+    cfg.key_path.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        fd = os.open(str(cfg.key_path), os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+        with os.fdopen(fd, 'wb') as f:
+            f.write(secrets.token_bytes(32))
+    except FileExistsError:
+        pass
+    k = cfg.key_path.read_bytes()
+    if len(k) != 32:
+        raise Refuse(500, 'hmac_key_malformed')
+    return k
+
+
+def _write_once(path, obj):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fd = os.open(str(path), os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+    with os.fdopen(fd, 'wb') as f:
+        f.write(json.dumps(obj, ensure_ascii=False, indent=1).encode('utf-8'))
+        f.flush()
+        os.fsync(f.fileno())
+
+
+def _json(path, error):
+    try:
+        return json.loads(Path(path).read_bytes())
+    except (OSError, ValueError):
+        raise Refuse(409, error)
+
+
+def original_reader_price(stage, sku):
+    """The unchanged original price_reader (sha-bound) consumes the private stage; returns its price for sku."""
+    spec = importlib.util.spec_from_file_location('native_offer_stage_reader', Path(stage) / 'price_reader.py')
+    reader = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(reader)
+    _mode, prices = reader.state(str(stage), grades={UNIT: GRADE})
+    return prices.get(sku)
+
+
+def load_candidate(cfg, now, consume):
+    if not cfg.pointer_path.is_file():
+        raise Refuse(409, 'native_candidate_pointer_missing')
+    ptr = _json(cfg.pointer_path, 'pointer_malformed')
+    if ptr.get('schema') != POINTER_SCHEMA or not isinstance(ptr.get('stage_dir'), str):
+        raise Refuse(409, 'pointer_malformed')
+    if ptr.get('own_aliases_derived') is not True or ptr.get('own_alias_source') != 'signed_journal_payload_shop_url':
+        raise Refuse(409, 'own_aliases_not_derived')
+    stage = Path(ptr['stage_dir'])
+    raw = (stage / 'RESULT.json').read_bytes() if (stage / 'RESULT.json').is_file() else b''
+    if not raw or sha256(raw) != ptr.get('result_sha256'):
+        raise Refuse(409, 'result_sha_mismatch')
+    res = json.loads(raw)
+    if res.get('publication') is not False or res.get('root_activation_changed') is not False:
+        raise Refuse(409, 'stage_not_private')
+    if res.get('ledger_complete') is not True or res.get('ledger_error'):
+        raise Refuse(409, 'ledger_incomplete')
+    if res.get('original_rule_sha256') != PRODUCER_SHA:
+        raise Refuse(409, 'producer_sha_mismatch')
+    p = res.get('native_price')
+    if type(p) is not int or p <= 0:
+        raise Refuse(409, 'native_price_absent')
+    if not (stage / 'price_reader.py').is_file() or sha256((stage / 'price_reader.py').read_bytes()) != READER_SHA:
+        raise Refuse(409, 'reader_sha_mismatch')
+    inv = _json(stage / 'authenticated_inventory_private.json', 'inventory_unavailable')
+    units = [u for u in inv.get('raw', {}).get('units', []) if u.get('unit') == UNIT]
+    if len(units) != 1 or units[0].get('sku') != SKU or units[0].get('grade') != GRADE:
+        raise Refuse(409, 'exact_unit_grade_unavailable')
+    fresh = res.get('fresh_runtime_handoff_cost_check')
+    if not isinstance(fresh, dict):
+        raise Refuse(409, 'fresh_cost_check_missing')
+    parts = [Decimal(str(fresh[k])) for k in ('acquisition_paid_plus_gas', 'due_upper', 'future_storage_upper')]
+    upper = Decimal(str(res.get('cost_upper')))
+    if sum(parts) != upper:
+        raise Refuse(409, 'cost_upper_not_recomputable')
+    if p < math.ceil(upper):                      # integral ceiling: conservative representation only
+        raise Refuse(409, 'native_price_below_cost_upper')
+    cap = _json(stage / 'adaptive_price_bounds.json', 'bounds_unavailable').get('max_policy_age_seconds')
+    fetched = inv.get('fetched_at')
+    if not isinstance(cap, (int, float)) or not isinstance(fetched, (int, float)):
+        raise Refuse(409, 'ttl_source_missing')
+    native_expiry = fetched + cap                 # source age is NEVER refreshed
+    if now >= native_expiry:
+        raise Refuse(409, 'native_candidate_stale')
+    if consume(stage, SKU) != p:
+        raise Refuse(409, 'original_reader_did_not_consume_native_p')
+    return {'pointer': ptr, 'pointer_sha256': sha256(cfg.pointer_path.read_bytes()), 'stage': str(stage),
+            'result_sha256': ptr['result_sha256'], 'native_price': p, 'native_basis': res.get('native_basis'),
+            'cost_upper_exact': str(upper), 'cost_parts_exact': {k: str(fresh[k]) for k in fresh},
+            'cost_upper_integral_ceiling': math.ceil(upper), 'ttl_expires_at': min(native_expiry, now + cap),
+            'ttl_cap_seconds': cap}
+
+
+def strict_loads(text):
+    def pairs(ps):
+        keys = [k for k, _ in ps]
+        if len(keys) != len(set(keys)):
+            raise Reject('duplicate_key')
+        return dict(ps)
+    if not isinstance(text, str):
+        raise Reject('reply_not_text')
+    try:
+        return json.loads(text.strip(), object_pairs_hook=pairs)
+    except Reject:
+        raise
+    except ValueError:
+        raise Reject('reply_not_strict_json')
+
+
+def validate(obj, facts):
+    if not isinstance(obj, dict) or obj.get('action') != 'reply' or not isinstance(obj.get('args'), dict):
+        raise Reject('not_reply_action')
+    a = obj['args']
+    if a.get('to') != facts['nonce']:
+        raise Reject('wrong_to')
+    if a.get('state') != 'completed':
+        raise Reject('not_completed')
+    d = a.get('data')
+    if not isinstance(d, dict) or set(d) != DATA_KEYS:
+        raise Reject('data_keys')
+    if d['nonce'] != facts['nonce'] or d['input_digest'] != facts['input_digest']:
+        raise Reject('nonce_or_input_digest')
+    if (d['unit'], d['sku'], d['grade']) != (UNIT, SKU, GRADE):
+        raise Reject('unit_sku_grade')
+    if d['decision'] == 'HOLD':
+        if d['price_credits'] is not None:
+            raise Reject('hold_with_price')
+        return 'hold', None
+    if d['decision'] != 'SELECT_P':
+        raise Reject('decision')
+    if type(d['price_credits']) is not int or d['price_credits'] != facts['native_price']:
+        raise Reject('price_mismatch')
+    return 'selected_native_p', d['price_credits']
+
+
+def verify_sealed(path, cfg):
+    m = json.loads(Path(path).read_bytes())
+    body, mac = m.get('body'), m.get('hmac')
+    if not (isinstance(body, dict) and isinstance(mac, str)
+            and hmac.compare_digest(hmac.new(_key(cfg), canon(body), hashlib.sha256).hexdigest(), mac)):
+        raise ValueError('seal_invalid')
+    raw = body.get('raw_model_reply')
+    if raw is not None and sha256(raw.encode('utf-8')) != body.get('raw_model_reply_sha256'):
+        raise ValueError('raw_reply_changed')
+    return body
+
+
+def run(svc, cfg, consume=original_reader_price):
+    if not _LOCK.acquire(blocking=False):
+        return 409, {'ok': False, 'error': 'native_offer_in_progress'}
+    try:
+        key = _key(cfg)
+        now = svc.clock()
+        try:
+            cand = load_candidate(cfg, now, consume)
+        except Refuse as e:
+            return e.code, {'ok': False, 'error': e.error}
+        nonce = 'no-' + secrets.token_hex(16)
+        ptr = cand['pointer']
+        facts = {'nonce': nonce, 'unit': UNIT, 'sku': SKU, 'grade': GRADE, 'native_price': cand['native_price'],
+                 'native_basis': cand['native_basis'], 'cost_upper_exact': cand['cost_upper_exact'],
+                 'cost_parts_exact': cand['cost_parts_exact'],
+                 'cost_upper_integral_ceiling': cand['cost_upper_integral_ceiling'],
+                 'eligible_sequences': ptr.get('eligible_sequences'), 'coverage': ptr.get('coverage'),
+                 'own_alias_count': len(ptr.get('own_aliases') or []), 'ttl_expires_at': cand['ttl_expires_at'],
+                 'provenance': 'frozen Market-authored native rule output; this reply is a selection, not pricing',
+                 'executor_constraint': EXECUTOR}
+        facts['input_digest'] = sha256(canon(facts))
+        try:                                   # once-only per candidate, durable BEFORE inference; never retried
+            _write_once(cfg.out_dir / 'attempts' / (cand['result_sha256'] + '.json'), {'nonce': nonce})
+        except FileExistsError:
+            return 409, {'ok': False, 'error': 'candidate_already_attempted'}
+        _write_once(cfg.out_dir / 'intents' / (nonce + '.json'),
+                    {'nonce': nonce, 'facts': facts, 'candidate_stage': cand['stage'],
+                     'pointer_sha256': cand['pointer_sha256'], 'publication_allowed': False})
+        system = svc.kit.WORLD + '\n\n' + svc.kit.FORMAT
+        user = INSTRUCTIONS + FACTS_MARK + canon(facts).decode('utf-8')
+        text, err, reason, outcome, price = None, None, None, None, None
+        try:
+            text = svc.model.complete([{'role': 'system', 'content': system}, {'role': 'user', 'content': user}],
+                                      max_tokens=MAX_TOKENS, timeout=MODEL_DEADLINE_S)
+        except Exception as e:
+            err, outcome = {'class': type(e).__name__, 'message': str(e)[:500]}, 'model_error'
+        if outcome is None:
+            try:
+                outcome, price = validate(strict_loads(text), facts)
+            except Reject as e:
+                outcome, reason = 'rejected', str(e)
+        body = {'schema': SCHEMA, 'outcome': outcome, 'reason': reason, 'server_nonce': nonce,
+                'input_digest': facts['input_digest'], 'issued_at': now, 'ttl_expires_at': cand['ttl_expires_at'],
+                'ttl_cap_seconds': cand['ttl_cap_seconds'], 'native_price': cand['native_price'],
+                'selected_price': price, 'unit': UNIT, 'sku': SKU, 'grade': GRADE,
+                'raw_model_reply': text if isinstance(text, str) else None,
+                'raw_model_reply_sha256': sha256(text.encode('utf-8')) if isinstance(text, str) else None,
+                'raw_error': err, 'model_calls': 1, 'replay': 0,
+                'system_sha256': sha256(system.encode('utf-8')), 'user_sha256': sha256(user.encode('utf-8')),
+                'candidate': {'stage': cand['stage'], 'result_sha256': cand['result_sha256'],
+                              'pointer_sha256': cand['pointer_sha256'], 'producer_sha256': PRODUCER_SHA,
+                              'reader_sha256': READER_SHA},
+                'publication': False, 'activation': False, 'gates': {g: 0 for g in ZERO_GATES}}
+        _write_once(cfg.out_dir / 'sealed' / (nonce + '.json'),
+                    {'body': body, 'hmac': hmac.new(key, canon(body), hashlib.sha256).hexdigest()})
+        code = {'selected_native_p': 200, 'hold': 200, 'rejected': 422, 'model_error': 502}[outcome]
+        return code, {'ok': code == 200, 'outcome': outcome, 'nonce': nonce, 'reason': reason}
+    finally:
+        _LOCK.release()

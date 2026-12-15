@@ -1,0 +1,36 @@
+test_authentic_binding_positive_and_negative_controls (__main__.RefundTests.test_authentic_binding_positive_and_negative_controls) ... ok
+test_boolean_chain_and_payment_values_are_not_exact_integers (__main__.RefundTests.test_boolean_chain_and_payment_values_are_not_exact_integers) ... 
+  test_boolean_chain_and_payment_values_are_not_exact_integers (__main__.RefundTests.test_boolean_chain_and_payment_values_are_not_exact_integers) (field='value_wei') ... FAIL
+  test_boolean_chain_and_payment_values_are_not_exact_integers (__main__.RefundTests.test_boolean_chain_and_payment_values_are_not_exact_integers) (field='chain_id') ... FAIL
+test_calldata_is_bound_to_signed_sale_not_claimant (__main__.RefundTests.test_calldata_is_bound_to_signed_sale_not_claimant) ... ok
+test_concurrent_writers_reserve_once (__main__.RefundTests.test_concurrent_writers_reserve_once) ... ok
+test_defect_predating_sale_requires_review (__main__.RefundTests.test_defect_predating_sale_requires_review) ... ok
+test_durable_partial_replay_unknown_and_signed_intent (__main__.RefundTests.test_durable_partial_replay_unknown_and_signed_intent) ... ok
+test_evidence_id_conflict_survives_restart (__main__.RefundTests.test_evidence_id_conflict_survives_restart) ... ok
+test_intent_is_immutable_and_required_before_observation (__main__.RefundTests.test_intent_is_immutable_and_required_before_observation) ... ok
+test_metadata_is_not_identity_and_boolean_amount_rejected (__main__.RefundTests.test_metadata_is_not_identity_and_boolean_amount_rejected) ... ok
+test_missing_verifier_fails_closed (__main__.RefundTests.test_missing_verifier_fails_closed) ... ok
+test_offline_cli_never_accepts_input_verifier_claims (__main__.RefundTests.test_offline_cli_never_accepts_input_verifier_claims) ... ok
+test_partial_refunds_fit_total_but_never_release_unknown (__main__.RefundTests.test_partial_refunds_fit_total_but_never_release_unknown) ... ok
+test_source_handle_is_authenticated (__main__.RefundTests.test_source_handle_is_authenticated) ... ok
+
+======================================================================
+FAIL: test_boolean_chain_and_payment_values_are_not_exact_integers (__main__.RefundTests.test_boolean_chain_and_payment_values_are_not_exact_integers) (field='value_wei')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\strategy_candidate\refunds\test_refunds.py", line 204, in test_boolean_chain_and_payment_values_are_not_exact_integers
+    self.assertNotEqual(evaluate(changed, verify)['disposition'], 'eligible_proposal')
+AssertionError: 'eligible_proposal' == 'eligible_proposal'
+
+======================================================================
+FAIL: test_boolean_chain_and_payment_values_are_not_exact_integers (__main__.RefundTests.test_boolean_chain_and_payment_values_are_not_exact_integers) (field='chain_id')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\strategy_candidate\refunds\test_refunds.py", line 204, in test_boolean_chain_and_payment_values_are_not_exact_integers
+    self.assertNotEqual(evaluate(changed, verify)['disposition'], 'eligible_proposal')
+AssertionError: 'eligible_proposal' == 'eligible_proposal'
+
+----------------------------------------------------------------------
+Ran 13 tests in 0.335s
+
+FAILED (failures=2)

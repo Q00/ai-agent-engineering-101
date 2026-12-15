@@ -1,0 +1,30 @@
+{
+  "cases": [
+    {
+      "case": "amend_nonce",
+      "rejection": "batch signer: global: actual nonce already used by another route",
+      "sign_calls": 0,
+      "payment_calls": 0,
+      "intent_rows": 0,
+      "unresolved": 1
+    },
+    {
+      "case": "key_failure",
+      "rejection": "fixture_sign_failure",
+      "sign_calls": 1,
+      "payment_calls": 0,
+      "intent_rows": 1,
+      "unresolved": 1
+    },
+    {
+      "case": "wrong_signer",
+      "rejection": "signed transaction does not match the signer; do not broadcast",
+      "sign_calls": 1,
+      "payment_calls": 0,
+      "intent_rows": 1,
+      "unresolved": 1
+    }
+  ],
+  "all_original_assertions_retained": true,
+  "record_decision_exact_source_unchanged": true
+}

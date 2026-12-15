@@ -1,0 +1,59 @@
+{
+  "schema": "frame-parser-fix-receipt-v1",
+  "author_model": "claude-opus-5-5",
+  "test_command": [
+    "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.venv\\Scripts\\python.exe",
+    "-m",
+    "unittest",
+    "-v",
+    "test_decision_transport"
+  ],
+  "python": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.venv\\Scripts\\python.exe",
+  "returncode": 0,
+  "result_tail": [
+    "Ran 37 tests in 1.403s",
+    "",
+    "OK"
+  ],
+  "tests_ran": "Ran 37 tests in 1.403s",
+  "source_sha256_before": {
+    "decision_transport_launch.py": "adaf5924e3644b4b3d46c4d34656b0e0d17a0893fc52ace76961dc65534d4d83",
+    "test_decision_transport.py": "5252597bb1a4a2de1a90a7c5d8a843252b27986669e9c99c7ae3ac48d1b1a754"
+  },
+  "source_sha256_after": {
+    "decision_transport_launch.py": "ed305703bfd88483b488ac57d713200786576e3b91a07471054f5148ca3081f0",
+    "test_decision_transport.py": "8171a3c4783d4af1761af54fb831444c831e444503265aefa530ca555300919f"
+  },
+  "fixtures_sha256": "905b4d61b41e17b41878c077f7ae7bb0be5655f12af78360b53cdf054d74607e",
+  "captures_sha256_before": {
+    "od-ea814efdadeabb71ef22d4069cf38d6e.json": "1c7fb7b51de1688ac8f577fac868ed9e7dd400b617b6b6b53e2cbbf16dd1ee50",
+    "od-37e747ea12353ce8ab5c22074eeeb381.json": "c82696cd0995db842c6d3110ed5d4c40b24505965dcb531aa674869ea5d8723c"
+  },
+  "captures_sha256_after": {
+    "od-ea814efdadeabb71ef22d4069cf38d6e.json": "1c7fb7b51de1688ac8f577fac868ed9e7dd400b617b6b6b53e2cbbf16dd1ee50",
+    "od-37e747ea12353ce8ab5c22074eeeb381.json": "c82696cd0995db842c6d3110ed5d4c40b24505965dcb531aa674869ea5d8723c"
+  },
+  "captures_unchanged": true,
+  "gate": "parent_pending",
+  "deployment": "none",
+  "live_http_model_db_actions": "No live model/HTTP/DB writes; offline models mocked and DBs temporary",
+  "approved_or_run": false,
+  "scope": [
+    "decision_transport_launch.py",
+    "test_decision_transport.py",
+    "FRAME_PARSER_FIX_*"
+  ],
+  "test_cwd": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565",
+  "source_manifest_sha256": "7c208475e2bd110390b2087f52740ff3fb569180f1da16c8b65454f4843edffc",
+  "author_execution": {
+    "model": "claude-opus-5-5",
+    "session_id": "a82a9d45-5fd1-48c2-a43c-fc50ed0f8f73",
+    "initial_max_turns": 10,
+    "correction_max_turns": 2,
+    "turn_limit_exception": "initial source patch artifacts required Hermes application; correction used 2 additional turns; disclosed, not claimed 10-turn compliant",
+    "reported_cumulative_cost_usd": 1.04806,
+    "source_authorship": "Opus patch artifact applied by Hermes; correction source edits by Opus"
+  },
+  "initial_issue": "default Python lacked eth_account; actual repository .venv used for final tests",
+  "optional_stage1_readiness": "deferred per user allowance; see FRAME_PARSER_FIX_HANDOFF.ko.md"
+}

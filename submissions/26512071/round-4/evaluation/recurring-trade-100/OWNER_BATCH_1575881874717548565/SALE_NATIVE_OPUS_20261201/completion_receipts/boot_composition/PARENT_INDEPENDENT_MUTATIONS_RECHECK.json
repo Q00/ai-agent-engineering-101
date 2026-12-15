@@ -1,0 +1,60 @@
+{
+  "timestamp": "2026-12-01T11:17:05.970209",
+  "tests": [
+    {
+      "case": "baseline",
+      "admitted": true,
+      "reason": null,
+      "model_calls": 0
+    },
+    {
+      "case": "fabricated_sequences",
+      "admitted": false,
+      "reason": "eligible_sequences_mismatch",
+      "model_calls": 0
+    },
+    {
+      "case": "fabricated_basis",
+      "admitted": false,
+      "reason": "native_guard_metadata_mismatch",
+      "model_calls": 0
+    },
+    {
+      "case": "failed_inventory",
+      "admitted": false,
+      "reason": "inventory_capture_failed",
+      "model_calls": 0
+    },
+    {
+      "case": "negative_cost",
+      "admitted": false,
+      "reason": "cost_goods_cost_absent",
+      "model_calls": 0
+    },
+    {
+      "case": "negative_cost_price10000",
+      "admitted": false,
+      "reason": "cost_goods_cost_absent",
+      "model_calls": 0
+    },
+    {
+      "case": "invalid_cert",
+      "admitted": false,
+      "reason": "market_certificate_rejected",
+      "model_calls": 0
+    },
+    {
+      "case": "expired_goods",
+      "admitted": false,
+      "reason": "unit_expired",
+      "model_calls": 0
+    }
+  ],
+  "source_unchanged": true,
+  "source_sha256": {
+    "native_offer_approval.py": "f50392a0e87147ffe5d46503bf5d965b918c49552bf37e0a72e5de300f520593",
+    "native_candidate_evidence.py": "5e9f9e9cc4c3192a230265c173c9dd93dffccd59b18ac46357cef8207ad499af",
+    "sale_service.py": "43dd20a0d27d9e452f15a8e8a0604c5ad7e5844045a5bd8771b0024d11ee69a6",
+    "decision_transport_launch.py": "988f755a362ff34832d08b6457b7743e9cbf6b52a95bcaff3d6068d7b7169a85"
+  }
+}

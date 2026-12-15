@@ -1,0 +1,29 @@
+[
+  {
+    "args": [
+      "--init"
+    ],
+    "exit": 0,
+    "output": "{\n \"runtime_sha_now\": \"d64e1753ee98b94914cb2f2e3cebf6791de1cdd1703ea1cf1ff42c55ab454f83\",\n \"already_patched\": false,\n \"post_sha\": \"c362837df755c1d2df974b4d0a5eb33773104b66e1f7ab7ec990379c36ffebc7\",\n \"guard_sha256\": \"9672cf7f8112053b03180c9f7c36adcd1462773c7dccb89386d0174c40331c70\",\n \"pilot_sha256\": \"854c484e030cbb714529905bd3d063215304c62e392c3c886af812cb1abb148d\",\n \"init_id\": \"b397ff3d0306fe625358c5f0e9844db3\",\n \"snapshot\": {\n  \"status\": \"UNINITIALIZED\",\n  \"intents\": [],\n  \"spent_wei\": 0,\n  \"remaining_wei\": 50000000000000000000,\n  \"unresolved\": [],\n  \"note\": \"informational only; admission requires parent initialize() + activation\"\n }\n}\n",
+    "stderr": ""
+  },
+  {
+    "args": [
+      "--apply"
+    ],
+    "exit": 0,
+    "output": "{\n \"runtime_sha_now\": \"d64e1753ee98b94914cb2f2e3cebf6791de1cdd1703ea1cf1ff42c55ab454f83\",\n \"already_patched\": false,\n \"post_sha\": \"c362837df755c1d2df974b4d0a5eb33773104b66e1f7ab7ec990379c36ffebc7\",\n \"guard_sha256\": \"9672cf7f8112053b03180c9f7c36adcd1462773c7dccb89386d0174c40331c70\",\n \"pilot_sha256\": \"854c484e030cbb714529905bd3d063215304c62e392c3c886af812cb1abb148d\",\n \"init_id\": \"b397ff3d0306fe625358c5f0e9844db3\",\n \"snapshot\": {\n  \"intents\": [],\n  \"spent_wei\": 0,\n  \"remaining_wei\": 50000000000000000000,\n  \"unresolved\": []\n },\n \"applied\": true\n}\n",
+    "stderr": ""
+  },
+  {
+    "args": [
+      "--accept",
+      "safe_supply_demand",
+      "generic_sku_checkout",
+      "Ge7c7a1f6:goods:20000"
+    ],
+    "exit": 0,
+    "output": "{\n \"runtime_sha_now\": \"c362837df755c1d2df974b4d0a5eb33773104b66e1f7ab7ec990379c36ffebc7\",\n \"already_patched\": true,\n \"post_sha\": \"c362837df755c1d2df974b4d0a5eb33773104b66e1f7ab7ec990379c36ffebc7\",\n \"guard_sha256\": \"9672cf7f8112053b03180c9f7c36adcd1462773c7dccb89386d0174c40331c70\",\n \"pilot_sha256\": \"854c484e030cbb714529905bd3d063215304c62e392c3c886af812cb1abb148d\",\n \"init_id\": \"b397ff3d0306fe625358c5f0e9844db3\",\n \"snapshot\": {\n  \"intents\": [],\n  \"spent_wei\": 0,\n  \"remaining_wei\": 50000000000000000000,\n  \"unresolved\": []\n },\n \"activation\": {\n  \"schema\": \"demand-pilot-parent-activation-v1\",\n  \"mandate_id\": \"demand-led-small-lot-50-v1\",\n  \"accepted\": true,\n  \"init_id\": \"b397ff3d0306fe625358c5f0e9844db3\",\n  \"guard_sha256\": \"9672cf7f8112053b03180c9f7c36adcd1462773c7dccb89386d0174c40331c70\",\n  \"pilot_sha256\": \"854c484e030cbb714529905bd3d063215304c62e392c3c886af812cb1abb148d\",\n  \"executor_logic_sha256\": [\n   \"aac93bf268c9b86a895ab774a9cc036de656efe6cdcab82f1636ff1ce7a4aea6\"\n  ],\n  \"checkout_registry\": {\n   \"Ge7c7a1f6\": {\n    \"tool\": \"generic_sku_checkout\",\n    \"logic_sha256\": \"8646abc77848b0627dbc58e635a63e6494a6fae901046fa508d3ff4dbba1598a\",\n    \"price_credits\": 20000,\n    \"journal_id\": \"dj_b036f2fb978e37827517225de2c4c331\",\n    \"kind\": \"goods\"\n   }\n  }\n },\n \"loads\": true\n}\n",
+    "stderr": ""
+  }
+]

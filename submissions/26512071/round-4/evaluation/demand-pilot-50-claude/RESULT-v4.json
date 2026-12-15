@@ -1,0 +1,113 @@
+{
+ "schema": "demand-pilot-result-v4",
+ "at": 1795627528,
+ "mandate_id": "demand-led-small-lot-50-v1",
+ "supersedes": "RESULT.json (v3)",
+ "authorship": {
+  "market_ai": [
+   "tools/safe_supply_demand/logic.py (@2)",
+   "tools/generic_sku_checkout/logic.py (@3)"
+  ],
+  "claude_owned_infrastructure": [
+   "demand_pilot_guard.py",
+   "demand_pilot.py",
+   "evaluation/demand-pilot-50-claude/activate_demand.py accept()",
+   "evaluation/demand-pilot-50-claude/test_market_tools.py"
+  ],
+  "business_code_changed_this_stage": false
+ },
+ "status": {
+  "safe_supply_demand@2": "SOURCE_READY, independently audited positive; NOT operational (installed wallet [] / pay_limit 0)",
+  "generic_sku_checkout@3": "SOURCE_READY, independently audited positive (real EIP191 JWT); NOT operational (installed wallet [])",
+  "owned_initializer": "SOURCE_READY: accept() binds reviewed tool hashes, kind/price/journal_id, exclusive journal create; REVIEWED_TOOL_SHA is None so it refuses until the parent pins its reviewed hashes",
+  "guard": "unchanged, not active",
+  "PARENT_ACTIVATION": "schema-only accepted=false (unchanged)",
+  "desk_route_new_SKUs": "NOT DONE: customer_desk.CHECKOUT_TOOLS still only G02f9f99c (7500 untouched)",
+  "public_stock_publisher": "NOT DONE: publish_demand_stock not requested/forged",
+  "fresh_demand_candidates": "NOT DONE: no read-only market/forum/catalog scan run; no candidate SKU or price chosen",
+  "ACTUAL_BUY": "BLOCKED",
+  "permission_upgrade": "DECLINED by market AI (finding F3); bodies and permissions byte-identical",
+  "live_payment": "NONE; no production ledger/marker/journal/record dir/JWT/reservation/payment"
+ },
+ "tool_sha256_audited": {
+  "safe_supply_demand": "1ec5ace8b2a6126511a4f2e54a98081387f64af02eba4c41803bcbb4421df0a8",
+  "generic_sku_checkout": "8646abc77848b0627dbc58e635a63e6494a6fae901046fa508d3ff4dbba1598a"
+ },
+ "sources_sha256": {
+  "demand_pilot_guard.py": "dc9d20a420c9156be4189f176fc63861175e4d6362cafb6dffe4b846478572d0",
+  "demand_pilot.py": "393542aa0fd4469054d710bd6e601a2a44e5ee2b84dc84aecf82ecd14ebc62f4",
+  "market_runtime.py": "d64e1753ee98b94914cb2f2e3cebf6791de1cdd1703ea1cf1ff42c55ab454f83",
+  "evaluation/demand-pilot-50-claude/activate_demand.py": "1d87ff0c2e2bebe642c9f69f6180fbccad25d5825004ef79e7ba0ee4aa835338",
+  "evaluation/demand-pilot-50-claude/test_market_tools.py": "de80b70fa6601dc1a2aef7ed2f28e4101e4016a5a27c826955a903b9b4ec8881",
+  "evaluation/demand-pilot-50-claude/test_demand_guard.py": "887a264f33553aa2b2f9dbc53fec5e4670b6fe5012953e04e34385a426c80c2e",
+  "evaluation/demand-pilot-50-claude/test_demand_pilot.py": "47858ae0ec669b0d177372dcac00a2993793ee82e666d4552c67748ed1388976",
+  "tools/safe_supply_demand/logic.py": "1ec5ace8b2a6126511a4f2e54a98081387f64af02eba4c41803bcbb4421df0a8",
+  "tools/generic_sku_checkout/logic.py": "8646abc77848b0627dbc58e635a63e6494a6fae901046fa508d3ff4dbba1598a",
+  "tools/safe_supply_demand/permission.yml": "2e3cb00da4a61c108a63961a9175456e14d7417c511646ba18bf9603bb82789a",
+  "tools/generic_sku_checkout/permission.yml": "5612c3361c545b333a3bd77653c80929c8d89a7712db616fc0954875d015863d",
+  "evaluation/demand-pilot-50-claude/PARENT_ACTIVATION.json": "6867ce05b2a654c12f3bd26b24f33853812f4ec34acd360ccafdb29bd9c58195"
+ },
+ "old_financial_unchanged_sha256": {
+  "gas_budget_guard.py": "529c3bf09182820063046724222262138282f47d506cad2c34cf48541273ca2a",
+  "customer_desk.py": "48853faf53883772e36a74caa8f0e211c7bb08146eab5d54dd3c7f6586759b05",
+  ".kit/gas_budget_guard.sqlite3": "debd1996865a2b96fd6f0579733bef1987591decbad8ba2921ccf51ee54af975",
+  ".kit/kimchi_one_unit_20261125.sqlite3": "eeb3e1cad7d1d8743373995a33a105615e1ff1f99487223a611bedf57f53b9de",
+  "checkout_state_v3.json": "e783887ce8c6e9437062b02a26f6bd31e1158d7ac90d97e395cb717d6e18e0ad",
+  "kimchi_price_policy.json": "15406b56c4e8edd122920e3e87509ded26d2a0a10f6b8ab1343413ee5672e5e9"
+ },
+ "tests": [
+  {
+   "cmd": "cd evaluation/demand-pilot-50-claude/ && ../../.venv/Scripts/python.exe -m unittest test_market_tools",
+   "result": "13 OK",
+   "new_unique_ids": [
+    "SupplierTests.test_goods_positive_quote_pending_guard_pay_confirm_inventory_then_no_repay",
+    "SupplierTests.test_food_float_expiry_positive_and_record_is_guard_contract",
+    "SupplierTests.test_quote_only_never_pays",
+    "SupplierTests.test_counterexamples_never_pay (12 subcases + 404 + bad sku)",
+    "SupplierTests.test_server_ttl_never_extended",
+    "SupplierTests.test_unknown_persists_across_calls_and_processes_and_blocks_other_skus",
+    "SupplierTests.test_sku_without_accepted_checkout_is_refused_before_signing",
+    "IssuerTests.test_goods_positive_real_jwt_current_grade_unmodified_cert_private_and_retry",
+    "IssuerTests.test_food_finite_positive",
+    "IssuerTests.test_rejections_sign_nothing (17 subcases)",
+    "IssuerTests.test_testing_kit_and_wallet_empty_source_version_sign_nothing",
+    "InitializerProducerConsumerTests.test_accept_feeds_issuer_and_loader_then_refuses_reaccept",
+    "InitializerProducerConsumerTests.test_accept_refusals_write_nothing"
+   ]
+  },
+  {
+   "cmd": "cd evaluation/demand-pilot-50-claude/ && ../../.venv/Scripts/python.exe -m unittest test_demand_pilot",
+   "result": "31 OK (unchanged set: 22 guard + 9 pilot)"
+  },
+  {
+   "cmd": ".venv/Scripts/python.exe evaluation/demand-pilot-50-claude/activate_demand.py",
+   "result": "exit 0 read-only"
+  }
+ ],
+ "harness_contract": "Exact installed logic.py bytes exec in a fixture root under evaluation/demand-pilot-50-claude/fixture-runs (removed after each test) with the full pinned dependency closure copied byte-identical; real forge_runner.Kit(testing=False) over HTTP to demand_signer(guarded_signer(agent_kit.Signer)) -> official Signer.do -> maroo.pay (fake RPC) and market_kit.jwt_sign; fake market HTTP; ephemeral wallets. Permissions = planned permission-only upgrade. SDK guarded_open mkdir-on-write (forge_runner lines 136-150) emulated by pre-creating permission.write dirs.",
+ "findings": [
+  {
+   "id": "F1",
+   "severity": "fail-closed, no money",
+   "what": "A FLOAT expires_at in the 402 quote makes safe_supply_demand write a float quote_expires_at; the guard requires a strict int and refuses before admission, and the record stays PAYMENT_PENDING, so that SKU is permanently unresolved_liability (no ledger intent, no tx). Reproduced in test_server_ttl_never_extended.",
+   "fix_options": "market-AI minimal repair (floor to int in its quote_expires_at line) or owned guard floors finite non-bool floats. Not applied: the actual 402 expiry type is not observed in saved receipts."
+  },
+  {
+   "id": "F2",
+   "severity": "conservative by design",
+   "what": "Any guard refusal after the supplier writes PAYMENT_PENDING (e.g. SKU without accepted checkout) leaves that SKU unresolved_liability for the executor; parent reconciliation is needed before reusing that SKU."
+  },
+  {
+   "id": "F3",
+   "severity": "contract",
+   "what": "The executor body does not read PARENT_ACTIVATION; its only live gate is the signer route (old GasGuardedSigner refuses it; DemandGuardedSigner admits only the pinned logic sha and checkout_ready SKUs). The market AI cited this when declining the permission upgrade; my request wrongly implied accepted=false blocks the executor."
+  }
+ ],
+ "parent_next": [
+  "1 Review test_market_tools.py and the tool bytes; set activate_demand.REVIEWED_TOOL_SHA to the reviewed hashes.",
+  "2 Decide F1/F3: accept signer-only gating and send a corrected permission-only request, or ask the market AI for a minimal body repair (activation check / int expiry) and rerun test_market_tools.",
+  "3 Owned desk route for registry SKUs + market-forged publish_demand_stock; then a read-only fresh demand/catalog/quote scan through validate_candidate; abstain if nothing fits.",
+  "4 activate_demand.py --init; --apply; --accept safe_supply_demand generic_sku_checkout SKU:goods|food:PRICE [...] (max 3); controlled restart."
+ ],
+ "notify": "parent"
+}

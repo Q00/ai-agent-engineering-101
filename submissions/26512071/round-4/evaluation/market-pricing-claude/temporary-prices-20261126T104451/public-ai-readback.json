@@ -1,0 +1,54 @@
+{
+  "result": {
+    "task": {
+      "id": "9c92990e-b46d-45e5-a666-67b970526e6c",
+      "contextId": "2781bd96-b82f-4a51-821f-905f8eff98bf",
+      "status": {
+        "state": "TASK_STATE_INPUT_REQUIRED",
+        "message": {
+          "messageId": "d3c8b4d8-82b4-4ef9-83ee-6d9c8a1260dc",
+          "contextId": "2781bd96-b82f-4a51-821f-905f8eff98bf",
+          "taskId": "9c92990e-b46d-45e5-a666-67b970526e6c",
+          "role": "ROLE_AGENT",
+          "parts": [
+            {
+              "text": "요청하신 총각김치 2kg과 크리넥스 35mX24롤이 모두 있습니다. 구매나 예약 없이 현재 정보를 안내해 드립니다.\n[확인된 조건] 한상궁김치 총각김치 2kg/단단한 알타리 무김치 1개 / 7375 credits / 등급 C, 남은 기한 약 28.9시간\n[확인된 조건] 크리넥스 3겹 데코&소프트 와이드 35mX24롤 1개 / 9692 credits / 등급 C"
+            }
+          ]
+        },
+        "timestamp": "2026-11-26T01:46:55.967269Z"
+      },
+      "artifacts": [
+        {
+          "artifactId": "4675dab0-dd84-4f31-80cd-f492ab1df771",
+          "name": "data",
+          "parts": [
+            {
+              "data": {
+                "desk": "ai"
+              }
+            }
+          ]
+        }
+      ],
+      "history": [
+        {
+          "messageId": "6023a8eb8c4f496499290f4e4e97d4b5",
+          "contextId": "2781bd96-b82f-4a51-821f-905f8eff98bf",
+          "taskId": "9c92990e-b46d-45e5-a666-67b970526e6c",
+          "role": "ROLE_USER",
+          "parts": [
+            {
+              "text": "[운영 가격 확인: 구매 아님] 총각김치 2kg와 크리넥스 35mX24롤의 현재 판매가격과 등급만 알려주세요. 구매·예약·체크아웃은 요청하지 않습니다."
+            }
+          ],
+          "metadata": {
+            "from": "owner-temporary-price-readback"
+          }
+        }
+      ]
+    }
+  },
+  "id": 1,
+  "jsonrpc": "2.0"
+}

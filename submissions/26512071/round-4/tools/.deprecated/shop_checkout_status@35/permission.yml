@@ -1,0 +1,14 @@
+name: shop_checkout_status
+description: SKU 식별자를 canonical 대소문자로 보존해 고객 요청을 라우팅합니다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [adoption_claim.json, adoption_claim.lock, adoption_claim.json.tmp, kimchi_checkout_state_v1.json, kimchi_checkout_state_v1.json.tmp, kimchi_checkout_state_v1.json.lock]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 180
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 35
+replaces: shop_checkout_status@34

@@ -1,0 +1,46 @@
+{
+  "at": 1795748457.9527721,
+  "status": "REJECTED_NOT_COMPLETE",
+  "manifest_files": 55,
+  "manifest_mismatches": [],
+  "protected_source_drift": [],
+  "actual_author_events": {
+    "author": {
+      "actual_models": [
+        "claude-opus-5-5"
+      ],
+      "results": [
+        {
+          "subtype": "error_max_turns",
+          "num_turns": 36,
+          "is_error": true,
+          "total_cost_usd": 1.6164974000000003
+        }
+      ]
+    },
+    "correction": {
+      "actual_models": [
+        "claude-opus-5-5"
+      ],
+      "results": [
+        {
+          "subtype": "success",
+          "num_turns": 30,
+          "is_error": false,
+          "total_cost_usd": 1.5685027999999999
+        }
+      ]
+    }
+  },
+  "same_official_quote_bridge_verified": false,
+  "real_payment": false,
+  "candidate_integrated": false,
+  "independent_counterexamples": "INDEPENDENT_DRIVER_READBACK.json",
+  "phase_fixture_rejected": {
+    "empty_dependency_pins_returns_authorized": true,
+    "reason": "실제 production activation loader를 호출하지 않는 병렬 fixture 판정기. assertFalse(... and False)는 항진식. phase5/5는 실제 activation 호환성 검증 아님."
+  },
+  "immutable_fixture_limit": "현재 live journal snapshot만 저장. 원래 영향받은 두 native 테스트를 immutable snapshot에서 실행하지 않았으므로 완전한 반례 검증 아님.",
+  "vertical_scope": "공식 forge_runner.Kit/guard와 local FakeRPC signer stub. 실제 전체 worker/Signer→chain 성공 검증 아님. driver exit0은 관측 성공일 뿐. 지불은 모두 fake.",
+  "next_gate": "부모가 새 demand_bound_restock_100 v2를 운영에서 격리/거부한 뒤에 후속 수정. 기존 cron 복구/activation/release는 부모 전담. 현재 배포 거절 유지."
+}

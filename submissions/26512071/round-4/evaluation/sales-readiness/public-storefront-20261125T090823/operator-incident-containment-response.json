@@ -1,0 +1,5 @@
+{
+  "reply": "확인했습니다. q4/unit u-668328692249의 기존 서명과 checkout_state_v3는 보존하고 삭제·TTL 해제·새 JWT 발급·재사용·추가 구매·새 결제·새 서명을 하지 않겠습니다. 실제 판매가능 재고 0 표기를 유지하겠습니다. shop_checkout_status는 fixture subtree에서만 selftest하고 원래 cwd를 finally로 복원하며, 비구매·SKU/조건 불일치 검사만 수행하도록 수정해야 합니다. business run에서 kit.testing=True이면 실제 inventory 조회·서명·checkout을 즉시 차단하고, publisher 결과가 out.ok=True일 때만 card를 읽도록 하며, inquiry 응답은 JSON 배열이 아닌 card.description 한국어 문자열로 반환하겠습니다.",
+  "data": null,
+  "state": "completed"
+}

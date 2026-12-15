@@ -1,0 +1,244 @@
+test_concurrent_lock_never_taken_over (test_sale_activation.Activation.test_concurrent_lock_never_taken_over) ... ERROR
+test_crash_mid_adoption_blocks_until_recover (test_sale_activation.Activation.test_crash_mid_adoption_blocks_until_recover) ... ERROR
+test_duplicate_plan_rejected (test_sale_activation.Activation.test_duplicate_plan_rejected) ... ERROR
+test_executor_exists_with_prepare_apply_start_rollback (test_sale_activation.Activation.test_executor_exists_with_prepare_apply_start_rollback) ... ok
+test_expired_selection_rejected_sign0 (test_sale_activation.Activation.test_expired_selection_rejected_sign0) ... ok
+test_hold_selection_and_tampered_seal_rejected (test_sale_activation.Activation.test_hold_selection_and_tampered_seal_rejected) ... ok
+test_ordinary_failure_mid_adoption_restores (test_sale_activation.Activation.test_ordinary_failure_mid_adoption_restores) ... ERROR
+test_plan_expired_and_mac_rejected (test_sale_activation.Activation.test_plan_expired_and_mac_rejected) ... ERROR
+test_prepare_apply_adopts_reader_data_and_installed_hmc_identical_p (test_sale_activation.Activation.test_prepare_apply_adopts_reader_data_and_installed_hmc_identical_p) ... ERROR
+test_price_drift_in_stage_rejected_before_plan (test_sale_activation.Activation.test_price_drift_in_stage_rejected_before_plan) ... ok
+test_production_start_refuses_undeployed_root_hmc_sign0 (test_sale_activation.Activation.test_production_start_refuses_undeployed_root_hmc_sign0) ... ERROR
+test_root_preimage_mismatch_rejected (test_sale_activation.Activation.test_root_preimage_mismatch_rejected) ... ERROR
+test_source_tamper_after_prepare_rejected_root_unchanged (test_sale_activation.Activation.test_source_tamper_after_prepare_rejected_root_unchanged) ... ERROR
+test_wrong_context_wallet_rejected (test_sale_activation.Activation.test_wrong_context_wallet_rejected) ... ERROR
+
+======================================================================
+ERROR: test_concurrent_lock_never_taken_over (test_sale_activation.Activation.test_concurrent_lock_never_taken_over)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\SALE_ACTIVATION_OPUS_20261201\test_sale_activation.py", line 75, in test_concurrent_lock_never_taken_over
+    p,plan=self.prep();(self.root/sa.LOCK).write_text('{"activation_id":"foreign"}');before=self.snap()
+           ^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\SALE_ACTIVATION_OPUS_20261201\test_sale_activation.py", line 21, in prep
+    return sa.prepare(self.cfg,sealed or self.seal(),self.ctx,self.inv,kw.get('now',self.now),self.key,1,self.out)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\SALE_ACTIVATION_OPUS_20261201\sale_activation.py", line 101, in prepare
+    reader_price, src = ss.provide_price(stage, ss.SKU, ss.UNIT, ss.GRADE, now, mode)  # ORIGINAL reader over exact adopt files
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\sale_service.py", line 152, in provide_price
+    pf = sn.price_facts(root, sku, unit, grade, now)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\sale_native.py", line 122, in price_facts
+    reg = (r['_load'](str(root / REGISTRY)).get('checkout_registry') or {}).get(sku)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "price_reader.py", line 47, in _load
+    with open(path, encoding='utf-8') as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: 'C:\\Users\\qkrgk\\AppData\\Local\\hermes\\cache\\scratch\\tmp02uime6t\\private\\stages\\093f25e9a9d30706429cbcd1341dad97\\evaluation\\demand-pilot-50-claude\\PARENT_ACTIVATION.json'
+
+======================================================================
+ERROR: test_crash_mid_adoption_blocks_until_recover (test_sale_activation.Activation.test_crash_mid_adoption_blocks_until_recover)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\SALE_ACTIVATION_OPUS_20261201\test_sale_activation.py", line 91, in test_crash_mid_adoption_blocks_until_recover
+    p,plan=self.prep();before=self.snap()
+           ^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\SALE_ACTIVATION_OPUS_20261201\test_sale_activation.py", line 21, in prep
+    return sa.prepare(self.cfg,sealed or self.seal(),self.ctx,self.inv,kw.get('now',self.now),self.key,1,self.out)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\SALE_ACTIVATION_OPUS_20261201\sale_activation.py", line 101, in prepare
+    reader_price, src = ss.provide_price(stage, ss.SKU, ss.UNIT, ss.GRADE, now, mode)  # ORIGINAL reader over exact adopt files
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\sale_service.py", line 152, in provide_price
+    pf = sn.price_facts(root, sku, unit, grade, now)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\sale_native.py", line 122, in price_facts
+    reg = (r['_load'](str(root / REGISTRY)).get('checkout_registry') or {}).get(sku)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "price_reader.py", line 47, in _load
+    with open(path, encoding='utf-8') as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: 'C:\\Users\\qkrgk\\AppData\\Local\\hermes\\cache\\scratch\\tmptyo9s0xk\\private\\stages\\bde569fb59a70d34da8ca771454d5851\\evaluation\\demand-pilot-50-claude\\PARENT_ACTIVATION.json'
+
+======================================================================
+ERROR: test_duplicate_plan_rejected (test_sale_activation.Activation.test_duplicate_plan_rejected)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\SALE_ACTIVATION_OPUS_20261201\test_sale_activation.py", line 47, in test_duplicate_plan_rejected
+    s=self.seal();self.prep(s);self.refuses(lambda:self.prep(s),'duplicate_activation_plan')
+                  ^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\SALE_ACTIVATION_OPUS_20261201\test_sale_activation.py", line 21, in prep
+    return sa.prepare(self.cfg,sealed or self.seal(),self.ctx,self.inv,kw.get('now',self.now),self.key,1,self.out)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\SALE_ACTIVATION_OPUS_20261201\sale_activation.py", line 101, in prepare
+    reader_price, src = ss.provide_price(stage, ss.SKU, ss.UNIT, ss.GRADE, now, mode)  # ORIGINAL reader over exact adopt files
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\sale_service.py", line 152, in provide_price
+    pf = sn.price_facts(root, sku, unit, grade, now)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\sale_native.py", line 122, in price_facts
+    reg = (r['_load'](str(root / REGISTRY)).get('checkout_registry') or {}).get(sku)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "price_reader.py", line 47, in _load
+    with open(path, encoding='utf-8') as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: 'C:\\Users\\qkrgk\\AppData\\Local\\hermes\\cache\\scratch\\tmpibdf8qpz\\private\\stages\\67fa59d68877e7775c610cb834a16bcb\\evaluation\\demand-pilot-50-claude\\PARENT_ACTIVATION.json'
+
+======================================================================
+ERROR: test_ordinary_failure_mid_adoption_restores (test_sale_activation.Activation.test_ordinary_failure_mid_adoption_restores)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\SALE_ACTIVATION_OPUS_20261201\test_sale_activation.py", line 84, in test_ordinary_failure_mid_adoption_restores
+    p,plan=self.prep();before=self.snap()
+           ^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\SALE_ACTIVATION_OPUS_20261201\test_sale_activation.py", line 21, in prep
+    return sa.prepare(self.cfg,sealed or self.seal(),self.ctx,self.inv,kw.get('now',self.now),self.key,1,self.out)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\SALE_ACTIVATION_OPUS_20261201\sale_activation.py", line 101, in prepare
+    reader_price, src = ss.provide_price(stage, ss.SKU, ss.UNIT, ss.GRADE, now, mode)  # ORIGINAL reader over exact adopt files
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\sale_service.py", line 152, in provide_price
+    pf = sn.price_facts(root, sku, unit, grade, now)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\sale_native.py", line 122, in price_facts
+    reg = (r['_load'](str(root / REGISTRY)).get('checkout_registry') or {}).get(sku)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "price_reader.py", line 47, in _load
+    with open(path, encoding='utf-8') as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: 'C:\\Users\\qkrgk\\AppData\\Local\\hermes\\cache\\scratch\\tmpoh_lhxad\\private\\stages\\9cfcca80c745e6b5238339497220eece\\evaluation\\demand-pilot-50-claude\\PARENT_ACTIVATION.json'
+
+======================================================================
+ERROR: test_plan_expired_and_mac_rejected (test_sale_activation.Activation.test_plan_expired_and_mac_rejected)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\SALE_ACTIVATION_OPUS_20261201\test_sale_activation.py", line 80, in test_plan_expired_and_mac_rejected
+    p,plan=self.prep();self.refuses(lambda:sa.apply(p,self.key,plan['not_after']),'plan_expired')
+           ^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\SALE_ACTIVATION_OPUS_20261201\test_sale_activation.py", line 21, in prep
+    return sa.prepare(self.cfg,sealed or self.seal(),self.ctx,self.inv,kw.get('now',self.now),self.key,1,self.out)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\SALE_ACTIVATION_OPUS_20261201\sale_activation.py", line 101, in prepare
+    reader_price, src = ss.provide_price(stage, ss.SKU, ss.UNIT, ss.GRADE, now, mode)  # ORIGINAL reader over exact adopt files
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\sale_service.py", line 152, in provide_price
+    pf = sn.price_facts(root, sku, unit, grade, now)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\sale_native.py", line 122, in price_facts
+    reg = (r['_load'](str(root / REGISTRY)).get('checkout_registry') or {}).get(sku)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "price_reader.py", line 47, in _load
+    with open(path, encoding='utf-8') as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: 'C:\\Users\\qkrgk\\AppData\\Local\\hermes\\cache\\scratch\\tmp_32u4qn4\\private\\stages\\eb2f6a5020f1115e4f38fbb888f95384\\evaluation\\demand-pilot-50-claude\\PARENT_ACTIVATION.json'
+
+======================================================================
+ERROR: test_prepare_apply_adopts_reader_data_and_installed_hmc_identical_p (test_sale_activation.Activation.test_prepare_apply_adopts_reader_data_and_installed_hmc_identical_p)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\SALE_ACTIVATION_OPUS_20261201\test_sale_activation.py", line 31, in test_prepare_apply_adopts_reader_data_and_installed_hmc_identical_p
+    p,plan=self.prep();a=plan['activation']
+           ^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\SALE_ACTIVATION_OPUS_20261201\test_sale_activation.py", line 21, in prep
+    return sa.prepare(self.cfg,sealed or self.seal(),self.ctx,self.inv,kw.get('now',self.now),self.key,1,self.out)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\SALE_ACTIVATION_OPUS_20261201\sale_activation.py", line 101, in prepare
+    reader_price, src = ss.provide_price(stage, ss.SKU, ss.UNIT, ss.GRADE, now, mode)  # ORIGINAL reader over exact adopt files
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\sale_service.py", line 152, in provide_price
+    pf = sn.price_facts(root, sku, unit, grade, now)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\sale_native.py", line 122, in price_facts
+    reg = (r['_load'](str(root / REGISTRY)).get('checkout_registry') or {}).get(sku)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "price_reader.py", line 47, in _load
+    with open(path, encoding='utf-8') as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: 'C:\\Users\\qkrgk\\AppData\\Local\\hermes\\cache\\scratch\\tmpoiv5nodi\\private\\stages\\8097605b30fe00ae3d8b59ba34cf780e\\evaluation\\demand-pilot-50-claude\\PARENT_ACTIVATION.json'
+
+======================================================================
+ERROR: test_production_start_refuses_undeployed_root_hmc_sign0 (test_sale_activation.Activation.test_production_start_refuses_undeployed_root_hmc_sign0)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\SALE_ACTIVATION_OPUS_20261201\test_sale_activation.py", line 100, in test_production_start_refuses_undeployed_root_hmc_sign0
+    p,plan=self.prep();actp=sa.apply(p,self.key,self.now)
+           ^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\SALE_ACTIVATION_OPUS_20261201\test_sale_activation.py", line 21, in prep
+    return sa.prepare(self.cfg,sealed or self.seal(),self.ctx,self.inv,kw.get('now',self.now),self.key,1,self.out)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\SALE_ACTIVATION_OPUS_20261201\sale_activation.py", line 101, in prepare
+    reader_price, src = ss.provide_price(stage, ss.SKU, ss.UNIT, ss.GRADE, now, mode)  # ORIGINAL reader over exact adopt files
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\sale_service.py", line 152, in provide_price
+    pf = sn.price_facts(root, sku, unit, grade, now)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\sale_native.py", line 122, in price_facts
+    reg = (r['_load'](str(root / REGISTRY)).get('checkout_registry') or {}).get(sku)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "price_reader.py", line 47, in _load
+    with open(path, encoding='utf-8') as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: 'C:\\Users\\qkrgk\\AppData\\Local\\hermes\\cache\\scratch\\tmpy74w4vv4\\private\\stages\\4d65b989a076c0477110655b25e37eb5\\evaluation\\demand-pilot-50-claude\\PARENT_ACTIVATION.json'
+
+======================================================================
+ERROR: test_root_preimage_mismatch_rejected (test_sale_activation.Activation.test_root_preimage_mismatch_rejected)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\SALE_ACTIVATION_OPUS_20261201\test_sale_activation.py", line 71, in test_root_preimage_mismatch_rejected
+    p,plan=self.prep();(self.root/sa.HMC_INSTALLED).write_text('# drift');before=self.snap()
+           ^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\SALE_ACTIVATION_OPUS_20261201\test_sale_activation.py", line 21, in prep
+    return sa.prepare(self.cfg,sealed or self.seal(),self.ctx,self.inv,kw.get('now',self.now),self.key,1,self.out)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\SALE_ACTIVATION_OPUS_20261201\sale_activation.py", line 101, in prepare
+    reader_price, src = ss.provide_price(stage, ss.SKU, ss.UNIT, ss.GRADE, now, mode)  # ORIGINAL reader over exact adopt files
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\sale_service.py", line 152, in provide_price
+    pf = sn.price_facts(root, sku, unit, grade, now)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\sale_native.py", line 122, in price_facts
+    reg = (r['_load'](str(root / REGISTRY)).get('checkout_registry') or {}).get(sku)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "price_reader.py", line 47, in _load
+    with open(path, encoding='utf-8') as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: 'C:\\Users\\qkrgk\\AppData\\Local\\hermes\\cache\\scratch\\tmp006tun7n\\private\\stages\\e7d2f6a9e69217fd267b87c974305196\\evaluation\\demand-pilot-50-claude\\PARENT_ACTIVATION.json'
+
+======================================================================
+ERROR: test_source_tamper_after_prepare_rejected_root_unchanged (test_sale_activation.Activation.test_source_tamper_after_prepare_rejected_root_unchanged)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\SALE_ACTIVATION_OPUS_20261201\test_sale_activation.py", line 66, in test_source_tamper_after_prepare_rejected_root_unchanged
+    p,plan=self.prep();before=self.snap()
+           ^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\SALE_ACTIVATION_OPUS_20261201\test_sale_activation.py", line 21, in prep
+    return sa.prepare(self.cfg,sealed or self.seal(),self.ctx,self.inv,kw.get('now',self.now),self.key,1,self.out)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\SALE_ACTIVATION_OPUS_20261201\sale_activation.py", line 101, in prepare
+    reader_price, src = ss.provide_price(stage, ss.SKU, ss.UNIT, ss.GRADE, now, mode)  # ORIGINAL reader over exact adopt files
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\sale_service.py", line 152, in provide_price
+    pf = sn.price_facts(root, sku, unit, grade, now)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\sale_native.py", line 122, in price_facts
+    reg = (r['_load'](str(root / REGISTRY)).get('checkout_registry') or {}).get(sku)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "price_reader.py", line 47, in _load
+    with open(path, encoding='utf-8') as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: 'C:\\Users\\qkrgk\\AppData\\Local\\hermes\\cache\\scratch\\tmpdej18br7\\private\\stages\\d852b33b2fd69aca9afe98a9f07cf3bd\\evaluation\\demand-pilot-50-claude\\PARENT_ACTIVATION.json'
+
+======================================================================
+ERROR: test_wrong_context_wallet_rejected (test_sale_activation.Activation.test_wrong_context_wallet_rejected)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\SALE_ACTIVATION_OPUS_20261201\test_sale_activation.py", line 59, in test_wrong_context_wallet_rejected
+    s=self.seal();self.ctx=dict(self.ctx,wallet=sa.n.maroo.Wallet.generate().address);self.refuses(lambda:self.prep(s),'native_stage_')
+                                                ^^^^^^^^^^
+AttributeError: module 'native_offer_approval' has no attribute 'maroo'
+
+----------------------------------------------------------------------
+Ran 14 tests in 23.321s
+
+FAILED (errors=10)

@@ -1,0 +1,111 @@
+{
+  "at": 1795752246.1561913,
+  "root": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4",
+  "hashes": {
+    ".kit\\app.key": "1342080526881ff8b71c33badca3697f33a63ac4f9a96de658795a8d3c1382b5",
+    ".kit\\demand_led_small_lot_50_v1.sqlite3": "b8508ccd6a16bbde5721ebd84b76cf001c12e77257ec4173b9e3fb40a21e4e13",
+    ".kit\\demand_led_small_lot_50_v1.sqlite3.init.json": "b1e48b97d9801186d04ded76f261da583120bbaaff82f8c9f93c5235690c2e73",
+    ".kit\\gas_budget_guard.sqlite3": "debd1996865a2b96fd6f0579733bef1987591decbad8ba2921ccf51ee54af975",
+    ".kit\\kimchi_one_unit_20261125.sqlite3": "eeb3e1cad7d1d8743373995a33a105615e1ff1f99487223a611bedf57f53b9de",
+    ".kit\\recurring_trade_100_v1.sqlite3": "40b3a95c9f7e5ae17a67c089ab45eb8c737d777b00edfb983bf47dfe6e864874",
+    ".kit\\recurring_trade_100_v1.sqlite3.init.json": "81b896a38be8aef34779e6d8b2a24a915746c9a4c38828a270a24f886be3fc77",
+    "restock_records\\restock_integration_Gee21123c.c1.json": "9a485f5ee72027589ab130c35af7069071dff02694114d9860d296ceb828f60c",
+    "restock_records\\restock_integration_Gfb75cab6.c1.json": "efedace17d89a244b6e4f264663fe47f36693505c67ef42957ae2d304ad0b45e",
+    "restock_records\\restock_intent_Gee21123c.c1.json": "ebcefe87db87d039573fe3e9addafa1ab794bd8e9676ddef876de34727214ee5",
+    "restock_records\\restock_intent_Gfb75cab6.c1.json": "3fd8c52d7b5f75897090ffa4b644e4bef9da0bf49b75d3d735b4de50719e9ceb",
+    "restock_records\\restock_result_Gee21123c.c1.json": "cb97e2b98d26e140a6d2fe7d94fde79f910a2296737384d62586980ca014431c",
+    "restock_records\\restock_result_Gfb75cab6.c1.json": "ce8e0db1c11e13c7b8d9aec31d1459c76c5011bbadb824456e5f27f03263877f",
+    "checkout_issued.json": "efc592c1ba003e5a8b589d7a9b8972ac58042e89a97b065473a2b00e4f6b992f",
+    "checkout_journal.json": "d4052f615e512050f69c1105d8743d70a74e66a5f30c27d3186286087cd41101",
+    "checkout_preintent.json": "d4c4023a7897ccad10d59b4258fb9498385bdfb95ec4a7dd14b4c4bc9f525b97",
+    "checkout_reservation.json": "097057e5c9bbd482fd87d16694529d6d85583cb0653ce09cd99e949f9bb454ca",
+    "checkout_state_v3.json": "e783887ce8c6e9437062b02a26f6bd31e1158d7ac90d97e395cb717d6e18e0ad",
+    "tools\\safe_restock_100\\logic.py": "56a5c0b0823f9931c9d384b9802f7874af3acda4e6961e9dda8910e719cf10aa",
+    "tools\\.deprecated\\safe_restock_100@5\\logic.py": "bcb86da03c15512ea1fbb8a24606963bc428d6b05e9f94c9f496b04d6953bc8c",
+    "evaluation\\forum-engagement-claude\\generation.json": "519a55f2880828021a5c81afa45e15db326b6822fbae195cedbe2dc26e2f92a4",
+    "evaluation\\recurring-trade-100\\OWNER_APPROVAL.json": "cccb8e4607ac745b0e0afd42533a7c53062e4b32c1d85eb9d91399f632274927",
+    "evaluation\\recurring-trade-100\\PARENT_ACTIVATION_C.json": "fde8238adf22ebbe7d6ca8177cc2bfad9ef3ccbb9a7f1b015cb4bbdee593ed91"
+  },
+  "ledgers": {
+    "demand_led_small_lot_50_v1.sqlite3": {
+      "tables": {
+        "authority": 1,
+        "intents": 3,
+        "outcomes": 3
+      },
+      "unresolved": 0
+    },
+    "gas_budget_guard.sqlite3": {
+      "tables": {
+        "authority": 1,
+        "intents": 1
+      }
+    },
+    "kimchi_one_unit_20261125.sqlite3": {
+      "tables": {
+        "authority": 1,
+        "intents": 1,
+        "authority_scope": 1
+      }
+    },
+    "recurring_trade_100_v1.sqlite3": {
+      "tables": {
+        "authority": 1,
+        "intents": 2,
+        "outcomes": 2
+      },
+      "unresolved": 0
+    }
+  },
+  "lease_exists": false,
+  "processes": {
+    "actor": {
+      "pid": 65312,
+      "birth": 1795708736.8082914,
+      "cmdline": [
+        "C:\\Users\\qkrgk\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+        "-u",
+        "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\forum-engagement-claude\\activate.py"
+      ],
+      "children": []
+    },
+    "tunnel": {
+      "pid": 51876,
+      "birth": 1795607309.4914808,
+      "cmdline": [
+        "C:\\Program Files (x86)\\cloudflared\\cloudflared.exe",
+        "tunnel",
+        "--no-autoupdate",
+        "--metrics",
+        "127.0.0.1:20250",
+        "--logfile",
+        "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\public-recovery-claude\\cloudflared-18940-20261125T204829.log",
+        "--url",
+        "http://127.0.0.1:18940"
+      ],
+      "children": [
+        {
+          "pid": 35560,
+          "birth": 1795607309.4983764,
+          "cmdline": [
+            "\\??\\C:\\Windows\\system32\\conhost.exe",
+            "0x4"
+          ]
+        }
+      ]
+    }
+  },
+  "health": {
+    "http://127.0.0.1:18940/.well-known/agent-card.json": {
+      "status": 200,
+      "sha256": "da77ffb803bfe41dc92eba300df31600256a2c12f6750b136ec602d92bf4dda7"
+    },
+    "https://reconstruction-hundreds-nicholas-pickup.trycloudflare.com/.well-known/agent-card.json": {
+      "status": 200,
+      "sha256": "da77ffb803bfe41dc92eba300df31600256a2c12f6750b136ec602d92bf4dda7"
+    },
+    "http://127.0.0.1:18840/api/chat": {
+      "status": 401
+    }
+  }
+}

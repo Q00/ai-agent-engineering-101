@@ -1,0 +1,11 @@
+[owner batch owner-batch-1575881874717548565] MARKET AI decision request (operatorclient -> Mind).
+Owner asked (msg 1575881874717548565): buy as many demand-backed units as possible WITHIN the existing lifetime
+100 tOKRW cap (no new funding, no sale-proceeds recycling). You choose; code only rejects.
+Bound inputs: lease_id=<LEASE_ID>, server_nonce=<NONCE> (TTL 600 s), catalog_snapshot_sha256=<CAT_SHA>,
+demand_source_sha256=<DEM_SHA>, fresh remaining_wei=<REMAINING_WEI>, unresolved=0 required.
+Only CURRENT customer requests count as demand (never purchase refusals, seller ads, past settlements).
+If the customer stated a quantity, put it in customer_explicit_qty; otherwise null (do NOT invent 1).
+Choose a finite proposed_purchase_qty (1..20) from demand, remaining cap and inventory risk;
+it is an inventory estimate, not a customer order. Conditions (grade/max_credits/min_life_s) null unless explicit.
+Reply with exactly one JSON object:
+{"schema": "owner-batch-market-decision-v1", "lease_id": "<LEASE_ID>", "server_nonce": "<NONCE>", "catalog_snapshot_sha256": "<CAT_SHA>", "demand_source_sha256": "<DEM_SHA>", "demand_source_id": "<id>", "demand_kind": "customer_request", "sku": "<sku>", "customer_explicit_qty": null, "customer_conditions": {"grade": null, "max_credits": null, "min_life_s": null}, "proposed_purchase_qty": "<int>", "proposed_purchase_qty_label": "inventory_estimate_not_customer_order", "resale_credits": "<int>", "rationale": "<text>"}

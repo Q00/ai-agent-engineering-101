@@ -1,0 +1,11 @@
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\run_model_eval.py", line 172, in main
+    mind.deliver(ev); mind.run_once(mind.fresh())
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\scripts\round4\agent_kit.py", line 539, in run_once
+    out = self.toolbox.forge(args)
+          ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\run_model_eval.py", line 94, in forge
+    if perm.get('network') or perm.get('wallet') or perm.get('identity') or perm.get('exec') or any(w!='fixture-memory.json' for w in perm.get('write',[])):
+       ^^^^^^^^
+AttributeError: 'str' object has no attribute 'get'

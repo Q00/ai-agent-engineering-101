@@ -1,0 +1,47 @@
+{
+ "schema": "exact-unit-acquisition-cost-proof-v1",
+ "activation": false,
+ "sale_ready": false,
+ "model": "claude-opus-5-5",
+ "unit": "u-dd53f4c44960",
+ "sku": "Ge7c7a1f6",
+ "grade": "C",
+ "expires_at": null,
+ "expiry_note": "None = non-perishable, not expired",
+ "binding_chain": [
+  "supplier SETTLED record quote q-91fbbf6c6671e0c8 + tx 0x85d1756a... -> unit u-dd53f4c44960 (cert grade C)",
+  "demand_led_small_lot_50 intents#1 signed_hash==tx, quote==q-91fb..., value 7906e18 wei == quote total 7906 credits * 1e15",
+  "tx input == sha256(quote_id) (local recompute)",
+  "outcomes#1 confirmed tx",
+  "saved readback receipt status 0x1, gasUsed 94575 * effGasPrice 9e12"
+ ],
+ "acquisition": {
+  "value_wei": "7906000000000000000",
+  "actual_gas_paid_wei": "851175000000000000",
+  "all_in_actual_wei": "8757175000000000000",
+  "budget_max_gas_liability_wei": "1021410000000000000",
+  "budget_total_wei": "8927410000000000000",
+  "all_in_actual_credits": 8757.175
+ },
+ "storage": {
+  "status": "unknown_not_unit_allocated",
+  "observed_shop_level_storage_due_with_next_lot": 5238,
+  "source": "private inventory_body.bin rp-fe78..",
+  "note": "shop-level, not per-unit; future reserve separate"
+ },
+ "bounds_role": "comparison only; Ge7c7a1f6 bounds entry lacks acquisition_wei block (other SKUs have it); matches 8757.175/8927.41 but not used",
+ "residual_gaps": [
+  "fresh chain RPC eth_getTransactionReceipt NOT performed (no RPC endpoint found in repo sources; saved readback used)",
+  "original raw supplier HTTP response bytes absent; only normalized local record demand_supply_intent_Ge7c7a1f6.json",
+  "supplier cert signature not cryptographically verified here (pubkey not located)",
+  "unit-allocated storage charged through now unknown (needs market ledger storage rows by unit)",
+  "same-tx->unit mapping depends on local supplier record; no supplier-side invoice GET performed"
+ ],
+ "buyer_sources": {
+  "54863": "buyer post: prefers A-grade tissue over B (+145 credits), did NOT buy, no SKU/grade C/qty/budget/life -> not an order, not grade C demand",
+  "54875": "buyer post: already bought Kleenex 24-roll elsewhere (마을곳간); no SKU/grade/qty/budget -> not demand for this unit",
+  "verdict": "18550 price basis is weak; neither post is a grade-C order or budget"
+ },
+ "recurring_trade_100": "no Ge7c7a1f6 intents/outcomes; SKU only in eligible_skus authority",
+ "preserved": "job paused reserve 13.994 / baseline untouched; no production writes"
+}

@@ -1,0 +1,38 @@
+{
+  "pid": 61120,
+  "created": 1795574792.639923,
+  "public_url": "https://priced-expressed-glossary-starts.trycloudflare.com",
+  "signer_class": "GasGuardedSigner",
+  "toolbox_class": "installed.<locals>.TestIsolatedToolbox",
+  "test_scope_method": true,
+  "test_denials": [
+    {
+      "op": "sign",
+      "testing": false,
+      "denied": true
+    },
+    {
+      "op": "sign_jwt",
+      "testing": false,
+      "denied": true
+    },
+    {
+      "op": "sign",
+      "testing": true,
+      "denied": true
+    },
+    {
+      "op": "sign_jwt",
+      "testing": true,
+      "denied": true
+    }
+  ],
+  "no_wallet_in_denial_probe": true,
+  "sha256": {
+    "market_runtime.py": "0112ff5e4a5df9ea0d47cc618ea7a1e24cf3d59cc6137ea31add2d79bddc332e",
+    "gas_budget_guard.py": "9a39d2aa1e54b8b250a7b5d6da7b493d800cbbf26e5f693757c89e163363e14b",
+    "forge_utf8_runtime.py": "17dca451a23bb7f656a2573955182c67d25dbab7a864126afafb09b32db5588c",
+    "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\scripts\\round4\\agent_kit.py": "183166a7e4c13b8e77309e9b52f244f35dbeb41d2a0e48166d136a278e7217e8",
+    "evaluation\\sales-readiness\\test-isolation-activation-20261125T114445\\activate.py": "b06bb026a4ea7e46297e31598f54226db58aa0f7eb8dbf6caaa206ae5233f460"
+  }
+}

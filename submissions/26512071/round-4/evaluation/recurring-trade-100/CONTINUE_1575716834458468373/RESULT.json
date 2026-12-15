@@ -1,0 +1,62 @@
+{
+ "task": "CONTINUE_1575716834458468373",
+ "author_model": "claude-opus-5-5",
+ "acceptance": "PARENT_PENDING",
+ "status": "HELPER_IMPLEMENTED_AND_TESTED__OFFICIAL_FORGE_STOPPED_CAP_NOT_GUARANTEEABLE",
+ "implemented": {
+  "candidate/conditional_restock.py": {
+   "sha256": "54f3c228bdb92f76314dd4df91f02bf5fa5b2b786f3e4c70af1cb2b0d1beb97a",
+   "changes": [
+    "NEW_TOOL = demand_quote_guard_100; stdlib-only at import (forge_runner runs python -I with only the tool dir on sys.path), recurring_trade_guard imported lazily; mirrored constants asserted equal to rg/rt by tests",
+    "ticket demand-ticket-v2 adds lease_at (owner lease instance)",
+    "native_quote_gate(sku,N,prior,er,u,total,qid,deadline): reject-only; reads only demand_tickets/current.json + recurring_review.lease(+.used); canonical-bytes SHA; present clock/TTL; lease at==ticket.lease_at, fresh <1800s, lease.ticket_sha256==sha(ticket bytes), lease demand_first.prior[sku]==ticket prior; native prior arg == ticket prior (never parsed as a ticket); cycle sku.cN; quote unit sku/id; grade must be confirmed non-empty str and == ticket grade; food: finite numeric expiry (bool/nan/inf/str/None rejected) and life >= min_life_s; nonfood: expiry must be null; total and expected_resale_credits both <= ticket max_credits (<=100000); qid str; deadline int in (now, now+120]; exclusive x-write restock_records/demand_validation_<cycle>.json; any exception -> demand_gate_error",
+    "same_quote_proof additionally requires confirmed inventory unit id == validated quote unit id"
+   ]
+  },
+  "candidate/recurring_trade_runtime.py": {
+   "sha256": "9133500ebe0621598872f08fe3c9b323218edf10792ba348335b25cdee371764",
+   "changes": [
+    "load_activation pins installed tools/demand_quote_guard_100/logic.py sha in conditional_logic_sha256 (missing/empty/mismatch -> None -> live demand_pilot path)",
+    "conditional_call passes lease_at to build_ticket and writes lease.ticket_sha256 after the exclusive ticket write (retire + Hold if lease lost)"
+   ]
+  },
+  "candidate/demand_facts.py": "f60b3f0dfb593c21fcc8850b1ad382adaae1400a67d6b322eb29fb917072dca8 (unchanged from predecessor)",
+  "candidate/market_runtime.py": "8a21dc7a7dc204824bda0ab31ff97ee7c4cc48cb570e4852de79813f8f1ed7ef (unchanged from predecessor)",
+  "native_unchanged": "tools/safe_restock_100/logic.py 56a5c0b0...10aa (v8) and archive5 bcb86da0...bc8c untouched; the gate is inserted only by the wrapper, after the native authorization line, immediately before the preintent"
+ },
+ "tests": {
+  "owned_quote_guard": "17/17 OK (raw/suite_owned_quote_guard.txt): constants, stdlib-only import under -I, actual-CRLF vs literal-escape anchor, positive gate record, 27-case reject matrix, ticket/lease tamper/expired/noncanonical/stale/halt, load_activation positive + 10 missing/empty/mismatch dependency fixtures, actual forge_runner worker + recurring/conditional signer + FakeRpc",
+  "worker_positive": "one 402 quote issued; validated==preintent==ledger-admitted==paid==confirmed==q-1; to/value/data exact; fresh quoted unit u-new0000000, grade A, food expiry > min_life; same_quote_proof true; replay x2 -> no new pay (rpc raws 1, confirmed 1)",
+  "worker_negatives_zero_intent_zero_pay": ["wrong_grade", "grade_unconfirmed", "life_short", "budget_supplier", "budget_resale", "no_demand", "unknown_obs", "bad_prior", "missing_condition", "no_ticket", "expired_ticket", "unknown_outcome", "helper_pin", "archive_pin", "literal_escape_crlf", "tampered_helper_after_activation"],
+  "mutation": "8/8 gate mutants killed (raw/MUTATION.json)",
+  "guard27": "baseline 27 OK, candidate 27 OK",
+  "affected35": {
+   "baseline": "35 ran, 2 FAIL (mutable live demand_checkout_records: conflicting_offer / journal unit set) - identical in predecessor baseline",
+   "candidate": "35 ran, same 2 + test_exact_release_activation_uses_existing_init_and_preserves_cap (existing ACTIVATE_URGENT.py writes no demand/conditional pins; identical in predecessor candidate; parent-owned script not edited)",
+   "transient": "one candidate run also hit test_deadline_normalized_to_integer_at_most_120_seconds by 1 s clock boundary (1795751689 vs 1795751688, unchanged native v8); rerun clean (raw/suite_candidate35_run2_clock_flake.txt kept)",
+   "immutable_fixtures_added": "none for the 2 mutable-data originals (they read live journals); owned suite uses only temp roots"
+  }
+ },
+ "forge": {
+  "actual_forge_events_this_task": 0,
+  "requests_sent": 0,
+  "evidence": "logs/forge.jsonl 222 lines, last ts 1795749412 (demand_conditional_restock_100 v2) < checkpoint 1795750928; live tools list identical to checkpoint",
+  "blocker": "Model desk: agent.json llm.base='market' -> agent_kit.Model authenticates with ctx tokens that exist only from /api/join (new wallet-signed JWT session; brief forbids JWT/token/auth changes). Only existing transport = message to the live Mind, which owns its own forge loop (prior run forged twice autonomously) so a 1+1 actual-forge cap cannot be enforced without editing live runtime (forbidden). Per brief: STOP forge.",
+  "unsent_request": "MARKET_FORGE_REQUEST_DRAFT_NOT_SENT.md (explicit single-forge/no-retry prohibition, exact anchor, helper pin)",
+  "quarantine": "not needed (nothing forged); demand_bound_restock_100 / demand_conditional_restock_100 absent from live tools"
+ },
+ "live_state": {
+  "protected_hashes_unchanged": true,
+  "live_tools_unchanged": true,
+  "lease/ticket/HALT files live": "none",
+  "restock_records": "unchanged 6 files (Gee21123c.c1, Gfb75cab6.c1)",
+  "payments/JWT/reservations/deploy/memory/git/cron/actor": "none"
+ },
+ "check_only": {"exit": 2, "blockers": ["official_wrapper_demand_quote_guard_100_not_forged"], "receipt": "raw/CHECK_ONLY.json"},
+ "remaining_gates": [
+  "official market forge of demand_quote_guard_100 through a path that enforces <=1 generation + <=1 reproduced correction actual forge events",
+  "parent: run tests/test_quote_guard.py with the forged logic.py substituted for the harness (oracle seam_harness_logic.py.tmpl, helper pin 54f3c228...)",
+  "parent: new activation writer with conditional_sha256/conditional_logic_sha256 (ACTIVATE_URGENT.py lacks them)",
+  "parent: apply_release.py --apply --approval, actor reload, cron restore"
+ ]
+}

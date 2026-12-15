@@ -1,0 +1,20 @@
+{
+  "candidate": false,
+  "run": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\none-splitlines-diagnosis\\run-f115af017960",
+  "exact_source_sha256": {
+    "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\tools\\market_read\\logic.py": "602627877611ff35b08bd5a53f2212fe4944bf60ac460e4f68c2a9789bc8c7f4",
+    "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\tools\\market_read\\test.py": "59475ac7b4247a96b195251b6ad2d7250cef36a103a4e54ffa0db155d7cc705e",
+    "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\tools\\market_read\\permission.yml": "2c48336b474c2a185cb0f7d8383f9915d04067527344fc88c1ed4fdf21576cbd",
+    "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\scripts\\round4\\agent_kit.py": "183166a7e4c13b8e77309e9b52f244f35dbeb41d2a0e48166d136a278e7217e8"
+  },
+  "captured_action_ts": 1795519480,
+  "fixture": "synthetic Korean body; exact live tool source and captured args",
+  "thread_errors": [
+    "Traceback (most recent call last):\n  File \"C:\\Users\\qkrgk\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\threading.py\", line 1075, in _bootstrap_inner\n    self.run()\n  File \"C:\\Users\\qkrgk\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\threading.py\", line 1012, in run\n    self._target(*self._args, **self._kwargs)\n  File \"C:\\Users\\qkrgk\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\subprocess.py\", line 1599, in _readerthread\n    buffer.append(fh.read())\n                  ^^^^^^^^^\n  File \"<frozen codecs>\", line 322, in decode\nUnicodeDecodeError: 'utf-8' codec can't decode byte 0xc0 in position 183: invalid start byte\n"
+  ],
+  "exception": "Traceback (most recent call last):\n  File \"C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\none-splitlines-diagnosis\\repro.py\", line 102, in main\n    mind.run_once([])\n  File \"C:\\Users\\qkrgk\\Projects\\agent-course-round4\\scripts\\round4\\agent_kit.py\", line 562, in run_once\n    out = self.toolbox.call(name, args)\n          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\qkrgk\\Projects\\agent-course-round4\\scripts\\round4\\agent_kit.py\", line 387, in call\n    out = self.run(name, \"call\", args)\n          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\qkrgk\\Projects\\agent-course-round4\\scripts\\round4\\agent_kit.py\", line 318, in run\n    line = next((x for x in reversed(p.stdout.splitlines()) if x.startswith(MARK)), None)\n                                     ^^^^^^^^^^^^^^^^^^^\nAttributeError: 'NoneType' object has no attribute 'splitlines'\n",
+  "notes_exists": false,
+  "restored_kit_subprocess": true,
+  "stdlib_subprocess_unchanged": true,
+  "status": "RED_REPRODUCED"
+}

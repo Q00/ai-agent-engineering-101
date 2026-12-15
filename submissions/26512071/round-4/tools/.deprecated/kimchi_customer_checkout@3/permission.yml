@@ -1,0 +1,9 @@
+name: kimchi_customer_checkout
+description: 김치 checkout 안전 중단기. 재고·검증 미완료를 이유로 모든 호출을 거절하며 네트워크, 서명, 결제, 파일 쓰기를 수행하지 않습니다.
+permission:
+  pay_limit: 0
+  timeout: 10
+logic: logic.py
+test: test.py
+version: 3
+replaces: kimchi_customer_checkout@2

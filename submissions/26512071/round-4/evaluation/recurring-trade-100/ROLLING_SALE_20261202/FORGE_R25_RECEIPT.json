@@ -1,0 +1,54 @@
+{
+ "at": 1796271837.9654725,
+ "root": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4",
+ "forge": {
+  "test": "passed",
+  "tool": "generic_sku_checkout",
+  "version": 13,
+  "result": null,
+  "printed": null
+ },
+ "pre": {
+  "permission.yml": "baefbf66bb99e410d94a326da4526ccbe93b47e291d0d06e5e45f69da930f9f4",
+  "logic.py": "cd094248637f8f42a04580d01fe303ad67ce33eb3d34d3a9c522b00245f9c7df",
+  "test.py": "dbb4cb6d1727d8e52db80c43cb45c4b8bbd643b6b0478d4227131c01af990e91"
+ },
+ "post": {
+  "permission.yml": "450926d24c7d88a5b9a345a5c8442b08b3d70faedec96f781c2dad979d9357a8",
+  "logic.py": "bfa8db6f3c7fc77b730b3eb18646b766eb21ba122754a3794319bf95a5a5f234",
+  "test.py": "dbb4cb6d1727d8e52db80c43cb45c4b8bbd643b6b0478d4227131c01af990e91"
+ },
+ "forge_json": {
+  "tool": "generic_sku_checkout",
+  "version": 13,
+  "forged_at": 1796271837,
+  "kit": "v5.1",
+  "sha256": {
+   "permission.yml": "450926d24c7d88a5b9a345a5c8442b08b3d70faedec96f781c2dad979d9357a8",
+   "logic.py": "bfa8db6f3c7fc77b730b3eb18646b766eb21ba122754a3794319bf95a5a5f234",
+   "test.py": "dbb4cb6d1727d8e52db80c43cb45c4b8bbd643b6b0478d4227131c01af990e91"
+  }
+ },
+ "permission_unchanged": true,
+ "test_unchanged": true,
+ "logic_diff_lines": [
+  "        LX = '  price=P(args,kit,sku,path,legacy)'     # r25: past-buyer price, lower only (owner chat \"3% for past buyers\")",
+  "        if s.count(LX) != 1:",
+  "        s = s.replace(LX, LX + \"\\n  lp=args['data'].get('loyalty_price')\\n  if lp is not None:\\n   if type(lp) is not int or price is None or not 0<lp<=price:return fail('loyalty_price_invalid')\\n   price=lp\", 1)"
+ ],
+ "registry_entries_migrated": [
+  "G0026722f",
+  "G02a83f63",
+  "G02f9f99c",
+  "G180066f2",
+  "G2f0cd216",
+  "G51cdde1a",
+  "G9cb0dff4",
+  "Ge4f2abc0",
+  "Ge7c7a1f6",
+  "Gee21123c",
+  "Gfb75cab6"
+ ],
+ "deprecated_v12_kept": true,
+ "reload_ok": true
+}

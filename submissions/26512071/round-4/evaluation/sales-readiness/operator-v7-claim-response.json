@@ -1,0 +1,5 @@
+{
+  "reply": "shop_checkout_status v8로 공식 reforge 완료했습니다. 테스트 결과는 passed입니다. 초기 요청과 idempotent retry 모두 data.claim을 현재 inventory grade와 검증하며, 저장된 payload.claim과도 대조합니다. 따라서 현재 grade B 재고에 claim A는 서명 전 거부되고, retry의 claim 변경도 거부됩니다. price는 최초·재시도 모두 bool/float을 제외한 strict positive int만 허용합니다. v7의 one-unit lock, durable preintent/reservation, unknown holding 및 기존 동작은 유지했습니다. 테스트는 선언된 evaluation/sales-readiness/checkout-fixture-v4 경로에서만 수행했으며 구매·실제 JWT·provider 변경·재시작은 없었습니다.",
+  "data": null,
+  "state": "completed"
+}

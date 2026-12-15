@@ -1,0 +1,77 @@
+{
+  "state": {
+    "tables_unchanged": true,
+    "db_file_sha256_unchanged": true,
+    "protected_hashes_unchanged": true,
+    "unknown_rows": [
+      [
+        1,
+        "presign",
+        null,
+        "13994000000000000000",
+        "100000000000000000"
+      ]
+    ]
+  },
+  "runs": [
+    {
+      "label": "restored_regression45",
+      "argv": [
+        "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.venv\\Scripts\\python.exe",
+        "-m",
+        "unittest",
+        "test_owner_batch",
+        "test_hold_run_approved_sdk",
+        "-v"
+      ],
+      "cwd": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565",
+      "exit_code": 0
+    },
+    {
+      "label": "restored_exact10",
+      "argv": [
+        "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.venv\\Scripts\\python.exe",
+        "-m",
+        "unittest",
+        "test_guard_rejected_exact_boundary",
+        "-v"
+      ],
+      "cwd": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565",
+      "exit_code": 0
+    }
+  ],
+  "source_manifest": {
+    "candidate": {
+      "owner_batch.py": {
+        "candidate_sha256": "ee08a6a43a16bb20ce96f8c50a4320da48f4c77da22fd9af44e2959fd2d2ff4d",
+        "candidate_path": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565\\GAS_PREFLIGHT_PARENT\\rejected_candidate\\owner_batch.py",
+        "before_sha256": "f9787ab6993d14cea00db1df6d833496b4ba850c651d4f8981435604ebc45b24",
+        "current_sha256": "f9787ab6993d14cea00db1df6d833496b4ba850c651d4f8981435604ebc45b24"
+      },
+      "native_transport.py": {
+        "candidate_sha256": "7dab09f79d1c9eaa58275e0b09e998d529d90ab22cec14a6493201ddc85931d0",
+        "candidate_path": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565\\GAS_PREFLIGHT_PARENT\\rejected_candidate\\native_transport.py",
+        "before_sha256": "602813c3f01ed6343b0171eccdd4d8ef3f15146f627831deb96249969ae51c05",
+        "current_sha256": "602813c3f01ed6343b0171eccdd4d8ef3f15146f627831deb96249969ae51c05"
+      },
+      "gas_receipts.py": {
+        "candidate_sha256": "89716e70bb720e8a5a882b5b1eb036295fbb240625d1e19cdf8cb3ff50ee5c71",
+        "candidate_path": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565\\GAS_PREFLIGHT_PARENT\\rejected_candidate\\gas_receipts.py",
+        "current_exists": false
+      }
+    },
+    "candidate_hold_sources": [
+      "owner_batch.py",
+      "native_transport.py",
+      "gas_receipts.py"
+    ],
+    "current_hold_sources": [
+      "owner_batch.py",
+      "native_transport.py"
+    ],
+    "activation_pins_updated": false,
+    "deployed": false,
+    "candidate_accepted": false,
+    "restored": true
+  }
+}

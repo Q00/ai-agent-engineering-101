@@ -1,0 +1,19 @@
+{
+  "actual_result": {
+    "ok": false,
+    "executed": "halted_see_ledger",
+    "error": "Halt",
+    "detail": "quote_refused:supply_closed:429",
+    "http_status": 500
+  },
+  "readback_counts": {
+    "intents": 2,
+    "outcomes": 2,
+    "batch_units": 0,
+    "batch_outcomes": 0,
+    "batch_tx_intents": 0,
+    "batch_hold_receipts": 0
+  },
+  "no_retry_of_payment": true,
+  "note": "HTTP429 reason is not established by NativeKit generic supply_closed label; inspect official supply window/rate policy before further quote requests."
+}

@@ -1,0 +1,32 @@
+--- before
++++ after
+@@ -105,10 +105,27 @@
+     return {'ok': True, 'result': dict(path=p, sha256=pins[p], size=len(t), offset=off, text=t[off:off + lim])}
+ 
+ 
++TOOL_DESCRIPTION = f'read-only exact pinned generation source (path, offset, limit<={MAX_READ})'
++TOOL_VERSION = 1
++
++
++def tool_perm():
++    return dict(network=[], wallet=[], identity=[], write=[], handles=[])
++
++
+ def source_transport(gated, pins):
+     class SourceTransport(gated):
+-        def listing(self):
+-            return super().listing() + f'\n- {TOOL} read-only exact pinned generation source (path, offset, limit)'
++        def __init__(self, root, ctx):
++            super().__init__(root, ctx)
++            # virtual SDK registry entry (no disk dir): Mind.run_once dispatches only names in toolbox.tools
++            self.tools[TOOL] = {'description': TOOL_DESCRIPTION, 'perm': tool_perm(), 'version': TOOL_VERSION}
++
++        def read(self, name):
++            if name != TOOL:
++                return super().read(name)
++            return {'tool': TOOL, 'virtual': True, 'read_only': True, 'description': TOOL_DESCRIPTION,
++                    'version': TOOL_VERSION, 'permission': tool_perm(), 'args': ['path', 'offset', 'limit'],
++                    'max_limit': MAX_READ, 'allowlist': sorted(pins)}
+ 
+         def call(self, name, args):
+             return read_source(pins, args) if name == TOOL else super().call(name, args)

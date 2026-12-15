@@ -1,0 +1,32 @@
+test_every_immutable_column_rejected_during_transition (evaluation.gas-guard-opus.test_slice4_transition.TransitionTests.test_every_immutable_column_rejected_during_transition) ... 
+  test_every_immutable_column_rejected_during_transition (evaluation.gas-guard-opus.test_slice4_transition.TransitionTests.test_every_immutable_column_rejected_during_transition) (col='mandate') ... FAIL
+test_every_immutable_column_rejected_during_transition (evaluation.gas-guard-opus.test_slice4_transition.TransitionTests.test_every_immutable_column_rejected_during_transition) ... FAIL
+test_legitimate_transition_still_allowed_once (evaluation.gas-guard-opus.test_slice4_transition.TransitionTests.test_legitimate_transition_still_allowed_once) ... ok
+
+======================================================================
+FAIL: test_every_immutable_column_rejected_during_transition (evaluation.gas-guard-opus.test_slice4_transition.TransitionTests.test_every_immutable_column_rejected_during_transition) (col='mandate')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\gas-guard-opus\test_slice4_transition.py", line 49, in test_every_immutable_column_rejected_during_transition
+    with self.subTest(col=col), self.assertRaises(sqlite3.DatabaseError):
+                                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: DatabaseError not raised
+
+======================================================================
+FAIL: test_every_immutable_column_rejected_during_transition (evaluation.gas-guard-opus.test_slice4_transition.TransitionTests.test_every_immutable_column_rejected_during_transition)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\gas-guard-opus\test_slice4_transition.py", line 52, in test_every_immutable_column_rejected_during_transition
+    self.assertEqual(self.row(), before)
+AssertionError: Lists differ: [(1, [22 chars]24-v1x', '0x5555555555555555555555555555555555[424 chars]1.0)] != [(1, [22 chars]24-v1', '0x55555555555555555555555555555555555[423 chars]one)]
+
+First differing element 0:
+(1, '[21 chars]24-v1x', '0x5555555555555555555555555555555555[423 chars] 1.0)
+(1, '[21 chars]24-v1', '0x55555555555555555555555555555555555[422 chars]None)
+
+Diff is 704 characters long. Set self.maxDiff to None to see it.
+
+----------------------------------------------------------------------
+Ran 2 tests in 0.498s
+
+FAILED (failures=2)

@@ -1,0 +1,12 @@
+name: adaptive_price_refresh
+description: 공개 bounds와 인증 inventory, 정산 ledger를 검증해 SKU별 floor/market/fallback 가격을 계산하고 adaptive-price-policy-v1 캐시에 원자 저장합니다. args={bounds,ledger,data,now,force}. 결제·게시 없음.
+permission:
+  network: [market.ourolabs.ai]
+  write: [adaptive_price_policy.json, adaptive_price_policy.json.lock, adaptive_price_policy.json.tmp]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 120
+logic: logic.py
+test: test.py
+version: 4
+replaces: adaptive_price_refresh@3

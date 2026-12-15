@@ -1,0 +1,21 @@
+{
+  "provenance": "https://github.com/Q00/ai-agent-engineering-101/blob/edddee6d96d234c2e87b464851e58a0634f15c30/week-13-en.html#L713-L735",
+  "source_sha256": "14671a18eb4e8bb31440866b4b0597ec2a308341fb549ecd64ac1d1532d6befb",
+  "schema": "meshkit.transaction-event/v1",
+  "declared_keys": [
+    "schema",
+    "event",
+    "contract_id",
+    "contract_hash",
+    "amount",
+    "fee",
+    "settled_at",
+    "platform_auth_tag"
+  ],
+  "event": "settled",
+  "event_id_field": null,
+  "hash_algorithm": "sha256(canonical(contract.body))",
+  "canonical": "json.dumps(sort_keys=True,separators=(comma,colon),ensure_ascii=False).encode(utf-8)",
+  "auth": "HMAC-SHA256 over canonical receipt excluding platform_auth_tag; shared-key authentication only",
+  "classification": "Extracted from official executable lecture example; NOT published formal JSON Schema; amounts integer-only in our subset"
+}

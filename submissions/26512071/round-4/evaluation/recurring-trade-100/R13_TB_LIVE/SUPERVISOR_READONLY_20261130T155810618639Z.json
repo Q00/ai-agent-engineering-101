@@ -1,0 +1,69 @@
+{
+  "schema": "continuous-supervisor/v1",
+  "observed_at": "2026-11-30T15:58:10.618639+00:00",
+  "latest_readonly_verification": {
+    "pid": 56672,
+    "birth": 1796054231.5662367,
+    "parent_pid": 4644,
+    "parent_exists": true,
+    "cwd": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565",
+    "model": "claude-opus-5-5",
+    "max_turns": 14,
+    "max_budget_usd": "2.5",
+    "live": true,
+    "task": "gas preflight and sanitized presign evidence only; no deployment/payment",
+    "launch_receipt": "evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565\\GAS_PREFLIGHT_PARENT\\launch.json",
+    "stream_path": "evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565\\GAS_PREFLIGHT_PARENT\\stream.jsonl",
+    "result_path": "evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565\\GAS_PREFLIGHT_PARENT\\result.json"
+  },
+  "phase": "FINANCIAL_UNKNOWN_HALT_GAS_PREFLIGHT_AUTHOR_LIVE_PRICING_REJECTED",
+  "authors": [
+    {
+      "pid": 56672,
+      "birth": 1796054231.5662367,
+      "parent_pid": 4644,
+      "parent_exists": true,
+      "cwd": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565",
+      "model": "claude-opus-5-5",
+      "max_turns": 14,
+      "max_budget_usd": "2.5",
+      "live": true,
+      "task": "gas preflight and sanitized presign evidence only; no deployment/payment",
+      "launch_receipt": "evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565\\GAS_PREFLIGHT_PARENT\\launch.json",
+      "stream_path": "evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565\\GAS_PREFLIGHT_PARENT\\stream.jsonl",
+      "result_path": "evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565\\GAS_PREFLIGHT_PARENT\\result.json"
+    }
+  ],
+  "receipt_paths": [
+    "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565\\SALE_NATIVE_OPUS_20261201\\correction.exit.json",
+    "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565\\SUPERVISOR_REPAIR_20261201T0034_RESULT.json",
+    "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565\\SUPERVISOR_REPAIR_20261201T0034.stream.jsonl",
+    "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565\\GUARD_REJECTED_PARENT_EXACT_FINAL.txt",
+    "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565\\GUARD_REJECTED_PARENT_REGRESSIONS.txt",
+    "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565\\GUARD_REJECTED_READONLY_CHAIN.json",
+    "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565\\GUARD_REJECTED_OPUS.stream.jsonl",
+    "evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565\\READONLY_PRICES_OPUS_20261201\\PARENT_ACCEPTANCE_VERDICT.json",
+    "evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565\\GAS_PREFLIGHT_PARENT\\launch.json"
+  ],
+  "budget": {
+    "original_lifetime": "100",
+    "committed_wei": "31082820000000000000",
+    "remaining": "68.91718",
+    "unresolved": 1,
+    "confirmed_purchase_intents": 2,
+    "batch_purchase_intents": 1,
+    "confirmed_batch_purchases": 0,
+    "new_paid_buys_this_tick": 0,
+    "sales_verified_this_tick": null
+  },
+  "reason": "Task-owned exact Opus author PID+birth+cwd+model verified alive. Pricing stage independently rejected for mutable cost evidence, foreign recipient admission, unauthorized local floor and missing actual native consumer proof. No duplicate author, source edit, restart, financial retry, reserve release or scheduler change is eligible this tick.",
+  "next_action": "After verified author exit consume GAS_PREFLIGHT_PARENT exact terminal receipt; run independent preadmission positive/negative tests. Preserve UNKNOWN and paused buys regardless of gas patch; pricing rejection remains unactivated. No paid repeat of exhausted pricing stage.",
+  "financial_action_taken": false,
+  "production_transition_taken": false,
+  "coordination_lock_acquired": false,
+  "coordination_owner": {
+    "owner_id": "READ_ONLY_SUPERVISOR_20261201T0044",
+    "pid": null,
+    "birth": null
+  }
+}

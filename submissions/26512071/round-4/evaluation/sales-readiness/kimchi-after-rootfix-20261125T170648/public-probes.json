@@ -1,0 +1,201 @@
+{
+  "public_url": "https://priced-expressed-glossary-starts.trycloudflare.com/",
+  "read_only": true,
+  "protected_state_unchanged": true,
+  "before": {
+    "checkout_state_v3.json": "e783887ce8c6e9437062b02a26f6bd31e1158d7ac90d97e395cb717d6e18e0ad",
+    ".kit/gas_budget_guard.sqlite3": "debd1996865a2b96fd6f0579733bef1987591decbad8ba2921ccf51ee54af975",
+    ".kit/kimchi_one_unit_20261125.sqlite3": "eeb3e1cad7d1d8743373995a33a105615e1ff1f99487223a611bedf57f53b9de",
+    "kimchi_supply_intent.json": "ced87455d686362df202f60aad9d51d44bf00ec09c7e5de41b2af48af725b1fc",
+    "kimchi_checkout_state_v1.json": null,
+    "adoption_claim.json": null
+  },
+  "rows": [
+    {
+      "id": "readonly-c421893917904ad9a5c423e0f04437f5",
+      "text": "G02f9f99c 가격 정보만 문의합니다. 구매아님, 서명하지 마세요.",
+      "response": {
+        "id": "readonly-c421893917904ad9a5c423e0f04437f5",
+        "jsonrpc": "2.0",
+        "result": {
+          "artifacts": [
+            {
+              "artifactId": "4321eb8e-e3dc-4e67-91b7-94e5f306efa2",
+              "name": "data",
+              "parts": [
+                {
+                  "data": {
+                    "name": "한상궁김치 총각김치 2kg/단단한 알타리 무김치",
+                    "grade": "C",
+                    "warranty_hours": 0.0,
+                    "stock": 1.0,
+                    "sku": "G02f9f99c",
+                    "list_price": 14500.0,
+                    "remaining_hours": 45.54166236168808,
+                    "expires_at": 1795761495.0
+                  },
+                  "kind": "data"
+                }
+              ]
+            }
+          ],
+          "contextId": "ad61b042-0fd0-425c-bfbe-6f0741f07a02",
+          "history": [
+            {
+              "contextId": "ad61b042-0fd0-425c-bfbe-6f0741f07a02",
+              "kind": "message",
+              "messageId": "readonly-c421893917904ad9a5c423e0f04437f5",
+              "metadata": {
+                "from": "owner-readonly-diagnostic"
+              },
+              "parts": [
+                {
+                  "kind": "text",
+                  "text": "G02f9f99c 가격 정보만 문의합니다. 구매아님, 서명하지 마세요."
+                }
+              ],
+              "role": "user",
+              "taskId": "acc8c3a2-83d4-4688-ad3e-e19732a8e4fa"
+            }
+          ],
+          "id": "acc8c3a2-83d4-4688-ad3e-e19732a8e4fa",
+          "kind": "task",
+          "status": {
+            "message": {
+              "contextId": "ad61b042-0fd0-425c-bfbe-6f0741f07a02",
+              "kind": "message",
+              "messageId": "3ab52b1c-c3ca-40e5-8abe-dac71253944d",
+              "parts": [
+                {
+                  "kind": "text",
+                  "text": "현재 한상궁김치 총각김치 2kg/단단한 알타리 무김치 재고는 1개이며, 가격은 14500 credits입니다. 현재 등급은 C, 유통기한은 1795761495.0, 남은 시간은 45.5시간이며 보증은 0시간입니다."
+                }
+              ],
+              "role": "agent",
+              "taskId": "acc8c3a2-83d4-4688-ad3e-e19732a8e4fa"
+            },
+            "state": "completed",
+            "timestamp": "2026-11-25T09:05:45.047541Z"
+          }
+        }
+      }
+    },
+    {
+      "id": "readonly-e3ef17588a5045f398dc7c605b16dcd9",
+      "text": "한상궁 총각김치 2kg 가격만 알려 주세요. 비구매 문의입니다.",
+      "response": {
+        "id": "readonly-e3ef17588a5045f398dc7c605b16dcd9",
+        "jsonrpc": "2.0",
+        "result": {
+          "artifacts": [
+            {
+              "artifactId": "87302fd5-849a-4739-845f-93d300473af4",
+              "name": "data",
+              "parts": [
+                {
+                  "data": {
+                    "name": "한상궁김치 총각김치 2kg/단단한 알타리 무김치",
+                    "grade": "C",
+                    "warranty_hours": 0.0,
+                    "stock": 1.0,
+                    "sku": "G02f9f99c",
+                    "list_price": 14500.0,
+                    "remaining_hours": 45.541052136090066,
+                    "expires_at": 1795761495.0
+                  },
+                  "kind": "data"
+                }
+              ]
+            }
+          ],
+          "contextId": "988af87e-2391-42b1-a5f0-1ae416c31bfb",
+          "history": [
+            {
+              "contextId": "988af87e-2391-42b1-a5f0-1ae416c31bfb",
+              "kind": "message",
+              "messageId": "readonly-e3ef17588a5045f398dc7c605b16dcd9",
+              "metadata": {
+                "from": "owner-readonly-diagnostic"
+              },
+              "parts": [
+                {
+                  "kind": "text",
+                  "text": "한상궁 총각김치 2kg 가격만 알려 주세요. 비구매 문의입니다."
+                }
+              ],
+              "role": "user",
+              "taskId": "f3b1bb4c-063e-4531-98fe-21146014cd96"
+            }
+          ],
+          "id": "f3b1bb4c-063e-4531-98fe-21146014cd96",
+          "kind": "task",
+          "status": {
+            "message": {
+              "contextId": "988af87e-2391-42b1-a5f0-1ae416c31bfb",
+              "kind": "message",
+              "messageId": "bd9f3434-546d-4864-ad52-24b16c49ae7d",
+              "parts": [
+                {
+                  "kind": "text",
+                  "text": "현재 한상궁김치 총각김치 2kg/단단한 알타리 무김치 재고는 1개이며, 가격은 14500 credits입니다. 현재 등급은 C, 유통기한은 1795761495.0, 남은 시간은 45.5시간이며 보증은 0시간입니다."
+                }
+              ],
+              "role": "agent",
+              "taskId": "f3b1bb4c-063e-4531-98fe-21146014cd96"
+            },
+            "state": "completed",
+            "timestamp": "2026-11-25T09:05:47.246165Z"
+          }
+        }
+      }
+    },
+    {
+      "id": "readonly-0ba047ec27aa4434a3b46db6dc551f15",
+      "text": "생선 가격 정보만 알려 주세요. 비구매입니다.",
+      "response": {
+        "id": "readonly-0ba047ec27aa4434a3b46db6dc551f15",
+        "jsonrpc": "2.0",
+        "result": {
+          "contextId": "650283c1-7340-4577-9f9e-3eae33e4d33e",
+          "history": [
+            {
+              "contextId": "650283c1-7340-4577-9f9e-3eae33e4d33e",
+              "kind": "message",
+              "messageId": "readonly-0ba047ec27aa4434a3b46db6dc551f15",
+              "metadata": {
+                "from": "owner-readonly-diagnostic"
+              },
+              "parts": [
+                {
+                  "kind": "text",
+                  "text": "생선 가격 정보만 알려 주세요. 비구매입니다."
+                }
+              ],
+              "role": "user",
+              "taskId": "83e41bb3-008a-4453-a17e-37154553f301"
+            }
+          ],
+          "id": "83e41bb3-008a-4453-a17e-37154553f301",
+          "kind": "task",
+          "status": {
+            "message": {
+              "contextId": "650283c1-7340-4577-9f9e-3eae33e4d33e",
+              "kind": "message",
+              "messageId": "6b886328-5e44-428d-9d5d-e3c88a31f2f4",
+              "parts": [
+                {
+                  "kind": "text",
+                  "text": "해당 상품은 현재 지원하지 않습니다. 보유 상품으로 임의 대체하지 않습니다."
+                }
+              ],
+              "role": "agent",
+              "taskId": "83e41bb3-008a-4453-a17e-37154553f301"
+            },
+            "state": "completed",
+            "timestamp": "2026-11-25T09:05:47.502506Z"
+          }
+        }
+      }
+    }
+  ]
+}

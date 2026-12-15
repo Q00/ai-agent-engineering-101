@@ -1,0 +1,22 @@
+test_real_producer_reader_model_and_replay (test_native_candidate_evidence.EvidenceTests.test_real_producer_reader_model_and_replay) ... FAIL
+
+======================================================================
+FAIL: test_real_producer_reader_model_and_replay (test_native_candidate_evidence.EvidenceTests.test_real_producer_reader_model_and_replay)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_native_candidate_evidence.py", line 60, in test_real_producer_reader_model_and_replay
+    code,value=self.run_model();self.assertEqual((code,value.get('outcome')),(200,'selected_native_p'),value)
+                                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Tuples differ: (409, None) != (200, 'selected_native_p')
+
+First differing element 0:
+409
+200
+
+- (409, None)
++ (200, 'selected_native_p') : {'ok': False, 'error': 'inventory_shape'}
+
+----------------------------------------------------------------------
+Ran 1 test in 0.609s
+
+FAILED (failures=1)

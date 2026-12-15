@@ -1,0 +1,11 @@
+name: existing_offer_validate
+description: 기존 로컬 q4 선서명 offer JWT를 실제 인증 inventory와 chain credit_wei에 대조해 검증하며 공개 결과는 verified, price, name만 반환합니다. args는 {}입니다.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 3
+replaces: existing_offer_validate@2

@@ -1,0 +1,40 @@
+{
+ "at": "2026-12-01T18:00:42",
+ "by": "Claude Code integrator",
+ "schema": "storage-allocation-verification/v1",
+ "formula_verified": {
+  "claim": "hourly accrual = storage_per_day * sum(goods unit cost) / 24; food excluded",
+  "observed_rate_per_h": 54.73,
+  "predicted_goods_only": 54.66,
+  "predicted_incl_food": 83.96,
+  "evidence": "authenticated stage inventories 12:09:13 due 5832 -> 17:01:55 due 6099 (9 captures, goods_base constant 10932)",
+  "observed_window": {
+   "t0": 1796094553.2315702,
+   "due0": 5832,
+   "t1": 1796112115.9345157,
+   "due1": 6099,
+   "captures": 9
+  },
+  "correction": "first write used a hand-typed wrong t0; recomputed from fetched_at"
+ },
+ "unit": {
+  "unit": "u-dd53f4c44960",
+  "cost": 7742,
+  "supplied_at": 1795633471,
+  "held_hours": 133.9,
+  "share_of_goods_base": 0.7082,
+  "accrual_per_day": 929.0,
+  "attributable_storage_since_supply": 5185,
+  "share_of_current_due": 4319
+ },
+ "floors": {
+  "current_rule": "acq 8757.175 + whole-shop due 6099 + future 69 + fee 362 => ~15289",
+  "unit_attributed": "acq 8757.175 + attributable storage ~5185 + fee ~362 => ~14304"
+ },
+ "market_C_grade": "6 settles ever, last 11-29, 8400-11000; A/B sell ~5/h at 17400-22902",
+ "other_facts": {
+  "goods_lose_a_grade_every_hours": 48,
+  "storage_keeps_accruing_per_day": 929.0
+ },
+ "conclusion": "Verified allocation lowers the honest unit floor only ~1,000 (to ~14.3k), still well above C market (8.4k-11k). Accrued storage is sunk; holding adds ~929/day and grade decay risk. Selling below accounting cost is an owner decision, not an engineering fix."
+}

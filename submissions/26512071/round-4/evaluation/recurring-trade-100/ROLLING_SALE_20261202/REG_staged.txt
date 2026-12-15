@@ -1,0 +1,58 @@
+10:46:46 [forge] loaded 1 tools: generic_sku_checkout
+10:46:46 [forge] loaded 1 tools: generic_sku_checkout
+10:46:46 [forge] loaded 1 tools: generic_sku_checkout
+10:46:46 [forge] loaded 1 tools: generic_sku_checkout
+10:46:46 [forge] loaded 1 tools: generic_sku_checkout
+10:46:46 [forge] loaded 1 tools: generic_sku_checkout
+10:46:47 [forge] loaded 1 tools: generic_sku_checkout
+10:46:47 [forge] loaded 1 tools: generic_sku_checkout
+
+OTHER_UNITS_AT_FRESH_CLOCK {"G0026722f": "cert_grade_vs_inventory_grade_mismatch", "Ge7c7a1f6": "reader_price_unavailable", "Gfb75cab6": "reader_price_unavailable"}
+test_sale_native ran 6 fail 2 err 1 skip 0
+10:46:49 [forge] loaded 1 tools: generic_sku_checkout
+agent_card passed to DefaultRequestHandlerV2: AgentCard is not spec-compliant - REQUIRED fields missing or empty: skills. This is allowed and does not raise, but it may not verify or interoperate across SDKs and could be rejected in a future major release. See https://a2a-protocol.org/latest/specification/#57-field-presence-and-optionality
+
+HOLD_DEFAULT {"post_status": 503, "signs": 0}
+10:46:51 [forge] loaded 1 tools: generic_sku_checkout
+10:46:51 [forge] loaded 1 tools: generic_sku_checkout
+10:46:51 [forge] loaded 1 tools: generic_sku_checkout
+10:46:51 [forge] loaded 1 tools: generic_sku_checkout
+test_sale_service ran 5 fail 0 err 4 skip 0
+10:46:53 [forge] loaded 1 tools: generic_sku_checkout
+10:46:53 [forge] loaded 1 tools: generic_sku_checkout
+10:46:53 [forge] loaded 1 tools: generic_sku_checkout
+agent_card passed to DefaultRequestHandlerV2: AgentCard is not spec-compliant - REQUIRED fields missing or empty: skills. This is allowed and does not raise, but it may not verify or interoperate across SDKs and could be rejected in a future major release. See https://a2a-protocol.org/latest/specification/#57-field-presence-and-optionality
+
+CLAIM_RACE ['taken', 'taken', 'taken', 'taken', 'taken', 'won']
+10:46:58 [forge] loaded 1 tools: generic_sku_checkout
+COMPOSE {"ready": false, "blockers": ["hold_maintenance_not_installed_for_this_kit", "hold_maintenance.enable_sale_phase_absent: sell_phase.enable_sale_phase calls a hook the HOLD module does not define, so no released exact sale can pass HOLD Toolbox/Signer.do denial", "no_fresh_official_price: proposal9692 TTL expired; pricing_patch_proposal not integrated", "public_app_to_toolbox_to_sign_chain_not_exercised"]}
+HOLD_EXACT_PERMIT {'error': 'MaintenanceClosed: Signer.do(sign_jwt) denied: maintenance hold active'}
+test_sale_service_slices ran 8 fail 0 err 6 skip 0
+test_service_composition ran 1 fail 0 err 0 skip 0
+10:47:00 [forge] loaded 1 tools: generic_sku_checkout
+test_hold_identity_dispatch ran 1 fail 0 err 1 skip 0
+10:47:02 [forge] loaded 1 tools: generic_sku_checkout
+test_parent_hold_http ran 8 fail 5 err 1 skip 0
+test_parent_sdk_boot ran 2 fail 2 err 0 skip 0
+test_parent_scope_boot ran 1 fail 1 err 0 skip 0
+test_parent_scope_negatives ran 3 fail 3 err 0 skip 0
+test_parent_start_entry ran 3 fail 1 err 0 skip 0
+10:47:13 [forge] loaded 1 tools: generic_sku_checkout
+10:47:13 [forge] loaded 1 tools: generic_sku_checkout
+10:47:13 [forge] loaded 1 tools: generic_sku_checkout
+10:47:13 [forge] loaded 1 tools: generic_sku_checkout
+10:47:13 [forge] loaded 1 tools: generic_sku_checkout
+10:47:13 [forge] loaded 1 tools: generic_sku_checkout
+10:47:13 [forge] loaded 1 tools: generic_sku_checkout
+10:47:13 [forge] loaded 1 tools: generic_sku_checkout
+HTTP_NEGATIVES {"arbitraryJWT": "PermissionError: sale_guard:payload_shape", "held_sameSKU": "PermissionError: sale_guard:payload_terms", "wrong_shopURL": "PermissionError: sale_guard:payload_terms", "wrong_price": "PermissionError: sale_guard:payload_terms", "bool_price": "PermissionError: sale_guard:payload_terms", "float_price": "PermissionError: sale_guard:payload_terms", "wrong_task": "PermissionError: sale_guard:payload_terms", "wrong_grade": "PermissionError: sale_guard:payload_terms", "wrong_cert": "PermissionError: sale_guard:payload_cert", "extra_buyer_field": "PermissionError: sale_guard:payload_shape", "wrong_shop": "PermissionError: sale_guard:payload_terms", "TTLexpired": "PermissionError: sale_guard:deadline_expired", "no_scope": "PermissionError: sale_guard:no_owned_scope"}
+RED1 {"foreign": ["error"], "owner": ["error"]}
+RED2 ["error"] PermissionError: sale_guard:payload_terms
+RED3 {"A": {"cross": ["error"], "own": ["error"]}, "B": {"cross": ["error"], "own": ["error"]}}
+
+OTHER_UNITS_AT_FRESH_CLOCK {"G0026722f": "cert_grade_vs_inventory_grade_mismatch", "Ge7c7a1f6": "reader_price_unavailable", "Gfb75cab6": "reader_price_unavailable"}
+test_hermes_correction ran 7 fail 1 err 4 skip 0
+test_boundary_ownership ran 5 fail 3 err 0 skip 0
+test_boundary_toolbox ran 2 fail 0 err 2 skip 0
+test_clearance_start ran 9 fail 7 err 0 skip 0
+FAILED_IDS ['test_sale_native.NativeSale.test_4_neg_expired_native_price_ttl', 'test_sale_native.NativeSale.test_5_other_held_units_blocked', 'test_sale_native.NativeSale.test_1_positive_then_identical_retry', 'test_sale_service.SaleService.test_b_positive_then_duplicate_then_departure', 'test_sale_service.SaleService.test_c_concurrent_duplicate_orders', 'test_sale_service.SaleService.test_d_negatives_zero_sign', 'test_sale_service.SaleService.test_e_rollback_other_process_closes_loaded_runtime', 'test_sale_service_slices.Slices.test_f_authority_fail_closed', 'test_sale_service_slices.Slices.test_h_handoff_drift_withholds_jwt_keeps_obligation', 'test_sale_service_slices.Slices.test_i_card_one_sku_and_honest_conversation', 'test_sale_service_slices.Slices.test_k_same_task_never_signs_twice', 'test_sale_service_slices.Slices.test_l_native_price_provider', 'test_sale_service_slices.Slices.test_m_cli_subprocess_serve_sale_and_rollback', 'test_hold_identity_dispatch.HoldIdentityDispatch.test_identity_dispatch_and_negatives', 'test_parent_hold_http.ParentHoldHTTP.test_actual_installer_http_native_signer_and_rollback', 'test_parent_hold_http.ParentHoldHTTP.test_foreign_grant_and_pay_ops_zero_sign_and_zero_rpc', 'test_parent_hold_http.ParentHoldHTTP.test_missing_phase_authority_zero_sign', 'test_parent_hold_http.ParentHoldHTTP.test_original_sdk_pointer_survives_reviewed_alias_replacement', 'test_parent_hold_http.ParentHoldHTTP.test_phase_source_drift_zero_sign', 'test_parent_hold_http.ParentHoldHTTP.test_actual_held_row_removes_card_and_prevents_signing', 'test_parent_sdk_boot.SDKBoot.test_final_signer_factory_return_is_adapted', 'test_parent_sdk_boot.SDKBoot.test_real_cmd_run_late_context_surface_and_rollback', 'test_parent_scope_boot.ScopeBoot.test_real_cmd_run_late_context_surface_and_rollback', 'test_parent_scope_negatives.AuthorityGone.test_real_cmd_run_late_context_surface_and_rollback', 'test_parent_scope_negatives.HeldAfterBoot.test_real_cmd_run_late_context_surface_and_rollback', 'test_parent_scope_negatives.SourceDrift.test_real_cmd_run_late_context_surface_and_rollback', 'test_parent_start_entry.ParentEntry.test_missing_real_root_phase_api_is_a_concrete_precondition', 'test_hermes_correction.CorrectedComposition.test_5_other_held_units_blocked', 'test_hermes_correction.CorrectedComposition.test_1_positive_then_identical_retry', 'test_hermes_correction.CorrectedComposition.test_3_neg_arbitrary_jwt_on_allowed_tool', 'test_hermes_correction.CorrectedComposition.test_4_neg_expired_native_price_ttl', 'test_hermes_correction.CorrectedComposition.test_6_exact_signer_negatives', 'test_boundary_ownership.Boundary.test_5_scope_single_use_and_permit_requires_shop_url', 'test_boundary_ownership.Boundary.test_red1_foreign_concurrent_grant_cannot_steal_permit', 'test_boundary_ownership.Boundary.test_red3_two_concurrent_owners_distinct_permits', 'test_boundary_toolbox.ToolboxBoundary.test_7_toolbox_wrong_shop_url_zero_sign', 'test_boundary_toolbox.ToolboxBoundary.test_8_toolbox_foreign_concurrent_call_cannot_use_owner_permit', 'test_clearance_start.ClearanceStart.test_clearance_positive_sale_at_selected_price', 'test_clearance_start.ClearanceStart.test_conversation_model_failure_falls_back_zero_sign', 'test_clearance_start.ClearanceStart.test_conversation_question_then_buy', 'test_clearance_start.ClearanceStart.test_negative_mandate_altered_zero_sign', 'test_clearance_start.ClearanceStart.test_negative_mandate_expired_zero_sign', 'test_clearance_start.ClearanceStart.test_negative_reader_active_zero_sign', 'test_clearance_start.ClearanceStart.test_negative_registry_price_changed_zero_sign']

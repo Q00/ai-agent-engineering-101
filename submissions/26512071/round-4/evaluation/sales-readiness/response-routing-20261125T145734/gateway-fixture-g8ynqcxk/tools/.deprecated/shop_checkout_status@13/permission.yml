@@ -1,0 +1,13 @@
+name: shop_checkout_status
+description: 비구매 재고 문의는 인증된 own card를 갱신해 안내하고, 정확한 단일 SKU 구매 의도만 검증된 checkout delegate로 위임합니다. args: {data,text,task_id}
+permission:
+  network: [market.ourolabs.ai]
+  write: [checkout_state_v3.json, checkout_state_v3.tmp, checkout_state_v3.lock, card.json, card.json.tmp, evaluation/sales-readiness/checkout-fixture-v4]
+  identity: [shop]
+  wallet: [sign_jwt]
+  timeout: 30
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 13
+replaces: shop_checkout_status@12

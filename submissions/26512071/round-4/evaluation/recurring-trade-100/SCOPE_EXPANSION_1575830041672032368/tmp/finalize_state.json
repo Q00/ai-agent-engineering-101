@@ -1,0 +1,160 @@
+{
+ "runs": [
+  {
+   "name": "original_guard_27",
+   "argv": [
+    "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.venv\\Scripts\\python.exe",
+    "-s",
+    "evaluation/recurring-trade-100/test_recurring_trade_guard.py",
+    "-v"
+   ],
+   "exit": 0,
+   "file": "RUN_wiring_original_guard_27.txt",
+   "sha256": "e33d58ae222d6f7b7e944f55bbc97c585f69377148541d21bcc0b62867eac0fc",
+   "ran": 27,
+   "result": "OK"
+  },
+  {
+   "name": "scope_amendment",
+   "argv": [
+    "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.venv\\Scripts\\python.exe",
+    "-s",
+    "evaluation/recurring-trade-100/SCOPE_EXPANSION_1575830041672032368/test_scope_amendment.py",
+    "-v"
+   ],
+   "exit": 0,
+   "file": "RUN_wiring_scope_amendment.txt",
+   "sha256": "ff2d7757aec1c2470650999af250bc72d6c4ea4cadc3fb8a9cb23262fd095ffc",
+   "ran": 31,
+   "result": "OK"
+  },
+  {
+   "name": "scope_routing",
+   "argv": [
+    "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.venv\\Scripts\\python.exe",
+    "-s",
+    "evaluation/recurring-trade-100/SCOPE_EXPANSION_1575830041672032368/test_scope_routing.py",
+    "-v"
+   ],
+   "exit": 0,
+   "file": "RUN_wiring_scope_routing.txt",
+   "sha256": "d7fbc8107da5b1b2eb150e3b62230ea1f2dce5e329e5503845e341bf15c727a8",
+   "ran": 12,
+   "result": "OK"
+  },
+  {
+   "name": "scope_forge_gate",
+   "argv": [
+    "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.venv\\Scripts\\python.exe",
+    "-s",
+    "evaluation/recurring-trade-100/SCOPE_EXPANSION_1575830041672032368/test_scope_forge_gate.py",
+    "-v"
+   ],
+   "exit": 0,
+   "file": "RUN_wiring_scope_forge_gate.txt",
+   "sha256": "446d90d6980fe187a0a009806b1512ee84d2871f70eb67e2d7a00ead67a16a7e",
+   "ran": 6,
+   "result": "OK"
+  },
+  {
+   "name": "owned_integration_20",
+   "argv": [
+    "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.venv\\Scripts\\python.exe",
+    "-s",
+    "evaluation/recurring-trade-100/SCOPE_EXPANSION_1575830041672032368/test_owned_integration.py",
+    "-v"
+   ],
+   "exit": 0,
+   "file": "RUN_wiring_owned_integration_20.txt",
+   "sha256": "e2230cf8f798f7186005733d9861d95f945feb480a319036424d99bdcb8e473c",
+   "ran": 20,
+   "result": "OK"
+  },
+  {
+   "name": "wiring_candidate",
+   "argv": [
+    "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.venv\\Scripts\\python.exe",
+    "-s",
+    "evaluation/recurring-trade-100/SCOPE_EXPANSION_1575830041672032368/test_wiring_candidate.py",
+    "-v"
+   ],
+   "exit": 0,
+   "file": "RUN_wiring_wiring_candidate.txt",
+   "sha256": "c9322678ba02c6c46270945e7975c30deafd368c4d1fcde826ed8767a17769f2",
+   "ran": 14,
+   "result": "OK"
+  },
+  {
+   "name": "scope_apply_check",
+   "argv": [
+    "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.venv\\Scripts\\python.exe",
+    "-s",
+    "evaluation/recurring-trade-100/SCOPE_EXPANSION_1575830041672032368/scope_apply.py",
+    "--check"
+   ],
+   "exit": 0,
+   "file": "RUN_wiring_scope_apply_check.txt",
+   "sha256": "0139f8e786211995a31a5a7fb00b54ecd07a98740197c560837947cac84a916c",
+   "ran": null,
+   "result": null
+  },
+  {
+   "name": "candidate_launch_preflight",
+   "argv": [
+    "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.venv\\Scripts\\python.exe",
+    "-s",
+    "evaluation/recurring-trade-100/SCOPE_EXPANSION_1575830041672032368/scope_launch_candidate.py",
+    "--preflight"
+   ],
+   "exit": 0,
+   "file": "RUN_wiring_candidate_launch_preflight.txt",
+   "sha256": "8d5e786e0522178c60b1ba62b7f72f34b181ec9d18bfe11f14bc24a3425b6442",
+   "ran": null,
+   "result": null
+  }
+ ],
+ "root_now": {
+  "recurring_trade_runtime.py": "9133500ebe0621598872f08fe3c9b323218edf10792ba348335b25cdee371764",
+  "market_runtime.py": "8a21dc7a7dc204824bda0ab31ff97ee7c4cc48cb570e4852de79813f8f1ed7ef",
+  "conditional_restock.py": "54f3c228bdb92f76314dd4df91f02bf5fa5b2b786f3e4c70af1cb2b0d1beb97a",
+  "demand_facts.py": "f60b3f0dfb593c21fcc8850b1ad382adaae1400a67d6b322eb29fb917072dca8",
+  "recurring_trade_guard.py": "51ed97fb1b3f83e2beb1a1c333fc83a6eaec5e43c7c4dd32024696f3354e931f"
+ },
+ "man": {
+  "conditional_restock.py": {
+   "candidate_sha256": "7e2a570f543d0313dbf55366ebb95bc0ec414bb0687d4540f62766665cd7cdfe",
+   "root_sha256": "54f3c228bdb92f76314dd4df91f02bf5fa5b2b786f3e4c70af1cb2b0d1beb97a"
+  },
+  "demand_facts.py": {
+   "candidate_sha256": "db073565e9c257a4cd7fbebc2ed8861afa2254017406a19e51fc7522e4999ff0",
+   "root_sha256": "f60b3f0dfb593c21fcc8850b1ad382adaae1400a67d6b322eb29fb917072dca8"
+  },
+  "market_runtime.py": {
+   "candidate_sha256": "2d173e858b8e4803e5958d93e6e6ca67c442b27fca7d69488a109d944e300840",
+   "root_sha256": "8a21dc7a7dc204824bda0ab31ff97ee7c4cc48cb570e4852de79813f8f1ed7ef"
+  },
+  "recurring_trade_runtime.py": {
+   "candidate_sha256": "f52c14bc320d3c952d317a220f807aa3798072af98f73695b8d10ae2224e9e3f",
+   "root_sha256": "9133500ebe0621598872f08fe3c9b323218edf10792ba348335b25cdee371764"
+  }
+ },
+ "pins": {
+  "make_candidate.py": "c55b46d742675be80af5ed0940e47a80b9280502592b9ee8a86975484155cecc",
+  "rt_scope_block.py": "af84b0e5d156a65c3af20e0ae56da0652b7b8791c7185d004cf9d6e4df7c1b76",
+  "actor_fixture_proc.py": "d57a28be683fbe517fc27ca5e9e5b0edadf960bc9b0157ba17d83ec11c0cc077",
+  "owned_integration.py": "8b5e3395821760a44b273934806e5461ba8913b1904c92716643a6a0679ada66",
+  "scope_apply.py": "ac5f99e746152f08c1b2e34a56e106d79ab45a5033de764f22991f76c15cb364",
+  "test_owned_integration.py": "34a0ff10fb30f2e1611041ec26b69277e420432ee53f15292c38d75a9c659268",
+  "test_wiring_candidate.py": "5acb2760e9b6d873074f54128a8f4cdd76cfa3eb273c035d9fa3a3e02935574b",
+  "finalize_wiring.py": "3c891898eaa28f8663ade2a290bed59dd30e443e5dd506a5d7e837755e952a13",
+  "scope_launch_candidate.py": "19c987bac172c99a4051c72f7af507c9eddfa886f9da6d93baad6ce7b9b88778",
+  "PARENT_CANDIDATE_LAUNCH_APPROVAL_TEMPLATE.json": "79443d2ccefb6c3aaf53d2cfc91d278672c39a55349a7a3a1eb6305cee4d5c2b",
+  "GENERATION_REQUEST.txt": "07f98db60d3d4c4ba38a4a733fe94fad791ea6d02fbdf33b8c41d2eedd6a5928",
+  "candidate/recurring_trade_runtime.py": "f52c14bc320d3c952d317a220f807aa3798072af98f73695b8d10ae2224e9e3f",
+  "candidate/market_runtime.py": "2d173e858b8e4803e5958d93e6e6ca67c442b27fca7d69488a109d944e300840",
+  "candidate/conditional_restock.py": "7e2a570f543d0313dbf55366ebb95bc0ec414bb0687d4540f62766665cd7cdfe",
+  "candidate/demand_facts.py": "db073565e9c257a4cd7fbebc2ed8861afa2254017406a19e51fc7522e4999ff0"
+ },
+ "root_unchanged": true,
+ "green": true
+}

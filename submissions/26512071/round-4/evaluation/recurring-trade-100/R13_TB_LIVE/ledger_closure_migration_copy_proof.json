@@ -1,0 +1,110 @@
+{
+  "production_db": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.kit\\recurring_trade_100_v1.sqlite3",
+  "production_opened": "sqlite mode=ro + backup API only",
+  "production_sha256_before": "40b3a95c9f7e5ae17a67c089ab45eb8c737d777b00edfb983bf47dfe6e864874",
+  "production_sha256_after": "40b3a95c9f7e5ae17a67c089ab45eb8c737d777b00edfb983bf47dfe6e864874",
+  "marker_sha256": "81b896a38be8aef34779e6d8b2a24a915746c9a4c38828a270a24f886be3fc77",
+  "anchor": {
+    "scope": "{\"cap_wei\":\"100000000000000000000\",\"chain_id\":450815,\"credit_wei\":\"1000000000000000\",\"db_name\":\"recurring_trade_100_v1.sqlite3\",\"eligible_skus\":[\"Ge7c7a1f6\",\"Gee21123c\",\"Gfb75cab6\"],\"mandate\":\"recurring-procurement-100-v1\",\"max_per_review\":1,\"max_units\":1,\"review_seconds\":1800,\"role\":\"shop\",\"tool\":\"safe_restock_100\"}",
+    "init_id": "220c8154419839e0ba505ae653543794",
+    "db": "recurring_trade_100_v1.sqlite3"
+  },
+  "scratch_copy": "C:\\Users\\qkrgk\\AppData\\Local\\Temp\\ledger_closure_copy_w3ynqtwq\\recurring_trade_100_v1.sqlite3",
+  "actual_columns": {
+    "authority": [
+      "id",
+      "scope",
+      "init_id",
+      "created"
+    ],
+    "intents": [
+      "id",
+      "cycle_id",
+      "sku",
+      "cycle_seq",
+      "quote_id",
+      "review_slot",
+      "prior_settlement",
+      "preintent_sha256",
+      "credits",
+      "address",
+      "chain_id",
+      "nonce",
+      "to_addr",
+      "value",
+      "gas",
+      "fee_kind",
+      "max_fee",
+      "priority_fee",
+      "data_hex",
+      "total_wei",
+      "preimage",
+      "preimage_sha256",
+      "tool_sha256",
+      "status",
+      "signed_hash",
+      "created",
+      "signed_at"
+    ],
+    "outcomes": [
+      "intent_id",
+      "status",
+      "tx_hash",
+      "recorded"
+    ]
+  },
+  "original_nonce_fields": [
+    "address",
+    "chain_id",
+    "nonce"
+  ],
+  "original_intent_identity_rows": [
+    [
+      1,
+      "0x8677be9b47622ab64B74c25F56bac5777F2A0cE2",
+      450815,
+      "6",
+      "signed",
+      "10207410000000000000"
+    ],
+    [
+      2,
+      "0x8677be9b47622ab64B74c25F56bac5777F2A0cE2",
+      450815,
+      "7",
+      "signed",
+      "6881410000000000000"
+    ]
+  ],
+  "rejections_on_copy": {
+    "accepted_false": "rejected:install_record_not_accepted",
+    "no_anchor": "rejected:original immutable init anchor missing or mismatched"
+  },
+  "install_proof": {
+    "original_rows_sha256_before": "f19eec81355e0241fbab2a2559b2811ff8bd5e0aa982d58688b29ff1aea472b8",
+    "original_rows_sha256_after": "f19eec81355e0241fbab2a2559b2811ff8bd5e0aa982d58688b29ff1aea472b8",
+    "original_counts": {
+      "authority": 1,
+      "intents": 2,
+      "outcomes": 2
+    },
+    "native_schema_in_same_tx": true
+  },
+  "original_rows_identical": true,
+  "counters_before": {
+    "intents": 2,
+    "outcomes": 2,
+    "committed_wei": "17088820000000000000"
+  },
+  "counters_after": {
+    "intents": 2,
+    "outcomes": 2,
+    "committed_wei": "17088820000000000000"
+  },
+  "ensure_schema_tables_present": true,
+  "ledger_status_after": {
+    "committed_wei": "17088820000000000000",
+    "remaining_wei": "82911180000000000000",
+    "unresolved": 0
+  }
+}

@@ -1,0 +1,33 @@
+test_worker_accepts_original_fractional_capture_time (test_native_candidate_evidence.EvidenceTests.test_worker_accepts_original_fractional_capture_time) ... ERROR
+test_worker_receives_no_actor_credentials (test_native_candidate_evidence.EvidenceTests.test_worker_receives_no_actor_credentials) ... FAIL
+
+======================================================================
+ERROR: test_worker_accepts_original_fractional_capture_time (test_native_candidate_evidence.EvidenceTests.test_worker_accepts_original_fractional_capture_time)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_native_candidate_evidence.py", line 150, in test_worker_accepts_original_fractional_capture_time
+    stage,prepared=ev.prepare(self.cfg,self.ctx,copy.deepcopy(self.inv),self.ledger,NOW+0.25)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\native_candidate_evidence.py", line 118, in prepare
+    proposal=stage_worker('propose',stage,{'now':now,'aliases':aliases}).get('proposal')
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\native_candidate_evidence.py", line 90, in stage_worker
+    require(p.returncode==0,'native_stage_worker_failed');require(len(p.stdout)<=WORKER_MAX_OUT,'native_stage_worker_output_too_large')
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\native_candidate_evidence.py", line 22, in require
+    if not value:raise ValueError(reason)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^
+ValueError: native_stage_worker_failed
+
+======================================================================
+FAIL: test_worker_receives_no_actor_credentials (test_native_candidate_evidence.EvidenceTests.test_worker_receives_no_actor_credentials)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_native_candidate_evidence.py", line 161, in test_worker_receives_no_actor_credentials
+    self.assertFalse(key in env,'actor_credential_in_worker_environment')
+AssertionError: True is not false : actor_credential_in_worker_environment
+
+----------------------------------------------------------------------
+Ran 2 tests in 0.892s
+
+FAILED (failures=1, errors=1)

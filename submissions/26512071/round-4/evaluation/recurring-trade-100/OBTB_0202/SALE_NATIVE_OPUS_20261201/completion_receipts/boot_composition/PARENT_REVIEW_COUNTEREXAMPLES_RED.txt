@@ -1,0 +1,54 @@
+test_resealed_impossible_eligible_sequence_rejected (test_native_candidate_evidence.EvidenceTests.test_resealed_impossible_eligible_sequence_rejected) ... FAIL
+test_resealed_false_basis_label_rejected (test_native_candidate_evidence.EvidenceTests.test_resealed_false_basis_label_rejected) ... FAIL
+test_resealed_failed_inventory_capture_rejected (test_native_candidate_evidence.EvidenceTests.test_resealed_failed_inventory_capture_rejected) ... FAIL
+test_negative_other_goods_cost_cannot_prepare (test_native_candidate_evidence.EvidenceTests.test_negative_other_goods_cost_cannot_prepare) ... FAIL
+
+======================================================================
+FAIL: test_resealed_impossible_eligible_sequence_rejected (test_native_candidate_evidence.EvidenceTests.test_resealed_impossible_eligible_sequence_rejected)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_native_candidate_evidence.py", line 122, in test_resealed_impossible_eligible_sequence_rejected
+    ev.ps.atomic_write(str(p),v);self.reseal();self.refused()
+                                               ^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_native_candidate_evidence.py", line 59, in refused
+    self.assertEqual(self.run_model()[0],409);self.assertEqual(self.calls,0)
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 200 != 409
+
+======================================================================
+FAIL: test_resealed_false_basis_label_rejected (test_native_candidate_evidence.EvidenceTests.test_resealed_false_basis_label_rejected)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_native_candidate_evidence.py", line 125, in test_resealed_false_basis_label_rejected
+    ev.ps.atomic_write(str(p),v);self.reseal();self.refused()
+                                               ^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_native_candidate_evidence.py", line 59, in refused
+    self.assertEqual(self.run_model()[0],409);self.assertEqual(self.calls,0)
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 200 != 409
+
+======================================================================
+FAIL: test_resealed_failed_inventory_capture_rejected (test_native_candidate_evidence.EvidenceTests.test_resealed_failed_inventory_capture_rejected)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_native_candidate_evidence.py", line 128, in test_resealed_failed_inventory_capture_rejected
+    ev.ps.atomic_write(str(p),v);self.reseal();self.refused()
+                                               ^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_native_candidate_evidence.py", line 59, in refused
+    self.assertEqual(self.run_model()[0],409);self.assertEqual(self.calls,0)
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 200 != 409
+
+======================================================================
+FAIL: test_negative_other_goods_cost_cannot_prepare (test_native_candidate_evidence.EvidenceTests.test_negative_other_goods_cost_cannot_prepare)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\test_native_candidate_evidence.py", line 131, in test_negative_other_goods_cost_cannot_prepare
+    with self.assertRaises(Exception):ev.prepare(self.cfg,self.ctx,bad,self.ledger,NOW)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Exception not raised
+
+----------------------------------------------------------------------
+Ran 4 tests in 2.609s
+
+FAILED (failures=4)

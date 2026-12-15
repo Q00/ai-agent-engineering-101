@@ -1,0 +1,115 @@
+{
+  "original_probe_exit": 0,
+  "original_probe": {
+    "wrong_actual_unit": {
+      "confirmed_unit": "u-close0001aa",
+      "snapshot_unit": "u-wrong0002bb",
+      "result": {
+        "applied": false,
+        "reason": "unit_not_confirmed_purchase",
+        "restored": true
+      },
+      "required_reject": true,
+      "acceptance_pass": true
+    },
+    "caller_without_sku": {
+      "result": {
+        "state": "completed",
+        "data": {
+          "checkout_jwt": "eyJhbGciOiJFSVAxOTEiLCJ0eXAiOiJKV1QifQ.eyJjZXJ0Ijp7ImNlcnQiOnsiZXhwaXJlc19hdCI6bnVsbCwiZ3JhZGUiOiJCIiwia2luZCI6Imdvb2RzIiwic2hvcCI6ImtpbWNoeW91bmdtYW4iLCJza3UiOiJHYWJjMTIzNDUiLCJzdXBwbGllZF9hdCI6MTc5NTc5NDQ3MCwidW5pdCI6InUtY2xvc2UwMDAxYWEifSwic2lnIjoiOFhOR2VKaUVKMDRYTGMzdmp4S3hoYlZ2VldtclVOaGFYeVhYT24zS2Iwa3BtM1RWWDY1WDIzblVzbUxxUmo5bHJxUHA1U29tRVFTalhPbGNpYk52eXhzPSJ9LCJjbGFpbSI6IkIiLCJjdXJyZW5jeSI6ImNyZWRpdHMiLCJpYXQiOjE3OTU3OTQ1NzEsImlkIjoia2ltY2h5b3VuZ21hbiIsIml0ZW0iOiJHYWJjMTIzNDUiLCJwcmljZSI6NzY0OSwicHJpdmF0ZSI6dHJ1ZSwic2hvcCI6ImtpbWNoeW91bmdtYW4iLCJzaG9wX3VybCI6Imh0dHBzOi8vc2hvcC50ZXN0IiwidGFzayI6InBhcmVudC1uby1za3UiLCJ1bml0IjoidS1jbG9zZTAwMDFhYSIsIndhcnJhbnR5X2hvdXJzIjowfQ.1068JAjCqFmMAEpWYLzBaQgMWP6L2kNOesr-nblG2qccn9kcxOY8AO47JDfUwYP6MsxY59EppuvrRVmePbuuehs"
+        }
+      },
+      "required_completed": true,
+      "acceptance_pass": true
+    }
+  },
+  "exact_receipt_unit_set": {
+    "rejected": false,
+    "required_reject": true,
+    "snapshot_units": [
+      "u-confirmed",
+      "u-extra"
+    ],
+    "receipt_units": [
+      "u-confirmed",
+      "u-missing"
+    ]
+  },
+  "full_apply_extra_snapshot_unit": [
+    {
+      "reverse": false,
+      "result": {
+        "applied": true,
+        "approval": false,
+        "sku": "Gabc12345",
+        "unit": "u-close0001aa",
+        "decision_id": 1,
+        "tx_hash": "0x9409cab246531a08c3a3ae57b3643aa29f84669b7c451e9892493c72e86c9204",
+        "native_price": 7649,
+        "native_basis": "fallback",
+        "price_credits": 7649,
+        "journal_created": true,
+        "price_reader_mode_after": "staging",
+        "published_via": "txn_manifest+publish_pointer",
+        "bounds_sha256_after": "e1ae184aadd891cf274aa1ed078fe7cc068f1c63a8c26eeafdddeca4639a91af",
+        "snapshot_activation_sha256_after": "1bdea40adfcac10ce045dcfc0d773446718ce2465b6d08103d807648104fdb07",
+        "checkout_activation_sha256_after": "ca8de37283c69f3acbaf9097fb96219dc00a1713eace83c43b517b4e1c48cd1f",
+        "parent_next": "parent reviews and flips SNAPSHOT_ACTIVATION accepted:true (not done here)"
+      }
+    },
+    {
+      "reverse": true,
+      "result": {
+        "applied": false,
+        "reason": "native_price_unavailable:{\"G02f9f99c\": {\"reason\": \"bound_unit_not_in_inventory\", \"native_entry_unchanged\": null, \"owned_floor\": 5216}, \"Gabc12345\": {\"reason\": \"native_unit_mismatch\", \"native_entry_unchanged\": {\"price\": 7649, \"floor\": 7284, \"basis\": \"fallback\", \"unit\": \"u-extra0002bb\", \"grade\": \"B\", \"warranty_hours\": 0, \"rem",
+        "restored": true
+      }
+    }
+  ],
+  "protected_readback": {
+    "tools/generic_sku_checkout/logic.py": {
+      "expected": "3f20f986172550245477499b1b270117efb6103c1b2cacfa86781d6d301d8579",
+      "actual": "3f20f986172550245477499b1b270117efb6103c1b2cacfa86781d6d301d8579",
+      "unchanged": true
+    },
+    "tools/generic_sku_checkout/permission.yml": {
+      "expected": "3efffaff74b058a6e2cf7919669eaf826087b112f68ad4238ef74a09ed5c4cbc",
+      "actual": "3efffaff74b058a6e2cf7919669eaf826087b112f68ad4238ef74a09ed5c4cbc",
+      "unchanged": true
+    },
+    "tools/generic_sku_checkout/forge.json": {
+      "expected": "ea3913005f30c857e21f11d570aa3c37a4a1d786bce78b7a5ce4179fcefa8e2e",
+      "actual": "ea3913005f30c857e21f11d570aa3c37a4a1d786bce78b7a5ce4179fcefa8e2e",
+      "unchanged": true
+    },
+    "evaluation/recurring-trade-100/OWNER_BATCH_1575881874717548565/owner_batch.py": {
+      "expected": "29e37f28c0b9bf110275779559033a8dd7eea66e382a643c5c22e3347db73890",
+      "actual": "29e37f28c0b9bf110275779559033a8dd7eea66e382a643c5c22e3347db73890",
+      "unchanged": true
+    },
+    "evaluation/recurring-trade-100/OWNER_BATCH_1575881874717548565/native_transport.py": {
+      "expected": "602813c3f01ed6343b0171eccdd4d8ef3f15146f627831deb96249969ae51c05",
+      "actual": "602813c3f01ed6343b0171eccdd4d8ef3f15146f627831deb96249969ae51c05",
+      "unchanged": true
+    },
+    "evaluation/recurring-trade-100/OWNER_BATCH_1575881874717548565/batch_cli.py": {
+      "expected": "229d36a51949482caf0ce46ee3cd557fc172f8c6e16b58120e2134e1a6dff6f3",
+      "actual": "229d36a51949482caf0ce46ee3cd557fc172f8c6e16b58120e2134e1a6dff6f3",
+      "unchanged": true
+    },
+    "evaluation/recurring-trade-100/OWNER_BATCH_1575881874717548565/decision_transport_launch.py": {
+      "expected": "adaf5924e3644b4b3d46c4d34656b0e0d17a0893fc52ace76961dc65534d4d83",
+      "actual": "adaf5924e3644b4b3d46c4d34656b0e0d17a0893fc52ace76961dc65534d4d83",
+      "unchanged": true
+    }
+  },
+  "source_hashes": {
+    "checkout_closure.py": "baa3d069f9feb5c4aa116db614acf955790bfc3a44f242718e4bbf3b22f0e391",
+    "checkout_bridge.py": "e700af5e358dbf56d404744dcb133decde0809c47a2edd3ce1eb531f4ead09fe",
+    "test_checkout_closure.py": "a923ca94836fc8e12459fb7d004c4648c028b15f7e6ce286f8113447678998ac"
+  },
+  "live_closed": {
+    "applied": false,
+    "reason": "live_root_refused_owner_run"
+  }
+}

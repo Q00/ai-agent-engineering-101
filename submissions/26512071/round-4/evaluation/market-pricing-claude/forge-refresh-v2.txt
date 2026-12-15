@@ -1,0 +1,8 @@
+adaptive_price_refresh v1은 실제 계약과 달라 독립 테스트 18개 중 16개 실패(실제 bounds에서 즉시 error). 같은 이름으로 공식 forge v2 수정하세요(생성만, 실행 금지). 알고리즘은 당신이 씁니다. 실제 형식:
+1 bounds: adaptive_price_bounds.json 고정, args 무시. skus는 dict {sku:{unit,kind,offered_warranty_hours,all_in_cost_credits,ceiling_credits,cost_upper_bound_credits?}}. seller_fee{percent_ceil,fixed}, ledger{url(전체URL),round,page_limit,max_pages_per_refresh}, exclude_shops, exclude_buyers 최상위. 하한=최소정수p: p-(ceil(p*percent_ceil/100)+fixed)>=max(all_in_cost,cost_upper_bound). floor에 그 값.
+2 원장: httpx.get(ledger.url, params={'after':cursor,'limit':page_limit}) 인증헤더 없이. 응답은 list, 행 {seq,kind,round,ts,prev,hash,data:{sku,grade,amount,warranty_hours,expires_at,shop,buyer,...}}. 행은 seq 오름차순·연속, prev=직전 hash. 불연속/prev 불일치면 gap=true, 그 지점 이후 미사용, cursor는 gap 전까지만. 빈 페이지면 중단.
+3 캐시 adaptive_price_cache.json에 cursor·last_hash·관련 settle 행 저장(tmp+replace), 손상 시 무시하고 처음부터. 실패 시 캐시 행 사용, fresh=false, evidence_fetched_at은 마지막 성공 시각.
+4 재고: httpx.get(kit.market+'/api/inventory', headers={'authorization':'Bearer '+kit.token('shop')}) -> {'units':[{unit,sku,kind,grade,expires_at,...}]}. bounds unit 정확 일치만. 우리 보증은 offered_warranty_hours(재고엔 없음). food 남은수명=(expires_at-now)/3600, 정산 행은 (data.expires_at-ts).
+5 grade·warranty_hours는 data에서 정확 비교, amount는 type int>0, ts 미래/창 밖 제외, data.shop==kit.shop_url 제외.
+6 결과 prices 항목에 unit은 bounds unit, price int. lock 존재 시 {'state':'busy'} 반환하고 정책 미변경. 예외도 정책 불변.
+7 시장 표본 하위분위~중앙, 이상치 무시, 한 고가 이상치로 오르지 않게. 출력 스키마는 이전과 동일.

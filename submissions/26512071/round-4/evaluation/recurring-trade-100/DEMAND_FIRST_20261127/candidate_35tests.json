@@ -1,0 +1,11 @@
+{
+  "argv": [
+    "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\.venv\\Scripts\\python.exe",
+    "-c",
+    "import sys,pathlib,unittest; T=pathlib.Path('C:\\\\Users\\\\qkrgk\\\\Projects\\\\agent-course-round4\\\\submissions\\\\26512071\\\\round-4\\\\evaluation\\\\recurring-trade-100\\\\DEMAND_FIRST_20261127'); R=T.parents[2]; E=T.parent; sys.path[:0]=[str(T/'candidate'),str(R),str(E),str(R.parents[2]/'scripts/round4')]; import recurring_trade_runtime as rt; print('RUNTIME_PATH='+rt.__file__,flush=True); assert pathlib.Path(rt.__file__).resolve()==(T/'candidate/recurring_trade_runtime.py').resolve(); suite=unittest.defaultTestLoader.loadTestsFromNames(['test_parent_native_financial_safety', 'test_parent_sold_journal_quote', 'test_c2_vertical', 'test_b1_restock_price', 'test_parent_new_lot_price_gate', 'test_parent_operational_scripts', 'test_c3_refresh_caller', 'test_opus_facts_01']); result=unittest.TextTestRunner(verbosity=2).run(suite); sys.exit(not result.wasSuccessful())"
+  ],
+  "cwd": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4",
+  "exit": 1,
+  "runtime_sha256": "b1a2e8b52a5da6a0124e9c708c1a2ff3ef67211c6ec889cb05c675a795a07d45",
+  "receipt": "candidate_35tests.txt"
+}

@@ -1,0 +1,20 @@
+
+test_actual_install_contract_before_and_after_service_load (__main__.ActualHoldAdmission.test_actual_install_contract_before_and_after_service_load) ... <frozen importlib._bootstrap_external>:757: ResourceWarning: unclosed <socket.socket fd=176, family=2, type=1, proto=0, laddr=('127.0.0.1', 55302)>
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+FAIL
+
+======================================================================
+FAIL: test_actual_install_contract_before_and_after_service_load (__main__.ActualHoldAdmission.test_actual_install_contract_before_and_after_service_load)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\probe_real_hold_admission.py", line 24, in test_actual_install_contract_before_and_after_service_load
+    self.assertTrue(result['installed'],result);rec=hm._INSTALL
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: False is not true : {'installed': False, 'reason': "patch failed closed: ModuleNotFoundError: No module named 'price_snapshot'"}
+
+----------------------------------------------------------------------
+Ran 1 test in 2.111s
+
+FAILED (failures=1)
+sys:1: ResourceWarning: unclosed <socket.socket fd=912, family=2, type=1, proto=0, laddr=('127.0.0.1', 55305)>
+sys:1: ResourceWarning: unclosed <socket.socket fd=956, family=2, type=1, proto=0, laddr=('127.0.0.1', 55306)>

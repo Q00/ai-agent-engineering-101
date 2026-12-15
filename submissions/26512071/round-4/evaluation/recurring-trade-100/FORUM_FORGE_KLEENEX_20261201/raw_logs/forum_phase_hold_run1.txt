@@ -1,0 +1,40 @@
+test_candidate_paths_work_under_installed_module_filename (test_forum_phase_hold.ForumPhaseHold.test_candidate_paths_work_under_installed_module_filename) ... ok
+test_foreign_grant_and_pay_ops_zero_sign_and_zero_rpc (test_forum_phase_hold.ForumPhaseHold.test_foreign_grant_and_pay_ops_zero_sign_and_zero_rpc) ... 16:29:44 [forge] loaded 1 tools: generic_sku_checkout
+<frozen importlib._bootstrap>:128: ResourceWarning: unclosed <socket.socket fd=956, family=2, type=1, proto=0, laddr=('127.0.0.1', 53896)>
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+agent_card passed to DefaultRequestHandlerV2: AgentCard is not spec-compliant - REQUIRED fields missing or empty: skills. This is allowed and does not raise, but it may not verify or interoperate across SDKs and could be rejected in a future major release. See https://a2a-protocol.org/latest/specification/#57-field-presence-and-optionality
+ok
+test_forum_phase_one_forge_pinned_post_only_in_open_sale (test_forum_phase_hold.ForumPhaseHold.test_forum_phase_one_forge_pinned_post_only_in_open_sale) ... 16:29:45 [forge] loaded 1 tools: generic_sku_checkout
+agent_card passed to DefaultRequestHandlerV2: AgentCard is not spec-compliant - REQUIRED fields missing or empty: skills. This is allowed and does not raise, but it may not verify or interoperate across SDKs and could be rejected in a future major release. See https://a2a-protocol.org/latest/specification/#57-field-presence-and-optionality
+ERROR
+test_original_sdk_pointer_survives_reviewed_alias_replacement (test_forum_phase_hold.ForumPhaseHold.test_original_sdk_pointer_survives_reviewed_alias_replacement) ... 16:29:45 [forge] loaded 1 tools: generic_sku_checkout
+ok
+
+======================================================================
+ERROR: test_forum_phase_one_forge_pinned_post_only_in_open_sale (test_forum_phase_hold.ForumPhaseHold.test_forum_phase_one_forge_pinned_post_only_in_open_sale)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\FORUM_FORGE_KLEENEX_20261201\test_forum_phase_hold.py", line 72, in test_forum_phase_one_forge_pinned_post_only_in_open_sale
+    out = box.forge(forge_args())
+          ^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OWNER_BATCH_1575881874717548565\SALE_NATIVE_OPUS_20261201\candidate_hold_maintenance.py", line 121, in denied
+    return fp.dispatch(name, self, a, kw)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\FORUM_FORGE_KLEENEX_20261201\forum_phase.py", line 30, in dispatch
+    return self.gate.admit_forge(box, a[0], lambda args: self.sdk_box.forge(box, args))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\FORUM_FORGE_KLEENEX_20261201\forum_forge_gate.py", line 162, in admit_forge
+    out = original(args)
+          ^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\FORUM_FORGE_KLEENEX_20261201\forum_phase.py", line 30, in <lambda>
+    return self.gate.admit_forge(box, a[0], lambda args: self.sdk_box.forge(box, args))
+                                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\qkrgk\Projects\agent-course-round4\scripts\round4\agent_kit.py", line 364, in forge
+    with open(self.root / "logs" / "forge.jsonl", "a", encoding="utf-8") as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: 'C:\\Users\\qkrgk\\AppData\\Local\\Temp\\tmp3gwy7319\\root\\logs\\forge.jsonl'
+
+----------------------------------------------------------------------
+Ran 4 tests in 3.591s
+
+FAILED (errors=1)

@@ -1,0 +1,193 @@
+{
+  "status": "STAGED_INPUT_AND_REJECT_ONLY_VERIFIED; production purchase binding remains BLOCKED",
+  "at": 1795747118.0674345,
+  "sources": {
+    "candidate/demand_facts.py": "f60b3f0dfb593c21fcc8850b1ad382adaae1400a67d6b322eb29fb917072dca8",
+    "candidate/market_runtime.py": "8aac5c6d51cd3ed6a982bfa215a20b79b5af38c60a7d272d172ffa78f750a0df",
+    "candidate/recurring_trade_runtime.py": "8d84d525d013df298f83e04b5e817b1839eb425981bbb04de05972c9d44258d9",
+    "candidate/run_tests.py": "6877c066be53ebaadd53c5e8ff8d7e7e1a68bd28d08363a21df73111728bdd8f",
+    "candidate/test_consumer_bridge.py": "42afbc74cb3245e7e2f00b3f25d3a7607acda38412ab279d8cddf41a1b7fda54",
+    "candidate/test_demand_first.py": "cc5e29f80838a5f0cf644c144bf02abed2b9b5b9dbd9acf043f68221b7077cbf",
+    "apply_release.py": "8c96ace6bb5e2493ef9f2195b25f3160cf3429b0ecd0b1eaf9f56b15528345bc"
+  },
+  "manifest_sha256": "b400b1b016e7bc42166a376e8430ade3794830bbc062082d4d943aec183e2dfb",
+  "candidate_test_executions": 28,
+  "candidate_failures": [],
+  "distinct_test_names": 20,
+  "semantic_controls": {
+    "ran": 1,
+    "semantic_cases": 20,
+    "pass": true,
+    "results": {
+      "positive": null,
+      "no_quote": "quote_binding_unavailable",
+      "unknown_ledger": "ledger_not_clear_hold",
+      "missing_ledger": "ledger_not_clear_hold",
+      "no_demand": "demand_match_required",
+      "budget": "over_budget",
+      "grade": "grade_mismatch",
+      "life": "remaining_life_short",
+      "expired_quote": "quote_deadline_passed",
+      "stock": "stock_held",
+      "malformed_inv": "current_inventory_unknown_or_malformed",
+      "futurequote": "quote_from_future",
+      "nanquote": "quote_time_invalid",
+      "boolquote": "quote_time_invalid",
+      "negativecost": "quote_credits_invalid",
+      "other_sku": "quote_sku_mismatch",
+      "wrong_qid": "quote_not_bound",
+      "typo_proof": "prior_proof_mismatch",
+      "missing_condition": "demand_match_incomplete",
+      "null_conditions_missingquote": "quote_binding_unavailable"
+    }
+  },
+  "guard_tests": {
+    "ran": 27,
+    "pass": true,
+    "receipt": "parent_guard_tests.txt"
+  },
+  "original_35_baseline": {
+    "passed": 33,
+    "failed": 2,
+    "receipt": "baseline_35tests.txt"
+  },
+  "original_35_final": {
+    "passed": 32,
+    "failed": 3,
+    "receipt": "final_35tests.txt",
+    "known_failures": [
+      "two baseline mutable-real-fact fixture drift cases",
+      "ACTIVATE_URGENT fixture lacks newly required demand_facts_sha256 + market_runtime_sha256; candidate fails closed"
+    ],
+    "original_tests_modified": false
+  },
+  "fixture_release_apply": {
+    "check_exit": 0,
+    "unapproved_apply_exit": 3,
+    "approved_fixture_apply_exit": 0,
+    "installed_sources_match": true,
+    "parent_release_and_approval_bytes_unchanged": true,
+    "ledger_init_and_snapshot_unchanged": true,
+    "real_root_untouched": true,
+    "scope": "temp fixture only; not production deployment"
+  },
+  "actual_model_runs": {
+    "opus": {
+      "actual_assistant_models": [
+        "claude-opus-5-5"
+      ],
+      "subtype": "error_max_turns",
+      "num_turns": 13,
+      "cost_usd": 1.4516698,
+      "stream_sha256": "39cc3e14bffcb6144abc9b723520ddf3b72e6d164a3863dcb8417624b20a37d8"
+    },
+    "correction": {
+      "actual_assistant_models": [
+        "claude-opus-5-5"
+      ],
+      "subtype": "error_max_turns",
+      "num_turns": 13,
+      "cost_usd": 1.5546112,
+      "stream_sha256": "0feada9f7fdcbf4b3c47e22f9ffb9eda2d4b9d12979b7f64fec9b04e185ea9fa"
+    },
+    "bridge": {
+      "actual_assistant_models": [
+        "claude-opus-5-5"
+      ],
+      "subtype": "error_max_turns",
+      "num_turns": 13,
+      "cost_usd": 0.42241340000000005,
+      "stream_sha256": "974d22a8440aa8c4ed3e3ab742ea79b3367e66077e25db39fb02ab321f553307"
+    },
+    "bridge_finish": {
+      "actual_assistant_models": [
+        "claude-opus-5-5"
+      ],
+      "subtype": "error_max_turns",
+      "num_turns": 9,
+      "cost_usd": 0.8360644000000002,
+      "stream_sha256": "3c023a6c567b5b9d4dfe3710d799c32fa1cfb18c7fe701d59eee75fb64bd199a"
+    }
+  },
+  "total_actual_cli_cost_usd": 4.2647588,
+  "author_process_success": false,
+  "subagent_artifact_acceptance": true,
+  "main_parent_acceptance": "PENDING independent readback; no deployment authorized by this receipt",
+  "parent_corrections": [
+    "Syntax-only transport: literal NUL escaped and raw newlines escaped; original Opus Edit payload retained in stream",
+    "Test fixtures: align frozen NOW with time.time; inspect injected bridge block rather than caller-supplied packet text",
+    "Parent source manifest regenerated; all capped-worker receipts remain failures"
+  ],
+  "live_baseline_drift": [],
+  "live_demand_facts_module_exists": false,
+  "operational_changes": false,
+  "production_same_quote_bridge": false,
+  "fake_rpc_proof": {
+    "validated_fixture_quote_id": "q-1",
+    "native_paid_quote_id": "q-2",
+    "same_quote": false,
+    "raw_tx_positive": 1,
+    "negatives": {
+      "budget": "over_budget",
+      "grade": "grade_mismatch",
+      "expiry": "remaining_life_short",
+      "ledger_UNKNOWN": "ledger_not_clear_hold",
+      "no_demand": "demand_match_required",
+      "typo_quote_id": "quote_not_bound",
+      "typo_prior": "prior_proof_mismatch"
+    },
+    "raw_tx_negatives": 0,
+    "bridge": "MISSING in production; fixture only"
+  },
+  "consumer_seam": {
+    "positive_raw_visible": true,
+    "negatives_raw_visible": {
+      "a2a_customer": false,
+      "human_other_frm": false,
+      "nonmatching_final": false,
+      "prefix_only": false,
+      "operator_plus_customer": false,
+      "no_events": false,
+      "expired_lease": false,
+      "nan_lease_at": false,
+      "malformed_packets": false,
+      "too_many_packets": false,
+      "malformed_lease": false,
+      "no_lease": false,
+      "activation_not_accepted": false
+    },
+    "mind_class": "GuardMind",
+    "market_runtime_file": "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\DEMAND_FIRST_20261127\\candidate\\market_runtime.py"
+  },
+  "review_flow": {
+    "sends": [
+      [
+        "DEMAND EVIDENCE ",
+        false,
+        false
+      ],
+      [
+        "DEMAND EVIDENCE ",
+        false,
+        false
+      ],
+      [
+        "DEMAND RULES (fa",
+        false,
+        false
+      ],
+      [
+        "OWNER RECURRING ",
+        true,
+        false
+      ]
+    ],
+    "outcome": "model_declined"
+  },
+  "next_gate": [
+    "Parent independent manifest/source acceptance; release script check-only until explicit --apply approval",
+    "Official market AI must forge exact SKU/grade/quote deadline/product expiry/current-stock and execute THE SAME quote; owned code must not invent terms",
+    "Parent accepts authentic bridge, updates tool/source/dependency activation pins; reload exact owned actor PID+birth; no init reset/cap renewal",
+    "Only parent resumes operation and verifies actual market results; none claimed here"
+  ]
+}

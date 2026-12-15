@@ -1,0 +1,53 @@
+C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OBTB_0202\test_decision_transport.py:22: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+  from starlette.testclient import TestClient  # noqa: E402
+.............................................10:01:57 [maroo] owner_batch_oneoff sent 13.894 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0x3c402927953623016deffdd92cf98cd6ffee40619c36bd89f42dce547149738e
+.10:01:58 [maroo] owner_batch_oneoff sent 13.894 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0x07b53d3878a93bf2287a9334d3084a01aefa26ea7852092f1c16e374233c9443
+...................F........................................................................................................
+======================================================================
+FAIL: test_exact_launcher_clean_under_pythonpath_contamination (test_continuous_owner_buy.TestLauncher.test_exact_launcher_clean_under_pythonpath_contamination)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\OBTB_0202\test_continuous_owner_buy.py", line 293, in test_exact_launcher_clean_under_pythonpath_contamination
+    self.assertEqual((job['schedule'], job['no_agent'], job['workdir'], job['max_runtime_s']),
+AssertionError: Tuples differ: ('* *[105 chars]on\\recurring-trade-100\\OWNER_BATCH_1575881874717548565', 540) != ('* *[105 chars]on\\recurring-trade-100\\OBTB_0202', 540)
+
+First differing element 2:
+'C:\\[79 chars]aluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565'
+'C:\\[79 chars]aluation\\recurring-trade-100\\OBTB_0202'
+
+  ('* * * * *',
+   True,
+-  'C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565',
+?                                                                                                                      ^^^^ ^^^^^^^^^^^^^^^^^^^^^^^^^
+
++  'C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\OBTB_0202',
+?                                                                                                                      ^^^ ^^^^
+
+   540)
+
+----------------------------------------------------------------------
+Ran 170 tests in 27.538s
+
+FAILED (failures=1)
+
+RED raise: GuardRejected | batch signer: value + gas x max fee 14915410000000000000 above reserved 13994000000000000000
+RED raise site: native_transport.py BatchLedger.sign reservation guard
+{"state": "execution_returned_verify_receipts", "nonce": "od-n1", "market_decision": {"sku": "Gmodel01", "proposed_purchase_qty": 3, "expected_resale_credits": 2400, "lease_id": "od-lease-x"}, "execution": {"ok": true, "executed": true}, "held_receipt_readback": [], "ledger_after": {"committed_wei": 0, "remaining_wei": 100000000000000000000, "unresolved": 0}}
+{"check_only": true, "ledger": {"committed_wei": 0, "remaining_wei": 100000000000000000000, "unresolved": 0}, "public_closed": true, "source_manifest": "a80f92db1980b5c2b5aa6af52200d4e3f96928cba3da3cdfd9fd2f93acbf9bf9"}
+{"state": "deferred_closed_window_no_quote", "window": {"round": 4, "now": 1800000000, "open": false, "opens_at": 1800000600, "closes_at": 1800000780}, "new_quotes": 0, "new_payments": 0}
+{"state": "model_quantity_invalid_no_quote", "market_decision": {"sku": "Gmodel01", "proposed_purchase_qty": 0, "expected_resale_credits": 2400, "lease_id": "od-lease-x"}, "new_quotes": 0, "new_payments": 0}
+{"state": "model_quantity_invalid_no_quote", "market_decision": {"sku": "Gmodel01", "proposed_purchase_qty": "3", "expected_resale_credits": 2400, "lease_id": "od-lease-x"}, "new_quotes": 0, "new_payments": 0}
+{"state": "model_quantity_invalid_no_quote", "market_decision": {"sku": "Gmodel01", "proposed_purchase_qty": null, "expected_resale_credits": 2400, "lease_id": "od-lease-x"}, "new_quotes": 0, "new_payments": 0}
+{"state": "model_quantity_invalid_no_quote", "market_decision": {"sku": "Gmodel01", "proposed_purchase_qty": 2.0, "expected_resale_credits": 2400, "lease_id": "od-lease-x"}, "new_quotes": 0, "new_payments": 0}
+{"state": "no_valid_market_decision_no_quote", "decision_result": {"ok": true, "decision_available": false, "query_error": "fixture"}, "new_quotes": 0, "new_payments": 0}
+{"state": "execution_returned_verify_receipts", "nonce": "od-n1", "market_decision": {"sku": "Gmodel01", "proposed_purchase_qty": 3, "expected_resale_credits": 2400, "lease_id": "od-lease-x"}, "execution": {"ok": true, "executed": true}, "held_receipt_readback": [], "ledger_after": {"committed_wei": 0, "remaining_wei": 100000000000000000000, "unresolved": 0}}
+{"state": "execution_returned_verify_receipts", "nonce": "od-n1", "market_decision": {"sku": "Gmodel01", "proposed_purchase_qty": 3, "expected_resale_credits": 2400, "lease_id": "od-lease-x"}, "execution": {"ok": true, "executed": true}, "held_receipt_readback": [], "ledger_after": {"committed_wei": 0, "remaining_wei": 100000000000000000000, "unresolved": 0}}
+{"state": "deferred_insufficient_window_time_no_quote", "window": {"round": 4, "now": 1800000000, "open": true, "opens_at": 1799999990, "closes_at": 1800000030}, "new_quotes": 0, "new_payments": 0}
+{"state": "pin_mismatch_reapproval_required_no_quote", "problems": ["script_sha_stale"], "new_quotes": 0, "new_payments": 0}
+{"state": "pin_mismatch_reapproval_required_no_quote", "problems": ["source_manifest_stale"], "new_quotes": 0, "new_payments": 0}
+{"state": "pin_mismatch_reapproval_required_no_quote", "problems": ["control_not_accepted"], "new_quotes": 0, "new_payments": 0}
+{"state": "pin_mismatch_reapproval_required_no_quote", "problems": ["control_owner_mismatch"], "new_quotes": 0, "new_payments": 0}
+{"state": "deferred_supply_closed_429_no_retry", "nonce": "od-n1", "market_decision": {"sku": "Gmodel01", "proposed_purchase_qty": 3, "expected_resale_credits": 2400, "lease_id": "od-lease-x"}, "execution": {"ok": false, "executed": "halted_see_ledger", "error": "Halt", "detail": "quote_refused:supply_closed:429", "http_status": 500}, "held_receipt_readback": [], "ledger_after": {"committed_wei": 0, "remaining_wei": 100000000000000000000, "unresolved": 0}}
+{"state": "UNKNOWN_allstop", "nonce": "od-n1", "market_decision": {"sku": "Gmodel01", "proposed_purchase_qty": 3, "expected_resale_credits": 2400, "lease_id": "od-lease-x"}, "execution": {"ok": true, "executed": true}, "held_receipt_readback": [], "ledger_after": {"committed_wei": 0, "remaining_wei": 100000000000000000000, "unresolved": 1}}
+{"state": "UNKNOWN_allstop_no_quote", "ledger": {"committed_wei": 0, "remaining_wei": 100000000000000000000, "unresolved": 1}, "new_quotes": 0, "new_payments": 0}
+{"state": "window_ended_before_execution_no_quote", "decision_result": {"ok": true, "nonce": "od-n1", "decision_available": true, "capture_sha256": "eabb572e64d22ad57bcceb31e0cf2cc8f68417260976226e9a153a0a350f5491"}, "window": {"round": 4, "now": 1800000000, "open": true, "opens_at": 1799999990, "closes_at": 1800000005}, "new_quotes": 0, "new_payments": 0}

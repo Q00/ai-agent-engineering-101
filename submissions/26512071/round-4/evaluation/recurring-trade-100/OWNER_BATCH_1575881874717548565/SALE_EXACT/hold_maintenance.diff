@@ -1,0 +1,159 @@
+diff --git "a/evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565\\SALE_EXACT\\hold_maintenance.before.py" "b/evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565\\hold_maintenance.py"
+index 597cd51..896531c 100644
+--- "a/evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565\\SALE_EXACT\\hold_maintenance.before.py"
++++ "b/evaluation\\recurring-trade-100\\OWNER_BATCH_1575881874717548565\\hold_maintenance.py"
+@@ -7,6 +7,7 @@ owner batch is processing new stock.  Never modifies Root source files.
+ """
+ from __future__ import annotations
+ 
++import contextvars
+ import copy
+ import functools
+ import hashlib
+@@ -78,6 +79,32 @@ def _patch_agent_app(original_factory: Callable) -> Callable:
+                 path = scope.get("path", "")
+                 method = scope.get("method", "GET")
+                 if method == "POST":
++                    sale = _sale()
++                    if sale is not None:
++                        chunks, more = [], True
++                        while more:
++                            m = await receive()
++                            chunks.append(m.get("body", b""))
++                            more = m.get("more_body", False)
++                        body = b"".join(chunks)
++                        try:
++                            ok = sale["allows"](body) is True
++                        except Exception:
++                            ok = False
++                        if ok:
++                            done = False
++
++                            async def replay():
++                                nonlocal done
++                                if done:
++                                    return {"type": "http.disconnect"}
++                                done = True
++                                return {"type": "http.request", "body": body, "more_body": False}
++                            token = _SALE_SCOPE.set(True)
++                            try:
++                                return await app(scope, replay, send)
++                            finally:
++                                _SALE_SCOPE.reset(token)
+                     for m in _json_response(503, copy.deepcopy(_JSONRPC_MAINTENANCE_ERROR)):
+                         await send(m)
+                     return
+@@ -94,6 +121,16 @@ def _patch_agent_app(original_factory: Callable) -> Callable:
+                         status = int(start.get("status", 0))
+                     except Exception:
+                         status = 0
++                    sale = _sale()
++                    if sale is not None and status == 200:
++                        try:
++                            opened = sale["card"](json.loads(b"".join(chunks).decode("utf-8")))
++                        except Exception:
++                            opened = None
++                        if isinstance(opened, dict):
++                            for m in _json_response(200, opened):
++                                await send(m)
++                            return
+                     code, card = _maintenance_card(b"".join(chunks), status)
+                     for m in _json_response(code, card):
+                         await send(m)
+@@ -113,6 +150,12 @@ def _patch_agent_app(original_factory: Callable) -> Callable:
+ def _make_denied_method(name: str):
+     """Return a method that raises MaintenanceClosed on call."""
+     def denied(self, *a, **kw):
++        # Sale phase: ONLY call/run of a parent-named sale tool, ONLY inside an admitted POST (context scope).
++        sale = _sale() if name in ("run", "call") and _SALE_SCOPE.get() else None
++        tool = a[0] if a else kw.get("name")
++        mode = "call" if name == "call" else (a[1] if len(a) > 1 else kw.get("mode"))
++        if sale is not None and tool in sale["tools"] and mode == "call":
++            return getattr(type(self), name)(self, *a, **kw)
+         raise MaintenanceClosed(f"Toolbox.{name} denied: maintenance hold active")
+     denied.__name__ = name
+     denied.__qualname__ = f"Toolbox.{name}"
+@@ -120,7 +163,11 @@ def _make_denied_method(name: str):
+ 
+ 
+ def _no_handler(self, kind=None):
+-    """Maintenance: no tool handler for any event kind."""
++    """Maintenance: no tool handler; sale phase: the class handler for a2a only if it is a parent-named sale tool."""
++    sale = _sale() if kind == "a2a" and _SALE_SCOPE.get() else None
++    if sale is not None:
++        h = type(self).handler(self, kind)
++        return h if h in sale["tools"] else None
+     return None
+ 
+ 
+@@ -153,6 +200,13 @@ def _patch_signer_do(signer_cls: type) -> Callable:
+     @functools.wraps(original_do)
+     def patched_do(self, msg, *args, **kwargs):
+         op = msg.get("op", "") if isinstance(msg, dict) else ""
++        caps = getattr(self, "caps", None)
++        cap = caps.get(msg.get("cap")) if isinstance(caps, dict) and isinstance(msg, dict) else None
++        sale = _sale() if isinstance(cap, dict) and op in ("sign", "sign_jwt", "pay") else None
++        if sale is not None and cap.get("tool") in sale["tools"]:
++            if op == "pay":   # a sale tool never spends; acquisition stays under maintenance
++                raise MaintenanceClosed("Signer.do(pay) denied for sale-phase tool")
++            return original_do(self, msg, *args, **kwargs)
+         if op in ("sign", "sign_jwt"):
+             raise MaintenanceClosed(f"Signer.do({op}) denied: maintenance hold active")
+         return original_do(self, msg, *args, **kwargs)
+@@ -289,6 +343,7 @@ def approval_problems(root: Path, approved_path: Path, approval) -> list:
+ 
+ 
+ def _rollback(rec: dict) -> None:
++    disable_sale_phase()
+     for obj, attr, orig in reversed(rec.get("originals", [])):
+         setattr(obj, attr, orig)
+ 
+@@ -381,6 +436,48 @@ def install_ready(root: Path) -> bool:
+         return False
+ 
+ 
++# ---------------------------------------------------------------------------
++# 6) Narrow sale phase (validated existing units only) on top of a VERIFIED install
++# ---------------------------------------------------------------------------
++
++_SALE = None
++_SALE_SCOPE = contextvars.ContextVar("hold_maintenance_sale_scope", default=False)
++
++
++def enable_sale_phase(root: Path, allows: Callable, card_filter: Callable, tools, active: Callable) -> dict:
++    """Open the sale transition only while install_ready(root): every use re-checks install identity (a foreign
++    hook closes it), active() (gate expiry/emptiness) and the parent-named tool set. Acquisition stays denied."""
++    global _SALE
++    tools = frozenset(t for t in (tools or ()) if isinstance(t, str) and t)
++    if not install_ready(root):
++        return {"enabled": False, "reason": "maintenance_install_not_verified"}
++    if not tools or not all(callable(f) for f in (allows, card_filter, active)):
++        return {"enabled": False, "reason": "sale_gate_malformed"}
++    try:
++        if active() is not True:
++            return {"enabled": False, "reason": "sale_gate_inactive"}
++    except Exception as exc:
++        return {"enabled": False, "reason": f"sale_gate_error:{type(exc).__name__}"}
++    _SALE = {"root": str(Path(root).resolve()), "allows": allows, "card": card_filter, "tools": tools,
++             "active": active}
++    return {"enabled": True, "tools": sorted(tools)}
++
++
++def disable_sale_phase() -> None:
++    global _SALE
++    _SALE = None
++
++
++def _sale():
++    s = _SALE
++    try:
++        if s is None or _INSTALL is None or s["root"] != _INSTALL["root"] or not install_ready(Path(s["root"]))                 or s["active"]() is not True:
++            return None
++    except Exception:
++        return None
++    return s
++
++
+ def resolve_sdk_signer(signer):
+     """Return the original SDK class pointer, never a current module alias or claimed class name."""
+     rec = _INSTALL

@@ -1,0 +1,21 @@
+{
+  "elapsed_spacing": {
+    "first_at": 1800001799,
+    "second_at": 1800001801,
+    "elapsed_s": 2,
+    "second_admitted": false,
+    "error": "GuardRejected: review spacing 2 s < 1800 s since the last admission (either route)"
+  },
+  "caller_substitutes_other_valid_catalog_sku": {
+    "admitted": false,
+    "error": "GuardRejected: market decision binding missing; no market-AI decision selected this purchase"
+  },
+  "explicit_life_on_goods": {
+    "expected": "HOLD: explicit life cannot be verified from null expiry",
+    "actual": "remaining_life_unverifiable"
+  },
+  "unknown_kind": {
+    "expected": "HOLD: catalog/unit kind not goods or food",
+    "actual": "kind_unknown"
+  }
+}

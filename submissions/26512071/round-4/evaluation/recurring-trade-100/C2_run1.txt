@@ -1,0 +1,45 @@
+test_closed_window_429_before_intent_no_liability (evaluation.recurring-trade-100.test_c2_vertical.Vertical.test_closed_window_429_before_intent_no_liability) ... FAIL
+test_first_cycle_quote_pay_confirm_inventory_guard_evidence_then_same_cycle_no_double_pay (evaluation.recurring-trade-100.test_c2_vertical.Vertical.test_first_cycle_quote_pay_confirm_inventory_guard_evidence_then_same_cycle_no_double_pay) ... FAIL
+test_prompt_fits_1500_with_every_mandatory_label_under_long_facts (evaluation.recurring-trade-100.test_c2_vertical.Vertical.test_prompt_fits_1500_with_every_mandatory_label_under_long_facts) ... ok
+test_real_signed_sold_unit_journal_does_not_block_new_stock (evaluation.recurring-trade-100.test_c2_vertical.Vertical.test_real_signed_sold_unit_journal_does_not_block_new_stock)
+Gee21123c's REAL journal keeps an uppercase SIGNED record for u-74c7fead8d43, an exactly verified sale ... FAIL
+test_refresh_discovers_new_own_settlement_and_caches_per_order_immutably (evaluation.recurring-trade-100.test_c2_vertical.Vertical.test_refresh_discovers_new_own_settlement_and_caches_per_order_immutably) ... ok
+test_unproven_signed_or_reserved_blocks_before_any_preintent (evaluation.recurring-trade-100.test_c2_vertical.Vertical.test_unproven_signed_or_reserved_blocks_before_any_preintent) ... ok
+test_worker_acl_denies_writes_outside_restock_records_and_other_roles (evaluation.recurring-trade-100.test_c2_vertical.Vertical.test_worker_acl_denies_writes_outside_restock_records_and_other_roles) ... ok
+
+======================================================================
+FAIL: test_closed_window_429_before_intent_no_liability (evaluation.recurring-trade-100.test_c2_vertical.Vertical.test_closed_window_429_before_intent_no_liability)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\test_c2_vertical.py", line 125, in test_closed_window_429_before_intent_no_liability
+    self.assertEqual(r.get('status'), 'CLOSED', r)
+AssertionError: None != 'CLOSED' : {'ok': False, 'error': 'PermissionError: write: market.json is not in permission.write', 'trace': '  File "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\c2_worker_shim.py", line 32, in fake_get\n    save(s)\n  File "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\c2_worker_shim.py", line 17, in save\n    with open(state_path, \'w\', encoding=\'utf-8\') as f:\n         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\scripts\\round4\\forge_runner.py", line 148, in guarded_open\n    raise PermissionError(f"write: {p.relative_to(root) if root in p.parents else p} is not in permission.write")\nPermissionError: write: market.json is not in permission.write'}
+
+======================================================================
+FAIL: test_first_cycle_quote_pay_confirm_inventory_guard_evidence_then_same_cycle_no_double_pay (evaluation.recurring-trade-100.test_c2_vertical.Vertical.test_first_cycle_quote_pay_confirm_inventory_guard_evidence_then_same_cycle_no_double_pay)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\test_c2_vertical.py", line 103, in test_first_cycle_quote_pay_confirm_inventory_guard_evidence_then_same_cycle_no_double_pay
+    self.assertEqual((q.get('ok'), q.get('state'), q.get('quote_id'), q.get('credits')), (True, 'QUOTED', 'q-1', 6000), q)
+AssertionError: Tuples differ: (False, None, None, None) != (True, 'QUOTED', 'q-1', 6000)
+
+First differing element 0:
+False
+True
+
+- (False, None, None, None)
++ (True, 'QUOTED', 'q-1', 6000) : {'ok': False, 'error': 'PermissionError: write: market.json is not in permission.write', 'trace': '  File "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\c2_worker_shim.py", line 32, in fake_get\n    save(s)\n  File "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\c2_worker_shim.py", line 17, in save\n    with open(state_path, \'w\', encoding=\'utf-8\') as f:\n         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\scripts\\round4\\forge_runner.py", line 148, in guarded_open\n    raise PermissionError(f"write: {p.relative_to(root) if root in p.parents else p} is not in permission.write")\nPermissionError: write: market.json is not in permission.write'}
+
+======================================================================
+FAIL: test_real_signed_sold_unit_journal_does_not_block_new_stock (evaluation.recurring-trade-100.test_c2_vertical.Vertical.test_real_signed_sold_unit_journal_does_not_block_new_stock)
+Gee21123c's REAL journal keeps an uppercase SIGNED record for u-74c7fead8d43, an exactly verified sale
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\evaluation\recurring-trade-100\test_c2_vertical.py", line 152, in test_real_signed_sold_unit_journal_does_not_block_new_stock
+    self.assertEqual(r.get('state'), 'SETTLED', r)
+AssertionError: None != 'SETTLED' : {'ok': False, 'error': 'PermissionError: write: market.json is not in permission.write', 'trace': '  File "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\c2_worker_shim.py", line 32, in fake_get\n    save(s)\n  File "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\submissions\\26512071\\round-4\\evaluation\\recurring-trade-100\\c2_worker_shim.py", line 17, in save\n    with open(state_path, \'w\', encoding=\'utf-8\') as f:\n         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File "C:\\Users\\qkrgk\\Projects\\agent-course-round4\\scripts\\round4\\forge_runner.py", line 148, in guarded_open\n    raise PermissionError(f"write: {p.relative_to(root) if root in p.parents else p} is not in permission.write")\nPermissionError: write: market.json is not in permission.write'}
+
+----------------------------------------------------------------------
+Ran 7 tests in 4.517s
+
+FAILED (failures=3)

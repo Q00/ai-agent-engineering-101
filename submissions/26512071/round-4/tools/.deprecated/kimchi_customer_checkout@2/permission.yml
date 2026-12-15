@@ -1,0 +1,12 @@
+name: kimchi_customer_checkout
+description: 인증된 김치 재고와 고객 checkout 권한을 검증하고, 명시적 go=true일 때만 예약 후 shop sign_jwt를 발급합니다. 결제하지 않습니다. args: {sku,qty,customer_ref,quote_id,price_credits,credit_wei,expires_at,claim,go}.
+permission:
+  network: [market.ourolabs.ai]
+  write: [evaluation/sales-readiness/kimchi-fixtures]
+  identity: [shop]
+  wallet: [sign_jwt]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 2
+replaces: kimchi_customer_checkout@1

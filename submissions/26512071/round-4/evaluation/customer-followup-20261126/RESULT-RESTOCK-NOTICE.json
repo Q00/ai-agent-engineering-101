@@ -1,0 +1,73 @@
+{
+ "status": "BLOCKED_NOT_READY_FOR_PARENT_POST",
+ "blocker": "restock_notice_once not forged. Last refusal caused by our request text naming 'frozen-forum3.py'/'frozen-v1-source.py' without directory; read_checkout_source@7 only accepts exact full paths. Repair cap (2) for notice gate reached, so not resent.",
+ "next_request_for_parent": {
+  "file": "evaluation\\customer-followup-20261126\\FORGE-RESTOCK-NOTICE-NEXT-FULLPATH.txt",
+  "sha256": "2fac82f18ea1bd728f078db806cac389abf2f82108b1ab112faa5f1725df0840",
+  "chars": 1474,
+  "command": ".venv/Scripts/python.exe evaluation/sales-readiness/operator_client.py evaluation/customer-followup-20261126/FORGE-RESTOCK-NOTICE-NEXT-FULLPATH.txt evaluation/customer-followup-20261126/FORGE-RESTOCK-NOTICE-NEXT-FULLPATH-response.json",
+  "note": "generate-only request; self-contained (contract + legacy schema), since native chat does not retain prior messages"
+ },
+ "native_requests": [
+  {
+   "request": "evaluation\\customer-followup-20261126\\FORGE-SOURCE-READER-V7.txt",
+   "response": "evaluation\\customer-followup-20261126\\FORGE-SOURCE-READER-V7-response.json",
+   "gate": "transport gate attempt 1",
+   "outcome": "read_checkout_source@7 forged; diff = ALLOWED + exactly 2 paths"
+  },
+  {
+   "request": "evaluation\\customer-followup-20261126\\FORGE-RESTOCK-NOTICE-V7READER.txt",
+   "response": "evaluation\\customer-followup-20261126\\FORGE-RESTOCK-NOTICE-V7READER-response.json",
+   "gate": "notice gate attempt 1",
+   "outcome": "refused: cannot read legacy forum_pilot_state.json"
+  },
+  {
+   "request": "evaluation\\customer-followup-20261126\\FORGE-RESTOCK-NOTICE-LEGACY-SCHEMA.txt",
+   "response": "evaluation\\customer-followup-20261126\\FORGE-RESTOCK-NOTICE-LEGACY-SCHEMA-response.json",
+   "gate": "notice gate repair 1",
+   "outcome": "refused: native chat has no memory of prior contract (message referenced it)"
+  },
+  {
+   "request": "evaluation\\customer-followup-20261126\\FORGE-RESTOCK-NOTICE-FINAL.txt",
+   "response": "evaluation\\customer-followup-20261126\\FORGE-RESTOCK-NOTICE-FINAL-response.json",
+   "gate": "notice gate repair 2",
+   "outcome": "refused: file not allowed — request abbreviated paths to bare filenames; v7 rejects bare names (reproduced locally)"
+  }
+ ],
+ "forged": {
+  "tools/read_checkout_source@7": {
+   "logic.py": "b36e1e46b3f47d84ad1a0a2594f8c956c93151d60aa8df988c4a5b7ba1278aaf",
+   "test.py": "53f139dcc7b4c815516a8f8897007aba6235a42ba0ac9ab9676707c44e37246d",
+   "permission.yml": "264c002a4357f7b74cd1bccefb492cec45b92cbf48db7c6da7128fd7a38bc113"
+  },
+  "v6_logic_backup": "evaluation\\customer-followup-20261126\\read_checkout_source-v6-logic.before.py"
+ },
+ "tests": {
+  "reader_v7_local": {
+   "command": ".venv/Scripts/python.exe (inline loader; output saved)",
+   "output_file": "evaluation\\customer-followup-20261126\\reader-v7-local-test.txt",
+   "output": [
+    "native test.py: PASS",
+    "evaluation/market-pricing-claude/frozen-forum3.py True 35b3a54fb3fbdf2b110949d98f36721a47e6fe28dc5021e23bb1df15e824bfa1",
+    "evaluation/forum-engagement-claude/frozen-v1-source.py True 937cff5a077520642f9a5ad76da33256ac9de59fb8513fabd6fd8888cf1cb2af",
+    "frozen-forum3.py False file not allowed",
+    "frozen-v1-source.py False file not allowed",
+    "forum_pilot_state.json False file not allowed"
+   ],
+   "executions": 1
+  },
+  "restock_notice_FakeKit_production_branch": "NOT RUN — no generated source exists to test; no k.testing=True result claimed",
+  "inherited_tests_rerun": 0
+ },
+ "unchanged_shared_state_sha256": {
+  "forum_engagement_state.json": "e90e5b7b4a671b53f774df1fe0e9f603cb21cd1b6d52eead6200900ce2b0da4c",
+  "forum_pilot_state.json": "db35b664058446faae9632f16ca636d900cd7ac6581e43a41e14ae5af232c973",
+  "forum_pilot_attempt_v2.json": "ef0c5f4cb4369a6b61469ff431817567ad1876d2a9a35fb2c5cb0ac3d3d6dc1d",
+  "price_reader.py": "80e10f388b6aabf673e162541ba27d478f50195a8965267bc5592343178ee30f",
+  "evaluation/demand-pilot-50-claude/PARENT_ACTIVATION.json": "ec097e57f306fe7bf64c56ef423fa0955c66621c117180675242e95f377a0331"
+ },
+ "parent_posting_command": "NONE YET — no notice source exists. After a successful forge + independent FakeKit acceptance, parent sends one execution request for restock_notice_once and reads back post id/owner/text.",
+ "discount_stage": "NOT STARTED — gated on notice source being ready per task; no discount code, price_reader, issuer, JWT, caps or journal touched",
+ "direct_contact_limitation": "Buyer 이영민-ac3a (A2A task f9e2efcc-4ee6-4886-bfb7-96e1ad6065e8) has card:null and no documented receiving endpoint; direct delivery remains BLOCKED. A public notice is not personal delivery or a read receipt.",
+ "live_actions": "none: no POST, buy, pay, reserve, JWT, signature, restart, kill, git stage/commit"
+}

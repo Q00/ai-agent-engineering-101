@@ -1,0 +1,27 @@
+test_reject_unknown_conditions_boolean_quotes_and_corrupt_quote_history (test_strategy.BoundaryTests.test_reject_unknown_conditions_boolean_quotes_and_corrupt_quote_history) ... ok
+test_explicit_path_fee_rounding_and_units (test_strategy.EconomicsTests.test_explicit_path_fee_rounding_and_units) ... ok
+test_nonincreasing_bounded_ask_and_exact_cost (test_strategy.EconomicsTests.test_nonincreasing_bounded_ask_and_exact_cost) ... ok
+test_frozen_cli_replay_matches_independent_oracle (test_strategy.FrozenOracleTests.test_frozen_cli_replay_matches_independent_oracle) ... ok
+test_unknown_preserved_and_conflict_corrupt_failclosed (test_strategy.LiabilityTests.test_unknown_preserved_and_conflict_corrupt_failclosed) ... ok
+test_exact_settlement_dedupe_and_restart (test_strategy.MemoryTests.test_exact_settlement_dedupe_and_restart) ... ok
+test_independent_compatible_all_in_quote_selection (test_strategy.ProcurementTests.test_independent_compatible_all_in_quote_selection) ... ok
+test_paid_rate_held_pending_inquiry_and_exploration (test_strategy.ProcurementTests.test_paid_rate_held_pending_inquiry_and_exploration) ... ok
+test_integrated_restart_dedupe_next_decision_and_cli_failclosed (test_strategy.ReplayTests.test_integrated_restart_dedupe_next_decision_and_cli_failclosed) ... ok
+test_customer_missing_fee_blocks_and_rfq_cannot_fallback (test_strategy.TemporalAndGateTests.test_customer_missing_fee_blocks_and_rfq_cannot_fallback) ... ok
+test_distinct_settlement_refs_for_one_authority_fail_closed (test_strategy.TemporalAndGateTests.test_distinct_settlement_refs_for_one_authority_fail_closed) ... FAIL
+test_no_lookahead_event_and_observation_time (test_strategy.TemporalAndGateTests.test_no_lookahead_event_and_observation_time) ... ok
+test_pending_mirror_never_double_counts_quantity_or_cash (test_strategy.TemporalAndGateTests.test_pending_mirror_never_double_counts_quantity_or_cash) ... ok
+
+======================================================================
+FAIL: test_distinct_settlement_refs_for_one_authority_fail_closed (test_strategy.TemporalAndGateTests.test_distinct_settlement_refs_for_one_authority_fail_closed)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\qkrgk\Projects\agent-course-round4\submissions\26512071\round-4\strategy_candidate\test_strategy.py", line 298, in test_distinct_settlement_refs_for_one_authority_fail_closed
+    with self.assertRaises(ValueError):
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: ValueError not raised
+
+----------------------------------------------------------------------
+Ran 13 tests in 0.507s
+
+FAILED (failures=1)
