@@ -63,7 +63,11 @@ def compute(now=None):
     kpi = {"sales_24h": len(ours), "sales_6h": len(s6), "revenue_24h": sum((r.get("data") or {}).get("amount") or 0 for r in ours),
            "inquiries_24h": len(t24), "inquiries_6h": len(t6), "hours_since_sale": round((now - last_sale) / 3600, 1) if last_sale else None,
            "hours_since_restock": round((now - restock) / 3600, 1) if restock else None,
-           "stock_rows": len(prices), "stock_AB": stock_grades["A"] + stock_grades["B"], "stock_C": stock_grades["C"]}
+           "stock_rows": len(prices), "stock_AB": stock_grades["A"] + stock_grades["B"], "stock_C": stock_grades["C"],
+           # 12-16: story_host v65 invites "주문 확정" on sold-out replies, v66 logs order_pending; count both to see if invites convert
+           "order_invites_24h": sum("주문 확정" in str(r.get("reply", "")) for r in t24),
+           "orders_pending_24h": sum(r.get("type") == "order_pending" and r.get("ts", 0) >= now - 86400
+                                     for r in tail_jsonl(AGENT / "data" / "conversations.jsonl", 5000))}
 
     # one task, in the order that blocked sales on 12-14
     task = None
@@ -92,7 +96,8 @@ def write(rec):
     k = rec["kpi"]
     md = [f"[{time.strftime('%m-%d %H:%M')}] 개선 과제: {rec['task']['text'] if rec['task'] else '없음'}",
           f"판매 24h {k['sales_24h']}(6h {k['sales_6h']}), 매출 {k['revenue_24h']}, 문의 24h {k['inquiries_24h']}, "
-          f"마지막 판매 {k['hours_since_sale']}h 전, 마지막 매입 {k['hours_since_restock']}h 전, 재고 A·B {k['stock_AB']}줄 / C {k['stock_C']}줄",
+          f"마지막 판매 {k['hours_since_sale']}h 전, 마지막 매입 {k['hours_since_restock']}h 전, 재고 A·B {k['stock_AB']}줄 / C {k['stock_C']}줄, "
+          f"주문 안내 24h {k.get('order_invites_24h', 0)}건 → 확정 주문 {k.get('orders_pending_24h', 0)}건",
           "시장 24h 많이 팔린 sku|등급 (우리 재고 여부):"]
     md += [f"- {t['key']} {t['name']}: {t['sales']}건, 중간값 {t['median']}{' (있음)' if t['ours'] else ''}" for t in rec["top_demand"]]
     (OPS / "IMPROVE.md").write_text("\n".join(md) + "\n", encoding="utf-8")
