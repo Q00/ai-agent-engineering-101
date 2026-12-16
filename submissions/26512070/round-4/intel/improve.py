@@ -35,6 +35,25 @@ def last_restock():
     return last
 
 
+def last_our_sale(urls):
+    # 12-17: 24h window had no sale -> "Noneh"; scan the whole ledger for our last settle instead
+    last = 0
+    try:
+        with open(AGENT / "data" / "ledger.jsonl", encoding="utf-8") as f:
+            for line in f:
+                if '"settle"' not in line:
+                    continue
+                try:
+                    r = json.loads(line)
+                except ValueError:
+                    continue
+                if str((r.get("data") or {}).get("shop", "")).rstrip("/") in urls:
+                    last = max(last, r.get("ts", 0))
+    except OSError:
+        pass
+    return last
+
+
 def compute(now=None):
     now = now or time.time()
     urls = our_urls()
@@ -55,7 +74,7 @@ def compute(now=None):
     stock_grades = Counter(k.split("|")[-1] for k in prices)
     t24, t6 = talks(now - 86400), talks(now - 6 * 3600)
     s6 = [r for r in ours if r["ts"] >= now - 6 * 3600]
-    last_sale = max((r["ts"] for r in ours), default=0)
+    last_sale = max((r["ts"] for r in ours), default=0) or last_our_sale(urls)
     restock = last_restock()
     top = [{"key": k, "name": names.get(k.split("|")[0], ""), "sales": n, "median": int(statistics.median(price[k])),
             "ours": k in prices} for k, n in demand.most_common(12)]
