@@ -1,0 +1,13 @@
+name: buy_batch
+description: 재입고 창에서 품목별 도매 견적을 받고, 원가 비율·기한·C등급을 확인한 뒤 기준에 맞는 품목만 결제·수령합니다. args: {items:[{sku,qty}]}
+permission:
+  network: [market.ourolabs.ai]
+  write: [ledger.json]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 200000
+  timeout: 180
+logic: logic.py
+test: test.py
+version: 5
+replaces: buy_batch@4

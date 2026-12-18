@@ -1,0 +1,14 @@
+name: customer_service
+description: 기존 고객 응대와 checkout 처리 및 안내 재고·가격을 제공합니다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [inquiries.jsonl, offers.json, buyers.json, refund_notice_80e5.done, recs.json]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 60
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 91
+replaces: customer_service@90

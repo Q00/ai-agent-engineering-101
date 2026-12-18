@@ -1,0 +1,11 @@
+name: refund_buyer
+description: 지정한 구매자 주소로 지정한 wei를 shop 지갑에서 환불합니다. args: {to, wei}. 주소는 EIP-55 체크섬 형식으로 정규화합니다.
+permission:
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 2321
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 3
+replaces: refund_buyer@2
