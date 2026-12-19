@@ -1,0 +1,9 @@
+name: memory
+description: 최근 상호작용 working memory와 검증된 거래 결과 episodic memory를 분리해 기록하고 관련 기억만 검색한다.
+permission:
+  write: [memory-working.json, memory-working.json.tmp, memory-episodes.jsonl]
+  timeout: 20
+logic: logic.py
+test: test.py
+version: 1
+

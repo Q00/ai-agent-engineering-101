@@ -1,0 +1,13 @@
+name: refund_investigate
+description: 공식 체인에서 성공한 우리 지갑 입금이 정산 장부에는 없는지 검증하고, 원 송금자에게 실제 수취액을 거래당 한 번만 환불한다. args: mode inspect|refund, tx.
+permission:
+  network: [market.ourolabs.ai, rpc-testnet.maroo.io]
+  write: [failed-payment-refunds.json, failed-payment-refunds.json.tmp, failed-payment-refunds.lock]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 25000
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 4
+replaces: refund_investigate@3

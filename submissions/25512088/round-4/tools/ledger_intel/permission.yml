@@ -1,0 +1,9 @@
+name: ledger_intel
+description: 빈 인자, mode=next 또는 mode=candidates로 next_sku가 앞에 있는 간결한 공급 후보를 반환한다. 최근 1시간 5건 이상과 6시간 독립 구매자 20명 이상의 공식 정산 수요가 확인된 미보유 SKU는 한 단위 최소 실험 후보로 허용한다. 보유 SKU는 보유하지 않은 수요 등급이 검증된 경우만 한 단위 재평가한다. 같은 공급창에서 이미 시도한 SKU는 제외한다. mode=hot이면 전체 공개 수요 요약을 반환한다.
+permission:
+  network: [market.ourolabs.ai]
+  timeout: 10
+logic: logic.py
+test: test.py
+version: 109
+replaces: ledger_intel@108

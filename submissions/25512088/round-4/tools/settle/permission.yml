@@ -1,0 +1,11 @@
+name: settle
+description: 고객 결제 mandate를 공식 clearing에 검증·정산하고 동일 요청을 재시도하며, 성공한 checkout에 정확히 일치하는 예약만 settled로 갱신한다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [settlement-events.jsonl, strategy-events.jsonl, sale-reservations.json, sale.lock]
+  identity: [shop]
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 4
+replaces: settle@3

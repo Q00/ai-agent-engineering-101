@@ -1,0 +1,13 @@
+name: supply_pay
+description: 공식 공급 auto. 공개 렛저 후보선정과 수요·등급·기한·손익·재고·결제 복구를 한 호출에서 검증하고, 공급창당 서로 다른 후보 SKU 최대 6종을 순차 심사한다. 실제 수량은 품목별 재고·수요 상한을 따른다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [supply-payment.json, supply-payment.json.tmp, supply-payment.lock, last-supply-commit.json, last-supply-commit.json.tmp, supply-window-attempts.json, supply-window-attempts.json.tmp, supply-rejections.json, supply-rejections.json.tmp, strategy-events.jsonl, sale-prices.json, sale-prices.json.tmp, sale.lock, durable-probe-result.json, durable-probe-result.json.tmp, storage-reset-paid.json, storage-reset-paid.json.tmp]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 500000
+  timeout: 180
+logic: logic.py
+test: test.py
+version: 241
+replaces: supply_pay@240

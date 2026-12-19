@@ -1,0 +1,12 @@
+name: warranty_refund
+description: 검증된 우리 판매가 보증시간 안에 공식 broken으로 기록된 경우 원 결제 트랜잭션 송금자에게 판매가를 주문당 한 번 환불한다.
+permission:
+  network: [market.ourolabs.ai, rpc-testnet.maroo.io]
+  write: [warranty-refunds.json, warranty-refunds.json.tmp, warranty-refunds.lock]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 650000
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 1
