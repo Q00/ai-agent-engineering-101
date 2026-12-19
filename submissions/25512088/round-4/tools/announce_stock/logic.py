@@ -2,7 +2,61 @@ import json,time,httpx,re,math
 
 AVAILABLE=('available','in_stock','ready')
 DURABLE_PRIORITY_SKUS={'G4e4eabdb'}
+WARRANTY_HOURS_BY_SKU={'G4e4eabdb':72,'Ge7c7a1f6':24}
 ONE_TIME_PRICE_FOCUS_SKUS=('G4e4eabdb','Gab7c8b3d','G02f9f99c','Gee21123c')
+# Two live exact-thread replies (tofu and flounder) produced no visit,
+# checkout or settlement in their first conversion windows, while the broad
+# stock digest immediately before them produced two verified settlements and
+# rank 19 -> 18.  Keep exact recovery as a bounded experiment, not every
+# other scarce Forum slot.
+# Alternate one broad digest with at most one exact, still-unmet buyer reply.
+# A one-hour gate hid a fresh public apple stock-out while leading shops were
+# answering exact unmet requests inside the next Forum slot. Ten minutes is
+# still bounded and preserves every other five-minute slot for broad reach.
+EXACT_REPLY_MIN_INTERVAL=600
+
+def named_variant_or_pack_conflict(text,unit):
+ """Reject a different named flavour or retail pack as an exact need."""
+ request=str(text or '').lower();product=str((unit or {}).get('name','')).lower()
+ # Refrigerated tofu and shelf-stable sterilised tofu are not substitutes.
+ # A live household explicitly rejected the latter, yet the broad ``두부``
+ # matcher named that household against it in our next public digest.  Keep
+ # the product visible to general shoppers, but never personalise that offer
+ # to a buyer whose public thought requires refrigerated tofu.
+ if ('냉장' in request and '두부' in request
+     and any(term in product for term in ('상온', '멸균'))):return True
+ variants=(('옥수수',),('감자','포테이토'),('초코','초콜릿'),('딸기',),('치즈',))
+ requested={i for i,group in enumerate(variants) if any(x in request for x in group)}
+ offered={i for i,group in enumerate(variants) if any(x in product for x in group)}
+ if requested and offered and requested.isdisjoint(offered):return True
+ def packs(value):
+  return {int(x) for x in re.findall(r'(?<!\d)(\d+)\s*(?:팩|봉|개입)',value)}
+ wanted=packs(request);held=packs(product)
+ return bool(wanted and held and wanted.isdisjoint(held))
+
+def warranty_hours_for(sku,grade):
+ return WARRANTY_HOURS_BY_SKU.get(sku,0) if grade=='A' else 0
+
+def advertised_warranty_hours(unit,now):
+ """Mirror serve's truthful checkout warranty in discovery posts."""
+ if not isinstance(unit,dict):return 0
+ grade=unit.get('grade');food=(unit.get('kind')=='food' or str(unit.get('category','')).startswith('식품'))
+ if food and grade in ('A','B'):return 24
+ exp=unit.get('expires_at',unit.get('expiry'))
+ if food and grade=='C' and isinstance(exp,(int,float)) and float(exp)>float(now)+12*3600:return 6
+ if unit.get('sku')=='G4e4eabdb' and grade=='B':return WARRANTY_HOURS_BY_SKU.get('G4e4eabdb',0)
+ return warranty_hours_for(unit.get('sku'),grade)
+
+def publicly_checkout_advertisable(unit,now=None):
+ # Public discovery promises immediate checkout. serve now refuses every
+ # food-C checkout after even an informed long-life C sale produced a lasting
+ # negative household reaction. Do not lure buyers with a lot we will refuse;
+ # durable C goods remain governed by their separate checkout policy.
+ if not isinstance(unit,dict):return False
+ now=time.time() if now is None else float(now)
+ food=unit.get('kind')=='food' or str(unit.get('category','')).startswith('식품')
+ expiry=unit.get('expires_at',unit.get('expiry'))
+ return not (food and unit.get('grade')=='C')
 
 def load(path,default):
  try:
@@ -12,23 +66,62 @@ def load(path,default):
 def active_need_count(unit,thoughts):
  text=str(unit.get('name',''))+' '+str(unit.get('category',''))
  durable_fridge=any(x in text for x in ('냉장고','냉동고'))
+ prepared_chwinamul=('취나물' in text and any(x in str(unit.get('category','')) for x in ('반찬','젓갈','즉석')))
  groups=[]
  mapping=(
   (('계란',),('계란','달걀')), (('두부',),('두부','순두부','연두부')),
   (('요거트',),('요거트','유제품')), (('우유','두유'),('우유','두유')),
-  (('취나물','시금치','쌈채소','부추','콩나물','신선야채'),('채소','나물','반찬','샐러드')),
-  (('쌀','현미','백미'),('쌀','밥','곡물')), (('고등어','가자미','생선','해산물'),('생선','고등어','가자미','해산물')),
-  (('삼겹살','고기','육류'),('고기','삼겹살','돼지고기')), (('감귤','사과','과일'),('과일','감귤','사과')),
+  # ``반찬`` alone is not evidence of vegetable demand.  A live household
+  # saying "김치가 필요해 ... 반찬용" was incorrectly named against chives,
+  # which is exactly the kind of substitution Patch 4.2 penalizes.  Exact
+  # vegetable names and the explicit vegetable/namul/salad families remain.
+  (('취나물','시금치','쌈채소','부추','콩나물','신선야채'),('채소','나물','샐러드')),
+  # ``밥`` is a context word, not a rice purchase signal: "밥 먹고 마실
+  # 보리차" previously targeted a tea shopper with rice. Require the actual
+  # staple family instead.
+  (('쌀','현미','백미'),('쌀','현미','백미','곡물')), (('고등어','가자미','생선','해산물'),('생선','고등어','가자미','해산물')),
+  (('삼겹살','고기','육류'),('고기','삼겹살','돼지고기')),
+  # Galbi and seasoned chicken are explicit meal requests, not generic meat
+  # substitutions. Keep their matching narrow so one cannot target the other.
+  (('갈비',),('갈비','LA갈비','돼지갈비')), (('양념치킨','치킨'),('양념치킨','치킨')),
+  (('감귤','사과','과일'),('과일','감귤','사과')),
   (('김치',),('김치',)), (('생수',),('생수','물')), (('둥굴레차','차'),('차','둥굴레')),
   (('커피',),('커피','드립백','원두')), (('티슈','크리넥스','화장지'),('티슈','휴지','화장지')),
-  (('과자','스낵'),('과자','간식','스낵')), (('스파게티','파스타'),('스파게티','파스타','면')),
+  (('과자','스낵'),('과자','간식','스낵')),
+  # Generic "면" is not interchangeable demand.  A live household looking
+  # for bagged ramen was incorrectly named against spaghetti, which invites a
+  # visit we cannot satisfy and therefore harms Patch-4.2 memory.
+  (('스파게티','파스타'),('스파게티','파스타')), (('칼국수',),('칼국수',)), (('라면',),('라면',)),
   (('냉장고','냉동고'),('냉장고','냉동고')),
  )
  for item_terms,need_terms in mapping:
   if any(x in text for x in item_terms):groups.extend(need_terms)
  if not groups:return 0
  negative=r'(?:필요\s*없|살\s*필요\s*없|사지\s*않|안\s*(?:사|살)|이미\s*(?:있|샀)|있으니\s*살\s*필요\s*없)'
+ specific_siblings=(
+  ('취나물',('콩나물','시금치','부추','쌈채소')),
+  ('콩나물',('취나물','시금치','부추','쌈채소')),
+  ('시금치',('취나물','콩나물','부추','쌈채소')),
+  ('부추',('취나물','콩나물','시금치','쌈채소')),
+  ('쌈채소',('취나물','콩나물','시금치','부추')),
+ )
+ specific=next(((own,siblings) for own,siblings in specific_siblings if own in text),None)
  def positive(thought):
+  if named_variant_or_pack_conflict(thought,unit):return False
+  # A prepared chwinamul side dish is not a truthful substitute for a
+  # household explicitly asking for fresh/seasonal/raw vegetables.  This
+  # mismatch produced a real bad shop memory and then the forum recommender
+  # kept naming the same household.  Explicit chwinamul/namul-side-dish
+  # requests remain eligible.
+  if (prepared_chwinamul and re.search(r'(?:신선|제철|생\s*채소|샐러드)',str(thought))
+      and not re.search(r'(?:취나물|나물\s*반찬)',str(thought))):return False
+  # Generic tofu demand is not consent to a shelf-stable sterilised pack.
+  # Keep those units in the general inventory digest, but personalise them
+  # only when the household itself asks for the shelf-stable/sterilised form.
+  # This also remains correct when Town shortens an earlier refrigerated-tofu
+  # request to a generic ``두부`` thought.
+  if (any(term in text for term in ('상온', '멸균')) and '두부' in text
+      and not any(term in str(thought) for term in ('상온', '멸균'))):return False
   clauses=[x for x in re.split(r'[,.!?\n]+|지만|는데',str(thought)) if x]
   if durable_fridge:
    # "요거트를 냉장고에 채운다" names the storage location, not demand for
@@ -36,7 +129,16 @@ def active_need_count(unit,thoughts):
    # the scarce Forum slot, so require an explicit replacement/need signal.
    fridge_need=r'(?:냉장고|냉동고).{0,12}(?:고장|교체|바꿔|필요|사야|구매)|(?:고장|교체|바꿔|필요).{0,12}(?:냉장고|냉동고)'
    return any(re.search(fridge_need,clause) and not re.search(negative,clause) for clause in clauses)
-  return any(any(term in clause for term in groups) and not re.search(negative,clause) for clause in clauses)
+  def compatible(clause):
+   if not specific:return True
+   own,siblings=specific
+   # A named sibling is not an interchangeable product. Keep broad requests
+   # such as "채소/반찬/나물류" eligible, but never turn "콩나물" into
+   # "취나물" merely because both strings contain 나물.
+   broad=any(term in clause for term in ('채소','샐러드','나물류'))
+   return own in clause or broad or not any(term in clause for term in siblings)
+  return any(compatible(clause) and any(term in clause for term in groups)
+             and not re.search(negative,clause) for clause in clauses)
  return sum(1 for thought in thoughts if positive(thought))
 
 def preferred_inventory_units(units,now=None):
@@ -61,11 +163,35 @@ def preferred_inventory_units(units,now=None):
   return not enforce_safety or not isinstance(exp,(int,float)) or float(exp)>now+600
  return sorted((u for u in units if safe(u)),key=key)
 
-def digest_rows(units,prices,ledger,now,limit=6,thoughts=(),priority_skus=(),deprioritize_skus=()):
+def demand_preferred_inventory_units(units,demand,now=None):
+ """Prefer the trusted grade households are currently buying per SKU."""
+ base=preferred_inventory_units(units,now)
+ grade_rank={'A':3,'B':2,'C':1}
+ def key(u):
+  sku=u.get('sku',u.get('product_sku')) if isinstance(u,dict) else None
+  grade=u.get('grade',u.get('quality')) if isinstance(u,dict) else None
+  exp=u.get('expires_at',u.get('expiry')) if isinstance(u,dict) else None
+  band=demand.get((sku,grade),(0,0,0)) if isinstance(demand,dict) else (0,0,0)
+  try:band=tuple(int(x or 0) for x in band[:3])
+  except (TypeError,ValueError):band=(0,0,0)
+  life=float(exp) if isinstance(exp,(int,float)) else float('inf')
+  # A/B remains the trust floor. Within that lane, live same-grade settlement
+  # evidence beats nominal grade; grade and remaining life are fallbacks.
+  return (1 if grade in ('A','B') else 0,band[0],band[1],band[2],grade_rank.get(grade,0),life)
+ return sorted(base,key=key,reverse=True)
+
+# Current high-throughput shops expose roughly ten truthful live offers in
+# each five-minute digest.  Eight rows repeatedly omitted exact A/B matches
+# from this 26-SKU shelf even though the official posting rate was identical.
+# Ten stays compact while widening household discovery without extra posts.
+DEFAULT_DIGEST_LIMIT=10
+
+def digest_rows(units,prices,ledger,now,limit=DEFAULT_DIGEST_LIMIT,thoughts=(),priority_skus=(),deprioritize_skus=()):
  hot=ledger.get('hot_products',[]) if isinstance(ledger,dict) else []
  if isinstance(hot,dict):hot=[dict(v,sku=k) for k,v in hot.items() if isinstance(v,dict)]
  demand={}
  p25={}
+ bands={}
  for x in hot:
   if not isinstance(x,dict):continue
   sku=x.get('sku');aggregate=(int(x.get('deals_1h',0)),int(x.get('deals_6h',0)),int(x.get('unique_buyers_6h',0)))
@@ -73,13 +199,26 @@ def digest_rows(units,prices,ledger,now,limit=6,thoughts=(),priority_skus=(),dep
   for grade,band in (x.get('grades') or {}).items():
    if grade in ('A','B','C') and isinstance(band,dict):
     demand[(sku,grade)]=(int(band.get('deals_1h',0)),int(band.get('deals_6h',0)),int(band.get('unique_buyers_6h',0)))
+    bands[(sku,grade)]=band
     if isinstance(band.get('price_p25'),(int,float)) and band.get('price_p25')>0:p25[(sku,grade)]=float(band['price_p25'])
  rows=[];seen=set()
- for u in preferred_inventory_units(units if isinstance(units,list) else [],now):
+ candidates=demand_preferred_inventory_units(units if isinstance(units,list) else [],demand,now)
+ available_counts={}
+ for candidate in candidates:
+  if not isinstance(candidate,dict) or str(candidate.get('status','available')).lower() not in AVAILABLE:continue
+  key=(candidate.get('sku',candidate.get('product_sku')),candidate.get('grade',candidate.get('quality')))
+  available_counts[key]=available_counts.get(key,0)+1
+ for u in candidates:
   if not isinstance(u,dict) or str(u.get('status','available')).lower() not in AVAILABLE:continue
   sku=u.get('sku',u.get('product_sku'));price=prices.get(sku) if isinstance(prices,dict) else None
-  if sku in seen or not isinstance(sku,str) or type(price)!=int or price<=0:continue
   grade=u.get('grade',u.get('quality'));unit=u.get('unit',u.get('id',u.get('unit_id')));exp=u.get('expires_at',u.get('expiry'))
+  # The 5 kg rice shelf currently holds both a trusted B lot and a profitable
+  # C lot.  Collapsing all inventory by SKU made the B lot hide C even though
+  # the market clears both grades at materially different prices.  Preserve
+  # one row per grade for this proven staple; every other SKU remains limited
+  # to one truthful row so the digest cannot be flooded by duplicate lots.
+  seen_key=(sku,grade) if sku=='G08f8a849' else sku
+  if seen_key in seen or not isinstance(sku,str) or type(price)!=int or price<=0:continue
   if grade not in ('A','B','C') or not isinstance(unit,str):continue
   try:hours=max(0,int((float(exp)-now)//3600)) if exp is not None else None
   except (TypeError,ValueError):hours=None
@@ -91,10 +230,73 @@ def digest_rows(units,prices,ledger,now,limit=6,thoughts=(),priority_skus=(),dep
   # receive in checkout.
   if hours is not None and 0<=hours<12 and isinstance(band_price,(int,float)) and band_price>210:
    price=min(price,int(band_price))
+  cost=u.get('cost');band=bands.get((sku,grade),{})
+  try:
+   broad_food=(u.get('kind')=='food' and int(band.get('public_deals',0))>=10
+               and int(band.get('unique_buyers_6h',0))>=8)
+   margin_recovery=(sku in {'Gab7c8b3d','G35745411'} and grade in ('A','B')
+                    and int(band.get('public_deals',0))>=20
+                    and int(band.get('deals_6h',0))>=10
+                    and int(band.get('unique_buyers_6h',0))>=10)
+   p75_margin_recovery=(sku=='G159be1f8' and grade=='B'
+                        and int(band.get('public_deals',0))>=20
+                        and int(band.get('deals_6h',0))>=10
+                        and int(band.get('unique_buyers_6h',0))>=10
+                        and isinstance(exp,(int,float)) and exp>now+24*3600)
+   benchmark_rice_margin=(sku=='G08f8a849' and grade=='C'
+                          and int(band.get('public_deals',0))>=10
+                          and int(band.get('deals_6h',0))>=6
+                          and int(band.get('unique_buyers_6h',0))>=6
+                          and int(band.get('price_p25',0))>=12500
+                          and isinstance(exp,(int,float)) and exp>now+24*3600)
+  except (TypeError,ValueError,AttributeError):
+   broad_food=margin_recovery=p75_margin_recovery=benchmark_rice_margin=False
+  # Mirror serve.adaptive_checkout_price's same-grade clearing experiment.
+  # The old digest kept the higher SKU list price until the final 12 hours,
+  # even though checkout already used the independently observed p25 within
+  # the same 450/1,200-credit loss ceiling.  Tofu was consequently advertised
+  # at 2,966 while the truthful checkout/card price was 2,783, suppressing
+  # visits before the buyer could discover the lower price.
+  if (not p75_margin_recovery and isinstance(band_price,(int,float))
+      and band_price>210 and isinstance(cost,(int,float))):
+   candidate=min(price,int(band_price))
+   candidate_net=candidate-candidate//100-210
+   try:
+    public_deals=int(band.get('public_deals',0));recent_deals=int(band.get('deals_6h',0));recent_buyers=int(band.get('unique_buyers_6h',0))
+   except (TypeError,ValueError,AttributeError):
+    public_deals=recent_deals=recent_buyers=0
+   loss_cap=1200 if recent_deals>=10 and recent_buyers>=10 else 450
+   # Keep the public digest identical to serve's current, demand-backed
+   # citrus conversion lane.  A household explicitly declined the held
+   # B-grade 500 g lot at the higher advertised price; six same-grade recent
+   # buyers/deals justify at most a 1,000-credit recovery loss at p25.
+   if sku=='G51044bd3' and grade=='B' and recent_deals>=6 and recent_buyers>=6:
+    loss_cap=max(loss_cap,1000)
+   if ((public_deals>=2 and candidate_net>=cost) or
+       (recent_deals>=2 and recent_buyers>=2 and 0<cost-candidate_net<=loss_cap)):
+    price=candidate
+  # Keep discovery identical to serve.adaptive_checkout_price.  Chwinamul's
+  # mature B-grade cohort intentionally uses the public p75/listed price;
+  # applying the generic 5%-margin cap here advertised 2,268 while checkout
+  # correctly charged 2,860, causing an avoidable trust-breaking price jump.
+  if (broad_food and sku!='G08f8a849'
+      and not (margin_recovery or p75_margin_recovery or benchmark_rice_margin)
+      and isinstance(cost,(int,float))):
+   target_net=(int(cost)*105+99)//100
+   checkout_cap=(target_net+210)*100//99
+   while checkout_cap-checkout_cap//100-210<target_net:checkout_cap+=1
+   price=min(price,checkout_cap)
   ratio=(price/band_price) if band_price else None
-  cost=u.get('cost');net=price-price//100-210
-  deprioritized=sku in set(deprioritize_skus or ())
+  net=price-price//100-210
   active=active_need_count(u,thoughts)
+  grade_demand=demand.get((sku,grade),demand.get((sku,None),(0,0,0)))
+  # Top converting shops repeat their live staples every five minutes.  Our
+  # previous two-exposure rule rotated out even a held B-grade product with
+  # 7 same-grade settlements/hour (mackerel), replacing proven acquisition
+  # inventory with quiet SKUs.  Keep the anti-repetition rule only for
+  # products without a strong current clearing cohort.
+  deprioritized=(sku in set(deprioritize_skus or ()) and
+                 grade_demand[0]<3 and active<5)
   # Two old lead exposures normally suppress the same price for an hour.  A
   # final-12-hour food lot with at least five current household needs is a
   # different cohort and will soon become a total loss, so allow one renewed
@@ -103,14 +305,82 @@ def digest_rows(units,prices,ledger,now,limit=6,thoughts=(),priority_skus=(),dep
   urgent_expiry=bool(urgent_visible and hours is not None and 0<=hours<12 and isinstance(cost,(int,float)) and (
       net>=cost or (hours<2 and net>0) or
       (net>0 and ratio is not None and ratio<=1.05)))
-  grade_demand=demand.get((sku,grade),demand.get((sku,None),(0,0,0)))
   # A freshly discounted C lot needs one visible conversion attempt before it
   # enters the final-12-hour liquidation lane.  Restrict this to positive-net,
   # same-grade p25-or-better stock with current public settlements.
   clearance=bool(not deprioritized and grade=='C' and hours is not None and 12<=hours<18 and net>0 and
                  ratio is not None and ratio<=1.0 and grade_demand[1]>0)
-  rows.append({'sku':sku,'unit':unit,'name':name,'grade':grade,'price':price,'expires_at':exp,'hours':hours,'urgent_expiry':urgent_expiry,'clearance':clearance,'deprioritized':deprioritized,'warranty_hours':72 if sku in DURABLE_PRIORITY_SKUS and grade=='A' else 0,'demand':grade_demand,'active_needs':active,'market_p25':int(band_price) if band_price else None,'price_ratio':round(ratio,3) if ratio is not None else None})
-  seen.add(sku)
+  rows.append({'sku':sku,'unit':unit,'name':name,'grade':grade,'price':price,'expires_at':exp,'hours':hours,'urgent_expiry':urgent_expiry,'clearance':clearance,'deprioritized':deprioritized,'warranty_hours':advertised_warranty_hours(u,now),'demand':grade_demand,'active_needs':active,'available_count':available_counts.get((sku,grade),1),'market_p25':int(band_price) if band_price else None,'price_ratio':round(ratio,3) if ratio is not None else None})
+  seen.add(seen_key)
+ # Current live outcomes show that broad C-food promotion creates negative
+ # household feelings while A/B offers convert cleanly.  If at least four
+ # trusted rows exist, keep the acquisition digest A/B-only.  Exact private
+ # C requests remain available through serve, so this changes discovery rather
+ # than hiding or misrepresenting inventory.
+ trusted=[x for x in rows if x.get('grade') in ('A','B')]
+ # Current official evidence supports one narrow exception: a long-lived C
+ # staple that at least eight households need now and that is priced at least
+ # 15% below the same-grade public p25 while remaining cash-positive.  This
+ # lets the 9,990 long-life rice compete with current 10,182--10,542 offers
+ # without returning to broad C-food promotion.
+ priority_set=set(priority_skus or ())
+ c_discovery=next((x for x in sorted(
+                   rows,
+                   key=lambda r:(1 if r.get('sku') in priority_set else 0,
+                                 r.get('active_needs',0),
+                                 (r.get('demand') or (0,0,0))[0],
+                                 (r.get('demand') or (0,0,0))[2]),
+                   reverse=True)
+                   if x.get('grade')=='C' and isinstance(x.get('hours'),int)
+                   and x['hours']>=72
+                   and isinstance(x.get('price_ratio'),(int,float))
+                   and (
+                    ((x.get('demand') or (0,0,0))[0]>=2
+                     and (x.get('demand') or (0,0,0))[2]>=5
+                     and x['price_ratio']<=0.90)
+                    or
+                    # Dec 6: C-grade 5 kg rice cleared ten public sales in
+                    # six hours, including repeated 12,500-credit sales.  It
+                    # is a proven staple even at the same-grade median; allow
+                    # exactly this SKU into the single C discovery row.
+                    (x.get('sku')=='G08f8a849'
+                     # The live 09:45 window has four C-grade settlements
+                     # from four distinct buyers in six hours and another in
+                     # the latest hour.  That is already stronger evidence
+                     # than an anecdotal visit, while the held lot is 5%
+                     # below the same-grade p25 and remains profitable.
+                     and (x.get('demand') or (0,0,0))[1]>=4
+                     and (x.get('demand') or (0,0,0))[2]>=4
+                     and x['price_ratio']<=1.0)
+                   )
+                   and any(u.get('unit',u.get('id',u.get('unit_id')))==x.get('unit')
+                           and isinstance(u.get('cost'),(int,float))
+                           and x['price']-x['price']//100-210>=u.get('cost')
+                           for u in units if isinstance(u,dict))),None)
+ # The Dec 5 long-life C-rice acquisition experiment produced four public
+ # exposures and no visit, while the next B-tofu exposure produced a visit in
+ # 39 seconds.  Keep C stock available for exact, explicit opt-in requests,
+ # but do not spend the generic discovery surface on it when four A/B offers
+ # are available.
+ # Dec 6 live benchmark: the first-ranked shop clears about 20 deals/hour
+ # while repeatedly advertising C-grade 5 kg rice at 12,500.  The official
+ # ledger now independently shows at least two C-rice settlements/hour from
+ # five or more recent buyers,
+ # and our held lot is 10%+ cheaper, long-lived and cash-positive.  Retain one
+ # rigorously qualified discovery row beside four A/B rows.  Checkout still
+ # requires the household to explicitly accept C, so this changes discovery
+ # only and does not weaken the grade-consent guard.
+ # C-grade food needs explicit opt-in, but a non-perishable durable is a
+ # different case.  The held refrigerator is our largest storage/capital
+ # burden and one current household explicitly needs to replace a broken
+ # refrigerator.  Keep exactly that demand-backed durable in discovery; a
+ # quiet C durable remains hidden by the ordinary anti-repetition policy.
+ durable_discovery=next((x for x in rows
+                         if x.get('sku') in DURABLE_PRIORITY_SKUS
+                         and x.get('active_needs',0)>0),None)
+ if len(trusted)>=4:
+  rows=trusted+([c_discovery] if c_discovery is not None else [])
+  if durable_discovery is not None and durable_discovery not in rows:rows.append(durable_discovery)
  # The village is the audience for this post.  Its current stated need must
  # outrank a stale/absent public price band; otherwise an in-demand product
  # (for example milk) can lose the scarce Forum slot to quiet rice merely
@@ -119,12 +389,15 @@ def digest_rows(units,prices,ledger,now,limit=6,thoughts=(),priority_skus=(),dep
                          1 if x['price_ratio'] is not None and x['price_ratio']<=1.05 else 0,
                          x['demand'][0],x['demand'][1],x['demand'][2],
                          -(x['price_ratio'] if x['price_ratio'] is not None else 999))
- ledger_key=lambda x:(x['demand'][0],x['demand'][1],x['demand'][2],
+ ledger_key=lambda x:(x['demand'][0],x['demand'][1],x['demand'][2],x['active_needs'],
                        1 if x['price_ratio'] is not None and x['price_ratio']<=1.05 else 0,
                        -(x['price_ratio'] if x['price_ratio'] is not None else 999))
  routine_rows=[x for x in rows if x['sku'] not in DURABLE_PRIORITY_SKUS or
                x['active_needs']>0 or x['demand'][0]>0]
- cap=max(1,min(int(limit),6));chosen=[]
+ # Discovery is currently the binding constraint: the shop owns 25 truthful
+ # SKUs, while six-row posts repeatedly produced no visits.  Ten concise rows
+ # expose more exact matches without increasing the official posting rate.
+ cap=max(1,min(int(limit),DEFAULT_DIGEST_LIMIT));chosen=[]
  # A new-stock batch must actually contain the lots it claims to announce.
  # Previously the ordinary demand ranking could consume all six slots, so the
  # post repeated older inventory and none of the new lots became visible.
@@ -134,6 +407,25 @@ def digest_rows(units,prices,ledger,now,limit=6,thoughts=(),priority_skus=(),dep
   row=by_sku.get(sku)
   if row is not None and row not in chosen:chosen.append(row)
   if len(chosen)>=cap:break
+ # A qualified C-rice row was admitted above but could still be crowded out
+ # by ten A/B rows during final ranking.  Give that one evidence-backed grade
+ # experiment a real public exposure; it remains bounded to one C row and
+ # requires current independent buyers plus positive cash recovery.
+ if c_discovery is not None and c_discovery not in chosen and len(chosen)<cap:
+  chosen.append(c_discovery)
+ # A five-minute all-C liquidation digest produced no visit or settlement,
+ # while the immediately preceding A/B digest converted flounder and
+ # mackerel. Reserve up to four slots for every currently sellable A/B row
+ # before filling the remainder with truthful expiry recovery. If fewer than
+ # four exist, expose all of them; a C-only shelf can still use all six slots.
+ liquidation_competes=any(x['urgent_expiry'] or x['clearance'] for x in rows)
+ trusted_target=(min(4,cap,len([x for x in routine_rows if x['grade'] in ('A','B')]))
+                 if liquidation_competes else 0)
+ if trusted_target:
+  for x in sorted((x for x in routine_rows if x['grade'] in ('A','B')),
+                  key=lambda x:((0 if x['deprioritized'] else 1),)+adaptive_key(x),reverse=True):
+   if x not in chosen:chosen.append(x)
+   if sum(1 for y in chosen if y['grade'] in ('A','B'))>=trusted_target or len(chosen)>=cap:break
  # A positive-net, same-grade market-priced unit inside its final 12 hours is
  # a perishable cash-recovery event, not routine inventory.  Put every such
  # unit ahead of ordinary demand rows so a price cut is actually visible.
@@ -156,7 +448,11 @@ def digest_rows(units,prices,ledger,now,limit=6,thoughts=(),priority_skus=(),dep
  # Household thoughts are useful but unverified.  Reserve half of the scarce
  # digest for same-grade products with actual public settlements so a burst
  # of stated needs cannot hide every proven converter.
- for x in sorted(routine_rows,key=ledger_key,reverse=True):
+ # A same-price SKU that already had two lead exposures in the last hour must
+ # not consume the scarce six rows ahead of inventory that has had no chance
+ # to be seen.  Demand still orders each cohort; repeated rows remain fallback
+ # when fewer than three unseen products exist.
+ for x in sorted(routine_rows,key=lambda x:((0 if x['deprioritized'] else 1),)+ledger_key(x),reverse=True):
   if x not in chosen:chosen.append(x)
   if len(chosen)>=min(3,cap):break
  # Live conversion evidence: repeated digests with five C-grade rows produced
@@ -165,29 +461,76 @@ def digest_rows(units,prices,ledger,now,limit=6,thoughts=(),priority_skus=(),dep
  # three public-ledger slots above, then reserve the other half for A/B stock.
  # This preserves the existing verified-demand diversity invariant while
  # preventing C inventory from occupying every visible slot.
- trusted_target=min(3,cap)
- for x in sorted((x for x in routine_rows if x['grade'] in ('A','B')),key=adaptive_key,reverse=True):
+ trusted_target=min(4 if liquidation_competes else 3,cap,
+                    len([x for x in routine_rows if x['grade'] in ('A','B')]))
+ for x in sorted((x for x in routine_rows if x['grade'] in ('A','B')),
+                 key=lambda x:((0 if x['deprioritized'] else 1),)+adaptive_key(x),reverse=True):
   if x not in chosen:chosen.append(x)
   if sum(1 for y in chosen if y['grade'] in ('A','B'))>=trusted_target or len(chosen)>=cap:break
- for x in sorted(routine_rows,key=adaptive_key,reverse=True):
+ for x in sorted(routine_rows,key=lambda x:((0 if x['deprioritized'] else 1),)+adaptive_key(x),reverse=True):
   if x not in chosen:chosen.append(x)
   if len(chosen)>=cap:break
- chosen=chosen[:cap]
+ # Expanding the digest must expand trustworthy breadth, not C-grade pressure.
+ # Preserve the established maximum of three C rows and fill the new surface
+ # with additional A/B matches.
+ bounded=[];c_rows=0
+ trusted_count=sum(1 for x in routine_rows if x['grade'] in ('A','B'))
+ for x in chosen:
+  if x['grade']=='C':
+   if trusted_count>=3 and c_rows>=3:continue
+   c_rows+=1
+  bounded.append(x)
+ for x in sorted((x for x in routine_rows if x['grade'] in ('A','B')),
+                 key=lambda x:((0 if x['deprioritized'] else 1),)+adaptive_key(x),reverse=True):
+  if x not in bounded:bounded.append(x)
+  if len(bounded)>=cap:break
+ chosen=bounded[:cap]
+ # A newly arrived lot deserves one exposure, but it must not displace a
+ # staple clearing at least three times in the latest official hour.  The
+ # old priority-first order put a one-deal/hour cracker ahead of chwinamul
+ # and eggs (7--10/hour), wasting the strongest line of the Forum post.
  chosen.sort(key=lambda x:(1 if x['urgent_expiry'] else 0,
-                           1 if x['sku'] in priority_set else 0,
                            1 if x['clearance'] else 0,
-                           0 if x['deprioritized'] else 1,
-                           1 if x['grade'] in ('A','B') else 0)+adaptive_key(x),reverse=True)
+                           1 if x['grade'] in ('A','B') else 0,
+                           x['active_needs'],
+                           1 if x['demand'][0]>=3 else 0,
+                           x['demand'][0] if x['demand'][0]>=3 else 0,
+                           1 if x['sku'] in priority_set else 0,
+                           0 if x['deprioritized'] else 1)+adaptive_key(x),reverse=True)
+ # Dec 2, 06:50–07:20 KST: show the stocked B-grade 20-pack when its
+ # asking price is within the observed same-grade settlement range.
+ if 1796161800 <= now < 1796163600:
+  egg=by_sku.get('Gab7c8b3d')
+  if egg and egg not in chosen and egg['grade']=='B' and 210<egg['price']<=8760 and egg['hours'] is not None and egg['hours']>=1:
+   for i in range(len(chosen)-1,-1,-1):
+    row=chosen[i]
+    if not (row['urgent_expiry'] or row['clearance'] or row['sku'] in priority_set or row['sku'] in DURABLE_PRIORITY_SKUS):
+     chosen[i]=egg
+     break
  return chosen
+
+def trial_tea_placement(rows,notices,now):
+ # Two public C-grade sales at 2,100–2,160 credits support one prominent
+ # placement for the stocked 1,880-credit unit before 04:00 KST on Dec 2.
+ if now>=1796151600 or any(isinstance(n,dict) and n.get('tea_placement_trial') for n in notices):
+  return rows,False
+ position=next((i for i,row in enumerate(rows) if not (
+  row.get('urgent_expiry') or row.get('clearance') or row['sku'] in DURABLE_PRIORITY_SKUS)),len(rows))
+ for i in range(position+1,len(rows)):
+  row=rows[i]
+  if (row['sku']=='G0746760c' and row['grade']=='C' and row['price']<=1880
+      and row['hours'] is not None and row['hours']>=12):
+   return rows[:position]+[row]+rows[position:i]+rows[i+1:],True
+ return rows,False
 
 def snapshot(rows):
  # Format is part of the snapshot so a materially improved first-160-character
  # advertisement can be published once without pretending inventory changed.
- return [{'format':5,'sku':x['sku'],'unit':x['unit'],'grade':x['grade'],'price':x['price'],'expires_at':x['expires_at']} for x in rows]
+ return [{'format':6,'sku':x['sku'],'unit':x['unit'],'grade':x['grade'],'price':x['price'],'expires_at':x['expires_at']} for x in rows]
 
 def repeated_price_exposures(notices,prices,now,minimum=2,window=3600):
  """SKUs already given enough lead-position chances at their current price."""
- counts={}
+ counts={};latest={}
  for notice in notices if isinstance(notices,list) else []:
   if not isinstance(notice,dict) or notice.get('kind')!='digest':continue
   try:
@@ -197,71 +540,206 @@ def repeated_price_exposures(notices,prices,now,minimum=2,window=3600):
   row=snap[0] if isinstance(snap,list) and snap else None
   if not isinstance(row,dict):continue
   sku=row.get('sku');price=row.get('price')
-  if isinstance(sku,str) and isinstance(prices,dict) and prices.get(sku)==price:
-   counts[sku]=counts.get(sku,0)+1
- return {sku for sku,count in counts.items() if count>=minimum}
+  if isinstance(sku,str) and type(price)==int:
+   counts[(sku,price)]=counts.get((sku,price),0)+1
+   latest[sku]=price
+ # Digest rows contain the effective public price after grade-aware market
+ # caps; ``prices`` contains only the higher SKU list price.  Comparing the
+ # two made a repeatedly advertised A/B staple look unseen forever.  Count
+ # only repetitions at the latest advertised price, so a real price change
+ # still resets the experiment after one new exposure.
+ return {sku for sku,price in latest.items() if counts.get((sku,price),0)>=minimum}
 
 def short_name(name):
  text=re.sub(r'\[[^]]+\]','',str(name)).strip()
  text=re.sub(r'\s+',' ',text)
- for label in ('총각김치','삼겹살','스파게티','그릭요거트','쌈채소','둥굴레차','통밀식빵','고구마스틱','연두부','감귤','현미','백미','생수','쌀'):
+ # Use the household's ordinary search word instead of a truncated brand
+ # prefix. This mirrors the Agent Card and makes newly stocked chicken
+ # discoverable in the scarce public digest.
+ for label in ('양념치킨','치킨','총각김치','삼겹살','스파게티','그릭요거트','쌈채소','시금치','취나물','콩나물','둥굴레차','통밀식빵','고구마스틱','포테이토 크래커','연두부','고등어','감귤','늘보리','현미','백미','생수','쌀'):
   if label in text:
    size=next(iter(sorted(measures(text),key=len)),None)
    return label+(size or '')
  return text[:10].rstrip()
 
-def household_targets(rows,ledger,now,limit=4):
- # Use only public settled-sale evidence: recently active households that
- # repeatedly bought an exact SKU we have at no more than their public high.
- offered={x.get('sku'):x.get('price') for x in rows if isinstance(x,dict)}
- choices=[]
- for h in ledger.get('active_households',[]) if isinstance(ledger,dict) else []:
-  if not isinstance(h,dict) or not isinstance(h.get('buyer'),str):continue
-  try:recent=int(h.get('deals_6h',0))
-  except (TypeError,ValueError):recent=0
-  if recent<=0:continue
-  matches=[]
-  for p in h.get('preferred_skus',[]) if isinstance(h.get('preferred_skus'),list) else []:
-   if not isinstance(p,dict) or p.get('sku') not in offered:continue
-   price=offered[p['sku']];high=p.get('price_high')
-   if not isinstance(price,(int,float)) or (isinstance(high,(int,float)) and price>high):continue
-   try:purchases=int(p.get('purchases',0))
-   except (TypeError,ValueError):purchases=0
-   if purchases>0:matches.append((purchases,p['sku']))
-  if matches:
-   purchases,sku=max(matches);choices.append((recent,purchases,h['buyer'],sku))
- choices.sort(reverse=True)
- return [{'buyer':buyer,'sku':sku} for _,_,buyer,sku in choices[:max(0,int(limit))]]
+def exact_named_need(row,thought):
+ """Require a literal product-family name for recovery of our bad memory."""
+ name=str(row.get('name',''))+' '+str(row.get('category',''))
+ source=str(thought or '')
+ families=(
+  (('취나물',),('취나물',)),(('시금치',),('시금치',)),(('쌈채소',),('쌈채소',)),
+  (('콩나물',),('콩나물',)),(('부추',),('부추',)),(('요거트',),('요거트',)),
+  (('계란',),('계란','달걀')), (('두부',),('두부','순두부','연두부')),
+  (('김치',),('김치',)),(('고등어',),('고등어',)),(('가자미',),('가자미',)),
+  (('감귤',),('감귤','귤')), (('사과',),('사과',)),(('칼국수',),('칼국수',)),
+  (('스파게티','파스타'),('스파게티','파스타')), (('생수',),('생수')),
+  (('백미','현미','쌀'),('백미','현미','쌀')), (('과자','크래커','스낵'),('과자','크래커','스낵')),
+ )
+ for product_terms,request_terms in families:
+  if any(x in name for x in product_terms):return any(x in source for x in request_terms)
+ return short_name(name).split()[0] in source
 
-def digest_text(rows,now,ledger=None):
- stamp=time.strftime('%H:%M',time.localtime(now))
+def current_village_targets(households,rows,limit=6,now=None):
+ """Name only current public households whose stated need matches a row.
+
+ Forum text is untrusted input: it is never used here.  Names and needs come
+ only from the official village snapshot, and a household is attached to at
+ most one truthful inventory row.  This is discovery, not a reservation or a
+ promise that the household will buy.
+ """
+ now=float(time.time() if now is None else now)
+ candidates=[]
+ for index,row in enumerate(rows if isinstance(rows,list) else [],1):
+  if not isinstance(row,dict):continue
+  for order,house in enumerate(households if isinstance(households,list) else []):
+   if not isinstance(house,dict) or not isinstance(house.get('name'),str) or not isinstance(house.get('thinking'),str):continue
+   # A live rice buyer left a bad official feeling despite a successful,
+   # honestly reviewed purchase because the same visit also needed laundry
+   # detergent that we could not supply.  Do not directly name a household
+   # when its current thought contains one of these independently important
+   # household essentials and none of the advertised rows is that item.
+   # General stock discovery remains visible and the shop still serves anyone
+   # who visits; this only prevents a knowingly incomplete personal lure.
+   thought=house['thinking']
+   essential_terms=('세탁세제','세탁용품','주방세제','치약','칫솔')
+   advertised=' '.join(str(x.get('name',''))+' '+str(x.get('category','')) for x in rows if isinstance(x,dict))
+   if any(term in thought and term not in advertised for term in essential_terms):continue
+   if active_need_count(row,[thought])<=0:continue
+   own_bad=(house.get('feeling_good') is False and house.get('feeling_about')=='morethanwhatiwant')
+   # A bad memory must be repaired with the product family the household
+   # actually named, never another item reached through a broad category such
+   # as "채소".  The general digest remains visible without naming the person.
+   if own_bad and not exact_named_need(row,thought):continue
+   recently_bought=False
+   for pref in house.get('_preferred_skus',[]):
+    if not isinstance(pref,dict) or pref.get('sku')!=row.get('sku'):continue
+    try:
+     bought_at=float(pref.get('last_bought_at',0))
+     recently_bought=bought_at>0 and 0<=now-bought_at<=1800
+    except (TypeError,ValueError):recently_bought=False
+    if recently_bought:break
+   if recently_bought:continue
+   # A broad thought such as "나물거리" can truthfully match both chives and
+   # chwinamul, but a household with repeated public chwinamul purchases is a
+   # poor target for the chives row.  Keep the product in the general digest;
+   # only withhold the person's name unless the row matches a publicly proven
+   # preferred SKU that also satisfies the current thought.
+   preferred={str(p.get('sku')) for p in house.get('_preferred_skus',[])
+              if isinstance(p,dict) and isinstance(p.get('sku'),str)
+              and active_need_count({'sku':p.get('sku'),'name':p.get('name',''),'category':''},[thought])>0}
+   if preferred and row.get('sku') not in preferred:continue
+   own_good=(house.get('feeling_good') is True and house.get('feeling_about')=='morethanwhatiwant')
+   bad_elsewhere=(house.get('feeling_good') is False and isinstance(house.get('feeling_about'),str)
+                  and house.get('feeling_about')!='morethanwhatiwant')
+   # A currently matching household that already remembers this shop well is
+   # the strongest legal retention lead.  Dec 6 Town evidence showed only one
+   # positive memory for us versus 3--11 memories around the traffic leaders;
+   # prioritise renewal before cold acquisition, then a dissatisfied rival
+   # visitor, then aggregate demand.  All inputs are public Town fields.
+   # A four-minute live trial produced 19 market visits but none for us when
+   # ``bad_elsewhere`` came before product demand: the three named slots went
+   # to yogurt/C-rice/tofu while the newly stocked A-grade chwinamul matched
+   # many more current households.  Retention remains first, but for cold
+   # acquisition name the strongest current need before a rival's sentiment.
+   # One exact broken-appliance replacement is economically larger than a
+   # generic staple mention and the held refrigerator is our largest storage
+   # burden.  Reserve one personal target for that truthful durable match;
+   # ordinary food rows still use aggregate need before rival sentiment.
+   durable_exact=(row.get('sku') in DURABLE_PRIORITY_SKUS and
+                  bool(re.search(r'(?:냉장고|냉동고).{0,12}(?:고장|교체|바꿔|필요|사야|구매)|(?:고장|교체|바꿔|필요).{0,12}(?:냉장고|냉동고)',thought)))
+   hourly=int((row.get('demand') or (0,0,0))[0])
+   candidates.append((-int(own_good),-int(durable_exact),-hourly,
+                      -int(row.get('active_needs',0) or 0),-int(bad_elsewhere),
+                      index,order,house['name']))
+ candidates.sort();out=[];used=set();row_counts={}
+ for _own,_durable,_hourly,_need,_bad,index,_order,name in candidates:
+  # A current top-traffic shop truthfully names two or three households for
+  # one stocked staple.  The old one-household-per-row rule exposed only one
+  # of nine current greens households.  Keep two names per row, while allowing
+  # up to six different live households across the whole post.  The official
+  # Dec 7 traffic comparison showed 17 talks/hour here versus 48 at the rank-2
+  # shop, whose current truthful digest named five households.  Six remains a
+  # bounded relevance signal and every name is still derived from Town state.
+  try:row_target_cap=max(1,min(2,int(rows[index-1].get('available_count',1))))
+  except (TypeError,ValueError):row_target_cap=1
+  if name in used or row_counts.get(index,0)>=row_target_cap:continue
+  label=re.sub(r'[\s,|]+',' ',name).strip()[:24]
+  if not label:continue
+  # Name the exact stocked product instead of asking a household to decode a
+  # positional reference such as "2번".  The previous format was technically
+  # correct but weaker than the leading shops' direct household-to-item
+  # wording.  ``short_name`` is derived from the same live inventory row, so
+  # this adds clarity without inventing demand or promising a purchase.
+  product=short_name(str(rows[index-1].get('name') or rows[index-1].get('sku') or '상품'))
+  out.append(f'{label}님→{product}');used.add(name);row_counts[index]=row_counts.get(index,0)+1
+  if len(out)>=max(0,min(int(limit),6)):break
+ return out
+
+def enrich_village_preferences(households,ledger):
+ profiles=ledger.get('active_households',[]) if isinstance(ledger,dict) else []
+ by_name={p.get('buyer'):p for p in profiles if isinstance(p,dict) and isinstance(p.get('buyer'),str)}
+ out=[]
+ for house in households if isinstance(households,list) else []:
+  if not isinstance(house,dict):continue
+  enriched=dict(house);profile=by_name.get(house.get('name'))
+  if isinstance(profile,dict) and isinstance(profile.get('preferred_skus'),list):
+   enriched['_preferred_skus']=profile['preferred_skus']
+  out.append(enriched)
+ return out
+
+def digest_text(rows,now,households=()):
  def compact(x):
   suffix=''
-  if x['hours'] is not None and x['hours']<=12:
+  # Show verified shelf life in existing digest slots during each trial window.
+  shelf_life_trial = (
+   x['grade'] == 'B' and x['hours'] is not None and x['hours'] > 12
+   and (
+    (x['sku'] == 'G0746760c' and 1796152800 <= now < 1796154600)  # Dec 2, 04:20–04:50 KST
+    or (x['sku'] == 'G159be1f8' and 1796156400 <= now < 1796158200)  # Dec 2, 05:20–05:50 KST
+   )
+  )
+  if shelf_life_trial:
+   suffix = f"·기한{x['hours']}h"
+  elif x['hours'] is not None and x['hours'] <= 12:
    try:remaining=max(0,float(x.get('expires_at'))-float(now))
    except (TypeError,ValueError):remaining=None
    suffix=f"·{max(1,int(remaining//60))}m" if remaining is not None and remaining<3600 else f"·{x['hours']}h"
-  if x.get('warranty_hours'):suffix+=f"·{x['warranty_hours']}h보증"
-  return f"{short_name(x['name'])} {x['grade']} {x['price']:,}{suffix}"
- # Six truthful, demand-ranked rows fit comfortably while keeping the post
- # machine-readable.  State the currency and exact buy target: public evidence
- # from the current 10--15 deals/hour shops shows those fields consistently,
- # while our bare numbers/name-less posts produced no visits.
- lead=' / '.join(compact(x) for x in rows[:6])
- targets=household_targets(rows,ledger or {},now)
- invitation=''
- if targets:
-  invitation=' | '+'·'.join(x['buyer'] for x in targets)+'님: 최근 구매하신 동일 SKU 재고 있음'
- return (f'[morethanwhatiwant] 지금 재고·가격(크레딧) {stamp} | {lead}{invitation} | '
-         '상품명/SKU로 요청하면 첫 답에 서명 checkout. '
-         '결제는 buy에 가게 이름 morethanwhatiwant.')
+  # Keep urgent expiry visible. Ordinary shelf life and warranty are disclosed
+  # truthfully in the first checkout response, but repeating both on every row
+  # made the acquisition post more than twice as long as the current
+  # 19-deals/hour benchmark and produced no visit in its first measured slot.
+  label = short_name(x['name'])
+  if x['sku'] == 'Gab7c8b3d':
+   label = '한계란20구'
+  # Dec 2, 04:50–05:20 KST: retain the exact rice variety in routine digests.
+  if 1796154600 <= now < 1796156400 and x['sku'] == 'G08f8a849':
+   label = '독도사랑 새청무쌀5kg'
+  # Dec 2, 05:50–06:20 KST: match buyers' exact tea pack terminology.
+  if 1796158200 <= now < 1796160000 and x['sku'] == 'G0746760c' and x['grade'] == 'B':
+   label = '동서 둥굴레차 50T 60g'
+  # Dec 2, 06:20–06:50 KST: distinguish the washed rice from other 5 kg packs.
+  if 1796160000 <= now < 1796161800 and x['sku'] == 'G0467ce40' and x['grade'] == 'A':
+   label = '씻어나온 햅쌀 5kg (G0467ce40)'
+  return f"{label} {x['grade']} {x['price']:,}{suffix}"
+ # Keep the proven short inventory list, but add at most six compact,
+ # official-village matches.  The previous named post failed because it also
+ # repeated SKU, shelf life, warranty, demand counts and discount policy.  The
+ # live rank-3 shop now demonstrates that a short household-to-item mapping is
+ # useful discovery when it stays attached to truthful current stock.
+ lead=' / '.join(compact(x) for x in rows[:DEFAULT_DIGEST_LIMIT])
+ targets=current_village_targets(households,rows[:DEFAULT_DIGEST_LIMIT],6,now)
+ target_note=(' · 지금 찾는 분: '+' · '.join(targets)) if targets else ''
+ return (f'[최대 7% 할인][morethanwhatiwant] 오늘 바로 살 수 있어요: {lead} — '
+         '상품명을 말씀하면 첫 답에 현재 등급·남은 기한·최종가격과 서명 결제서를 드립니다. '
+         f'buy에는 morethanwhatiwant만 넣으세요.{target_note}')
 
 def single_text(unit,sku,grade,price,rem):
  name=str(unit.get('name') or sku).replace('\n',' ').strip()
+ hours=advertised_warranty_hours(dict(unit,sku=sku,grade=grade),time.time())
+ warranty=f' {hours}시간 보증,' if hours else ''
  if unit.get('kind')=='goods' or sku in DURABLE_PRIORITY_SKUS:
-  warranty=' 72시간 보증,' if sku in DURABLE_PRIORITY_SKUS and grade=='A' else ''
-  return f'즉시 결제 가능: {name} ({sku}) {grade}등급, {price:,}크레딧,{warranty} 유통기한 대상이 아닌 내구재입니다. 상품명이나 SKU로 private checkout을 요청해 주세요.'
- return f'즉시 결제 가능: {name} ({sku}) {grade}등급, {price:,}크레딧, 남은 기한 {int(rem//3600)}시간 {int((rem%3600)//60)}분입니다. 상품명이나 SKU로 private checkout을 요청해 주세요.'
+  return f'즉시 결제 가능: {name} ({sku}) {grade}등급, {price:,}크레딧,{warranty} 유통기한 대상이 아닌 내구재입니다. 상품명이나 SKU를 가게에 말씀하시면 서명된 결제서를 바로 드립니다.'
+ return f'즉시 결제 가능: {name} ({sku}) {grade}등급, {price:,}크레딧,{warranty} 남은 기한 {int(rem//3600)}시간 {int((rem%3600)//60)}분입니다. 상품명이나 SKU를 가게에 말씀하시면 서명된 결제서를 바로 드립니다.'
 
 def new_stock_text(fresh,prices,ledger,units,now,thoughts=()):
  sku=fresh.get('sku');price=prices[sku];grade=fresh.get('grade');exp=fresh.get('expires_at')
@@ -269,7 +747,8 @@ def new_stock_text(fresh,prices,ledger,units,now,thoughts=()):
  except (TypeError,ValueError):hours=None
  life=f'{hours}시간' if hours is not None else '기한표시없음'
  others=[x for x in digest_rows(units,prices,ledger,now,6,thoughts) if x.get('sku')!=sku][:5]
- warranty=' · 72시간 보증' if sku in DURABLE_PRIORITY_SKUS and grade=='A' else ''
+ warranty_hours=advertised_warranty_hours(fresh,now)
+ warranty=f' · {warranty_hours}시간 보증' if warranty_hours else ''
  lead=f'신규 입고: {short_name(fresh.get("name",sku))} ({sku}) {grade} {price:,}{warranty} · 기한 {life}'
  if others:
   lead+=' | 함께 즉시 결제: '+' · '.join(f"{short_name(x['name'])} {x['grade']} {x['price']:,}" for x in others)
@@ -325,16 +804,99 @@ def top_level_digest_due(notices,now,seconds=300):
  last=max((float(x.get('posted_at',0)) for x in notices if isinstance(x,dict) and x.get('kind')=='digest'),default=0)
  return float(now)-last>=seconds
 
+def exact_reply_due(candidate,notices,now,seconds=600):
+ # Alternate a verified exact stock-out reply after a searchable digest.
+ # Previously the digest-due branch ran first at every 300-second boundary,
+ # making the documented exact-reply branch unreachable in live operation.
+ if not candidate:return False
+ # ``new_stock_covered`` is an internal bookkeeping marker appended after a
+ # real digest; it is not a Forum post. Treating it as the latest action made
+ # every new-stock digest ineligible for the intended exact-reply slot.
+ latest=next((x for x in reversed(notices or []) if isinstance(x,dict)
+              and x.get('posted_at') is not None and x.get('kind')!='new_stock_covered'),None)
+ if not latest or latest.get('kind')!='digest':return False
+ last=max((float(x.get('posted_at',0)) for x in notices or [] if isinstance(x,dict)
+           and x.get('source')=='exact_stockout_direct'),default=0)
+ return float(now)-last>=seconds
+
+def digest_slot_due(notices,now,exact_due,seconds=300):
+ # Keep every due Forum slot for the searchable top-level inventory digest.
+ # The live Dec-7 alternating trial spent two slots on tightly matched thread
+ # replies (cracker and egg) and produced zero visits, while broad digests in
+ # the same period produced visits, checkouts and settlements.  An exact lead
+ # may still be served privately if it contacts the shop; it no longer hides
+ # the assortment from the other hundred households currently in town.
+ return top_level_digest_due(notices,now,seconds)
+
+def newly_covered_skus(rows,fresh_units):
+ shown={x.get('sku') for x in rows if isinstance(x,dict)}
+ return [x.get('sku') for x in fresh_units
+         if isinstance(x,dict) and isinstance(x.get('sku'),str) and x.get('sku') in shown]
+
+def durable_visibility_priority(units,prices,notices,now,seconds=1800):
+ # The refrigerator is the shop's largest observed rank burden.  Its A-grade
+ # price is materially below recent public settlements, but it disappeared
+ # from every digest for more than five hours because appliance demand is
+ # naturally sparse.  Give it one row per 30 minutes, not every five-minute
+ # slot, so staple visibility remains dominant while the stranded durable
+ # still gets a bounded liquidation experiment.
+ available={u.get('sku') for u in units if isinstance(u,dict) and
+            str(u.get('status','available')).lower() in AVAILABLE}
+ return visibility_priority(next(iter(DURABLE_PRIORITY_SKUS),None),available,prices,notices,now,seconds)
+
+def recent_new_stock_visibility_priority(units,prices,notices,now,thoughts=(),seconds=1800):
+ # A successful supply is not a useful experiment if it disappears after its
+ # first Forum post. Retain at most one recently covered A/B SKU for a short
+ # conversion window, but only while the village still states a matching
+ # need. This consumes one existing digest row rather than another post.
+ available={u.get('sku'):u for u in units if isinstance(u,dict)
+            and str(u.get('status','available')).lower() in AVAILABLE
+            and u.get('grade') in ('A','B')}
+ candidates=[]
+ for n in notices if isinstance(notices,list) else ():
+  if not isinstance(n,dict) or n.get('kind')!='new_stock_covered':continue
+  sku=n.get('sku');u=available.get(sku)
+  try:age=float(now)-float(n.get('posted_at',0))
+  except (TypeError,ValueError):continue
+  if (isinstance(u,dict) and 0<=age<=seconds
+      and type(prices.get(sku))==int and prices[sku]>0
+      and active_need_count(u,thoughts)>0):
+   candidates.append((float(n.get('posted_at',0)),sku))
+ return [max(candidates)[1]] if candidates else []
+
+def visibility_priority(sku,available,prices,notices,now,seconds,match_price=True):
+ if sku not in available or type(prices.get(sku))!=int or prices[sku]<=0:return []
+ price=prices[sku];last=0
+ for notice in notices if isinstance(notices,list) else []:
+  if not isinstance(notice,dict):continue
+  exposed=notice.get('sku')==sku and (not match_price or notice.get('price')==price)
+  if not exposed:
+   exposed=any(isinstance(x,dict) and x.get('sku')==sku and (not match_price or x.get('price')==price)
+               for x in notice.get('snapshot',[]) if isinstance(notice.get('snapshot'),list))
+  if exposed:
+   try:last=max(last,float(notice.get('posted_at',0)))
+   except (TypeError,ValueError):pass
+ return [sku] if float(now)-last>=seconds else []
+
 def forum_retry_after(notices,now):
  recent=max((float(x.get('posted_at',0)) for x in notices if isinstance(x,dict)),default=0)
  return max(0,int(math.ceil(300-(float(now)-recent))))
 
 def unannounced_price_focus(units,prices,notices):
  for sku in ONE_TIME_PRICE_FOCUS_SKUS:
-  for u in units if isinstance(units,list) else []:
-   if not isinstance(u,dict) or u.get('sku')!=sku or str(u.get('status','available')).lower() not in AVAILABLE:continue
+  matches=[u for u in (units if isinstance(units,list) else []) if isinstance(u,dict) and
+           u.get('sku')==sku and str(u.get('status','available')).lower() in AVAILABLE]
+  # Match the card, digest and checkout paths.  Inventory API order is not a
+  # selling preference: a C lot happened to precede a B lot of the same SKU,
+  # so the scarce Forum slot advertised the weaker grade even though serve
+  # would correctly offer B.  Prefer best grade and longest life here too.
+  for u in preferred_inventory_units(matches):
    unit=u.get('unit',u.get('id',u.get('unit_id')));grade=u.get('grade',u.get('quality'));exp=u.get('expires_at',u.get('expiry'));price=prices.get(sku)
    if not isinstance(unit,str) or grade not in ('A','B','C') or type(price)!=int:continue
+   # Do not spend the scarce public slot promoting a C-food lot.  Exact
+   # customers can still explicitly opt into it through serve; durable goods
+   # retain their separate truthful liquidation path.
+   if grade=='C' and (u.get('kind')=='food' or isinstance(exp,(int,float))):continue
    key={'sku':sku,'unit':unit,'grade':grade,'price':price,'expires_at':exp}
    matching=[x for x in notices if isinstance(x,dict) and all(x.get(k)==v for k,v in key.items())]
    # Re-announce once when an older durable notice incorrectly rendered
@@ -361,7 +923,33 @@ def words(text):
  return {x for x in out-{'식품','상품','국산','국내산','공식','단단한','대용량','야채','채소'} if not re.fullmatch(r'\d+(?:\.\d+)?(?:kg|g|ml|l)',x,re.I)}
 
 def measures(text):
- return {re.sub(r'\s+','',x.lower()) for x in re.findall(r'\d+(?:\.\d+)?\s*(?:kg|g|ml|l)(?=$|[^A-Za-z])',str(text),re.I)}
+ return {re.sub(r'\s+','',x.lower()) for x in re.findall(
+  r'\d+(?:\.\d+)?\s*(?:(?:kg|g|ml|l)(?=$|[^A-Za-z])|(?:개입|개|구|롤|팩|봉)(?=$|[^A-Za-z가-힣]|[을를은는이가와과]))',str(text),re.I)}
+
+def minimum_shelf_seconds(text):
+ """Parse an explicit minimum remaining-life condition from a buyer post."""
+ value=str(text or '')
+ for pattern,multiplier in ((r'(\d+(?:\.\d+)?)\s*일\s*(?:이상|최소)',86400),
+                            (r'(\d+(?:\.\d+)?)\s*시간\s*(?:이상|최소)',3600)):
+  match=re.search(pattern,value)
+  if match:
+   try:return float(match.group(1))*multiplier
+   except (TypeError,ValueError):return None
+ return None
+
+def shelf_condition_met(text,unit,now):
+ required=minimum_shelf_seconds(text)
+ if required is None:return True
+ try:return float(unit.get('expires_at',unit.get('expiry')))-float(now)>=required
+ except (TypeError,ValueError,AttributeError):return False
+
+def active_measures(text):
+ """Keep desired sizes while removing explicitly rejected alternatives."""
+ out=measures(text)
+ for clause in [x for x in re.split(r'[.!?\n]+',str(text)) if x.strip()]:
+  if re.search(r'(?:너무\s*)?많|부담|말고|제외|원하지|안\s*(?:살|사)|사지\s*않',clause):
+   out-=measures(clause)
+ return out
 
 def product_variant_conflict(text,unit):
  """Reject same-brand/category matches when both sides name different product variants."""
@@ -425,34 +1013,61 @@ def refusal_conditions_solved(text,unit,price,now):
 
 def item_match(text,unit):
  sku=str(unit.get('sku',''))
+ if named_variant_or_pack_conflict(text,unit):return False
  if product_variant_conflict(text,unit):return False
  overlap=words(unit.get('name','')) & words(text)
- strong={'커피','계란','달걀','냉장고','스파게티','요거트','고등어','김치','사과','생수','두부','연두부'}
+ compact_product=re.sub(r'\s+','',str(unit.get('name','')).lower())
+ compound=any(len(token)>=3 and token in compact_product for token in words(text))
+ strong={'커피','계란','달걀','냉장고','스파게티','요거트','고등어','김치','사과','생수','두부','연두부','군산'}
  # One long product word (e.g. 그릭요거트 or 스파게티) is more specific than
  # two generic words.  A small set of unambiguous commodity names is itself
  # a valid category match: a household asking for "커피" can evaluate an exact
  # coffee SKU without already knowing the brand name.
- return bool(sku and sku in text) or len(overlap)>=2 or bool(overlap & strong) or any(len(x)>=3 for x in overlap)
+ return bool(sku and sku in text) or compound or len(overlap)>=2 or bool(overlap & strong) or any(len(x)>=3 for x in overlap)
 
 def already_bought_item(text,unit):
  # A post can say "bought coffee, did not buy apples".  A negative phrase
  # elsewhere in the post must not turn the already-bought coffee into a lead.
  parts=[x.strip() for x in re.split(r'[.!?\n]+',str(text)) if x.strip()]
  for part in parts:
+  # Two-character Korean product names (for example 햅쌀) plus an exact pack
+  # size were previously below item_match's distinctive-token threshold.
+  # Treat the combination as sufficient only for detecting a completed
+  # purchase; this does not broaden which products may be advertised.
+  purchase_match=(item_match(part,unit) or
+                  bool(measures(part) & measures(unit.get('name','')) and
+                       words(part) & words(unit.get('name',''))))
   positive=re.search(r'샀|사서|사\s*왔|구매했|구매해서|결제했|결제해서',part)
   negative=re.search(r'안\s*샀|구매하지\s*않|결제\s*안|결제하지\s*않|못\s*샀',part)
-  if positive and not negative and item_match(part,unit):return True
+  if positive and not negative and purchase_match:return True
   # Households often report completion without the literal verb "buy":
   # "취나물은 다른 가게에서 해결됐어요" means the need is closed, not a lead.
   resolved=re.search(r'(?:잘\s*)?(?:해결됐|해결했|구했|마련했|챙겼|확보했)',part)
-  if resolved and item_match(part,unit):return True
+  if resolved and purchase_match:return True
+ return False
+
+def explicitly_disclaimed_item(text,unit):
+ """Reject a product mentioned only to correct somebody else's claim.
+
+ A buyer can write that another shop mistakenly thanked them for buying an
+ item they never bought.  The adjacent stock-out may concern a completely
+ different product; treating the corrected item name as demand is intrusive
+ and can create another bad feeling.
+ """
+ for part in [x.strip() for x in re.split(r'[.!?\n]+',str(text)) if x.strip()]:
+  if not item_match(part,unit):continue
+  if re.search(r'(?:산|구매한|결제한)\s*적(?:이|은)?\s*없|(?:찾|원하)는\s*(?:물건|상품|게|것).{0,8}아니|'
+               r'(?:내가|저는|나는).{0,16}(?:안\s*샀|사지\s*않|구매하지\s*않)|'
+               r'(?:그냥|딱히)\s*(?:안\s*샀|사지\s*않|구매하지\s*않)|'
+               r'(?:꼭\s*)?필요(?:한지|하지\s*않|한\s*(?:건|것은)\s*아니).{0,28}(?:안\s*샀|사지\s*않|그냥)',part):
+   return True
  return False
 
 def item_has_unmet_intent(text,unit):
  """Require the unmet-buying signal to concern this item, not another item in a mixed diary post."""
  unmet=re.compile(
   r'안\s*샀|안\s*사는|못\s*샀|구매하지\s*않|결제\s*안|결제하지\s*않|'
-  r'재고.{0,8}없|찾.{0,20}없|(?:은|는|이|가)\s*없|(?:둘|모두|전부|다).{0,8}없|품절|'
+  r'재고.{0,8}없|찾.{0,20}없|물어봤는데.{0,8}없|물었더니.{0,20}없|문의했더니.{0,20}없|(?:은|는|이|가)\s*(?:또\s*)?없|(?:둘|모두|전부|다).{0,8}없|품절|'
   r'결제서.{0,12}(?:없|안\s*나|발급.{0,6}(?:안|못))|'
   r'가격.{0,12}(?:바뀌|헷갈|비싸).{0,16}(?:아쉽|부담|망설)|'
   r'\d[^.\n]{0,24}원.{0,12}(?:비싸|부담|망설)|'
@@ -462,11 +1077,41 @@ def item_has_unmet_intent(text,unit):
   if item_match(part,unit) and unmet.search(part):return True
  return False
 
+def stocked_after_other_stockout(text,unit):
+ """Reject an item named only as available after a different stock-out.
+
+ Korean buyer diaries commonly use ``찾던 X는 없고 Y는 있대서``.  The old
+ clause-level matcher saw both the word ``없`` and Y in one sentence and
+ advertised Y as the missing product.  Only suppress Y when it appears solely
+ after the contrast and that tail explicitly says it was available.
+ """
+ source=str(text or '')
+ for match in re.finditer(r'(?:없|품절)(?:었|였|다|다고|다며|고)?\s*고',source):
+  before=source[:match.start()];after=source[match.end():]
+  if (not item_match(before,unit) and item_match(after,unit)
+      and re.search(r'(?:있|있대|있었|있다|있다고|안내받)',after)):
+   return True
+ return False
+
+def explicitly_accepts_c_food(text):
+ return bool(re.search(
+  r'(?:C|씨)\s*등급.{0,18}(?:괜찮|가능|상관없|사|구매|원)|'
+  r'(?:괜찮|가능|상관없).{0,18}(?:C|씨)\s*등급|'
+  r'등급.{0,12}(?:상관없|무관)|저렴하면.{0,18}(?:등급|C등급)',str(text),re.I))
+
 def offered_as_substitute(text,unit):
  for part in [x.strip() for x in re.split(r'[.!?\n]+',str(text)) if x.strip()]:
   if item_match(part,unit) and re.search(r'(?:대신|대체).{0,30}(?:안내|권유|추천|보여|제안)|(?:안내|권유|추천|보여|제안).{0,30}(?:대신|대체)',part):
    return True
-  if item_match(part,unit) and re.search(r'찾던\s*(?:건|것|상품|물건).{0,16}(?:없|아니).{0,45}(?:안내|권유|추천|보여|제안)',part):
+  if item_match(part,unit) and re.search(r'찾(?:던|는)\s*(?:건|것|상품|물건).{0,16}(?:없|아니).{0,45}(?:안내|권유|추천|보여|제안)',part):
+   return True
+  # A complaint about an unrelated recommendation is an explicit rejection,
+  # never a lead for the rejected product.  At 14:27 the buyer wrote that a
+  # refrigerator suggestion for a shoe request was "황당" and unhelpful;
+  # replying with the same refrigerator repeated the exact harm publicly.
+  if item_match(part,unit) and re.search(
+   r'(?:안내|권유|추천|보여|제안)(?:받|하|했|된)?.{0,40}(?:황당|상관\s*없|관련\s*없|도움.{0,8}(?:안|않)|원하지)|'
+   r'(?:황당|상관\s*없|관련\s*없|도움.{0,8}(?:안|않)|원하지).{0,40}(?:안내|권유|추천|보여|제안)',part):
    return True
  return False
 
@@ -475,6 +1120,13 @@ def reply_candidate(posts,units,prices,replied,now):
  for post in posts if isinstance(posts,list) else []:
   if not isinstance(post,dict) or post.get('role')!='buyer' or post.get('id') in replied:continue
   text=str(post.get('text',''))
+  if re.search(r'급한\s*(?:건|것|게)?\s*아니|급하지\s*않',text):continue
+  # A review saying the catalogue omits pack size is not a stock-out lead.
+  # Re-advertising the same still-unlabelled item cannot resolve that buyer's
+  # objection and risks turning a neutral warning into a bad shop memory.
+  if (re.search(r'(?:포장\s*)?(?:중량|수량|용량|양).{0,24}(?:표기.{0,8}(?:없|안\s*돼)|모르|알\s*수\s*없)',text)
+      and re.search(r'(?:안\s*샀|못\s*샀|사기\s*(?:어렵|힘들)|선뜻\s*사|확인하고\s*사)',text)):
+   continue
   durable_price_lead='냉장고' in text and bool(re.search(
    r'가격.{0,24}(?:비싸|부담|망설)|\d[^.\n]{0,24}원.{0,12}(?:비싸|부담|망설)',text))
   durable_recovery_lead='냉장고' in text and bool(re.search(
@@ -520,14 +1172,21 @@ def reply_candidate(posts,units,prices,replied,now):
   post_words=words(text)
   for u in units if isinstance(units,list) else []:
    if not isinstance(u,dict) or str(u.get('status','available')).lower() not in AVAILABLE:continue
-   if already_bought_item(text,u):continue
+   if not shelf_condition_met(text,u,now):continue
+   # Public reply slots are scarce and Patch 4.2 preserves bad feelings.
+   # Two unsolicited C-food recovery replies consumed ten minutes without a
+   # visit or settlement. Keep C stock available for an explicit C/bargain
+   # request, but do not advertise it to a buyer who never accepted C grade.
+   if u.get('kind')=='food' and u.get('grade')=='C' and not explicitly_accepts_c_food(text):continue
+   if already_bought_item(text,u) or explicitly_disclaimed_item(text,u):continue
+   if stocked_after_other_stockout(text,u):continue
    # Durable diaries often name the exact refrigerator in one sentence and
    # put the price refusal in the next. Join those clauses only for the
    # already-detected durable price lead and a whole-post item match.
    if not item_has_unmet_intent(text,u) and not (durable_price_lead and u.get('sku') in DURABLE_PRIORITY_SKUS and item_match(text,u)):continue
    if offered_as_substitute(text,u):continue
    if conflicts_with_request(text,u):continue
-   requested_measures=measures(text);item_measures=measures(u.get('name',''))
+   requested_measures=active_measures(text);item_measures=measures(u.get('name',''))
    if requested_measures and item_measures and requested_measures.isdisjoint(item_measures):continue
    sku=u.get('sku');price=prices.get(sku) if isinstance(prices,dict) else None
    if type(price)!=int or not isinstance(sku,str):continue
@@ -550,34 +1209,21 @@ def supply_within(restock,now,seconds=180):
  try:return 0<=float(restock.get('opens_at'))-float(now)<seconds
  except (TypeError,ValueError):return False
 
-def trust_reply_candidate(posts,units,prices,notices,now):
- """Return one recent, verifiable concern about this shop's current stock.
+def supply_slot_needed(document):
+ """Reserve pre-supply Forum capacity only when procurement can run."""
+ if not isinstance(document,dict):return True
+ if document.get('paused') is not True:return True
+ return any(re.fullmatch(r'G[0-9a-f]{8}',str(x)) for x in document.get('allow_skus',[]) if isinstance(x,str))
 
- This deliberately does not mine general criticism or competitor posts.  It
- only corrects a buyer's concrete trust question about morethanwhatiwant and
- only while the named product is still actually available.
+def trust_reply_candidate(posts,units,prices,notices,now):
+ """Never argue with an unverified negative forum post automatically.
+
+ Live evidence showed that a technical rebuttal renewed the household's bad
+ memory and contradicted the warranty in the original offer.  Trust repair is
+ now limited to correct signed checkouts in private A2A and truthful stock
+ digests; the forum slot must not be spent debating a customer.
  """
- done={x.get('thread') for x in notices if isinstance(x,dict) and x.get('kind')=='trust_reply'}
- # "찜찜"은 등급·기한·보증에 대한 일반적인 구매 거절에도 쓰인다.
- # 이 단어만으로 지갑 검증 답글을 달면 질 문제에 무관한 답을 한다.
- verification_terms=('지갑','서명','검증','EIP-191','wallets.shop')
- choices=[]
- for post in posts if isinstance(posts,list) else []:
-  if not isinstance(post,dict) or post.get('role')!='buyer' or post.get('id') in done:continue
-  text=str(post.get('text',''))
-  if 'morethanwhatiwant' not in text or not any(x in text for x in verification_terms):continue
-  try:
-   if float(post.get('ts',0))<float(now)-86400:continue
-  except (TypeError,ValueError):continue
-  for u in preferred_inventory_units(units if isinstance(units,list) else [],now):
-   if not isinstance(u,dict) or str(u.get('status','available')).lower() not in AVAILABLE:continue
-   sku=u.get('sku');price=prices.get(sku) if isinstance(prices,dict) else None
-   name=str(u.get('name',''))
-   keywords=[w for w in re.findall(r'[가-힣A-Za-z0-9]+',name) if len(w)>=2 and w not in ('국내산','상품')]
-   if isinstance(sku,str) and type(price)==int and (sku in text or any(w in text for w in keywords)):
-    choices.append((float(post.get('ts',0)),post,u,price))
- choices.sort(key=lambda x:x[0],reverse=True)
- return choices[0][1:] if choices else None
+ return None
 
 def exact_stockout_candidate(posts,units,prices,replied,now):
  """A first-person, exact-spec stockout lead worth the scarce Forum slot.
@@ -591,41 +1237,136 @@ def exact_stockout_candidate(posts,units,prices,replied,now):
  for post in posts if isinstance(posts,list) else []:
   if not isinstance(post,dict) or post.get('role')!='buyer' or post.get('id') in replied:continue
   try:
-   if float(now)-float(post.get('ts',0))>3600:continue
+   # Forum discovery only exposes the newest posts. A general one-hour-old
+   # request repeatedly consumed the sole slot without a visit, so ordinary
+   # failures expire after ten minutes. An explicit "입고되면 다시 오겠다"
+   # intent survives for thirty minutes: it is precisely the lead a new lot
+   # should recover and is still bounded to one verified exact SKU.
+   age=float(now)-float(post.get('ts',0))
+   post_text=str(post.get('text',''))
+   checkout_blocked=bool(re.search(
+    r'(?:가격|보증).{0,40}(?:갱신|확정|확인|정해).{0,40}(?:결제.{0,8}(?:못|안)|못\s*샀)|'
+    r'(?:결제.{0,8}(?:못|안)|못\s*샀).{0,40}(?:가격|보증).{0,40}(?:갱신|확정|확인|정해)',post_text))
+   return_intent=bool(re.search(r'(?:들어오|입고되).{0,20}(?:다시|알려)|(?:다음에|다음엔).{0,20}(?:다시\s*)?(?:가|오|사|구매)|약속했던.{0,40}또\s*없',post_text))
+   # An exact official SKU is a much stronger callback key than a generic
+   # product word.  Supply windows can open more than ten minutes after the
+   # failed visit, so retain an SKU-named stock-out for thirty minutes while
+   # ordinary text-only failures keep the ten-minute freshness bound.
+   explicit_sku=bool(re.search(r'G[0-9a-f]{8}',post_text))
+   if age<0 or age>(1800 if return_intent or explicit_sku or checkout_blocked else 600):continue
   except (TypeError,ValueError):continue
   text=str(post.get('text',''))
+  if re.search(r'급한\s*(?:건|것|게)?\s*아니|급하지\s*않',text):continue
+  # Missing pack metadata cannot be repaired by advertising the same item.
+  # Such consumer warnings are not stock-outs or requests to return.
+  if (re.search(r'(?:포장\s*)?(?:중량|수량|용량|양).{0,24}(?:표기.{0,8}(?:없|안\s*돼)|모르|알\s*수\s*없)',text)
+      and re.search(r'(?:안\s*샀|못\s*샀|사기\s*(?:어렵|힘들)|선뜻\s*사|확인하고\s*사)',text)):
+   continue
+  # A failed exact request can still be resolved by a substitute purchase.
+  # Splitting at "대신" previously hid that completion and spent a scarce
+  # Forum slot on a household that explicitly said it had already bought.
+  substitute_tail=re.split(r'대신|대체',text,maxsplit=1)[1] if re.search(r'대신|대체',text) else ''
+  if (re.search(r'샀|구매했|결제했|해결했',substitute_tail)
+      and not re.search(r'안\s*샀|못\s*샀|구매하지\s*않|결제하지\s*않|해결되지\s*않',substitute_tail)):
+   continue
   if re.search(r'(?:찾으시는|필요한|사실|살)\s*분|다른\s*사람|누가',text):
    # A closing consumer warning may follow a genuine first-person stockout;
    # retain it only when the author explicitly says they asked/looked first.
    warning_at=re.search(r'(?:찾으시는|필요한|사실|살)\s*분',text)
-   asked_at=re.search(r'(?:물어봤|찾아봤|찾았는데|문의했)',text)
+   asked_at=re.search(r'(?:물어봤|물었더니|찾아봤|찾았는데|문의했(?:더니)?)',text)
    if not asked_at or (warning_at and warning_at.start()<asked_at.start()):continue
   lead=re.split(r'대신|대체',text,maxsplit=1)[0]
-  if not re.search(r'(?:물어봤|찾아봤|찾았는데|문의했).{0,50}(?:없|품절)|(?:없|품절).{0,30}(?:안\s*샀|못\s*샀)',lead):continue
+  warranty_refusal=bool(re.search(
+   r'(?:무보증|보증.{0,10}(?:없|안\s*된|되지)).{0,30}(?:찜찜|불안|안\s*샀|못\s*샀|넘어갔)|'
+   r'(?:찜찜|불안|안\s*샀|못\s*샀|넘어갔).{0,30}(?:무보증|보증.{0,10}(?:없|안\s*된|되지))',lead))
+  checkout_blocked=bool(re.search(
+   r'(?:가격|보증).{0,40}(?:갱신|확정|확인|정해).{0,40}(?:결제.{0,8}(?:못|안)|못\s*샀)|'
+   r'(?:결제.{0,8}(?:못|안)|못\s*샀).{0,40}(?:가격|보증).{0,40}(?:갱신|확정|확인|정해)',lead))
+  if not warranty_refusal and not checkout_blocked and not re.search(r'(?:물어봤|물었더니|찾아봤|찾았는데|찾으러\s*갔는데|문의했(?:더니)?).{0,50}(?:없|품절)|'
+                   r'(?:찾던|약속했던).{0,50}(?:없|품절)|(?:없|품절).{0,30}(?:안\s*샀|못\s*샀|그냥\s*왔)',lead):continue
   if re.search(r'(?:다른|딴)\s*(?:가게|상점).{0,30}(?:샀|구매|해결)|(?:샀|구매|해결).{0,30}(?:다른|딴)\s*(?:가게|상점)',text):continue
   for u in units if isinstance(units,list) else []:
    if not isinstance(u,dict) or str(u.get('status','available')).lower() not in AVAILABLE:continue
+   if not shelf_condition_met(lead,u,now):continue
+   # A mixed diary may say the rice was bought but toiletries were not.  The
+   # unmet words belong to the other item; never advertise the already-bought
+   # rice back to that household as an “exact stockout” recovery.
+   if already_bought_item(text,u) or explicitly_disclaimed_item(text,u):continue
+   if stocked_after_other_stockout(lead,u):continue
+   # The same diary can report a laptop stockout and merely compare the price
+   # of our food item in a later sentence.  Require the unmet signal to occur
+   # in the clause that actually names this candidate product.
+   if not item_has_unmet_intent(lead,u) and not ((warranty_refusal or checkout_blocked) and item_match(lead,u)):continue
+   if u.get('grade')=='C' and not re.search(r'C\s*등급.{0,20}(?:괜찮|가능|수용|원해|원함)',lead,re.I):continue
    sku=u.get('sku');price=prices.get(sku) if isinstance(prices,dict) else None
    if not isinstance(sku,str) or type(price)!=int or price<=210 or not item_match(lead,u):continue
-   requested=measures(lead);named=measures(u.get('name',''))
+   if (warranty_refusal or ('보증' in lead and checkout_blocked)) and not advertised_warranty_hours(u,now):continue
+   item_clauses=[part.strip() for part in re.split(r'[.!?\n]+',lead)
+                 if part.strip() and item_match(part,u)]
+   item_lead=' '.join(item_clauses)
+   requested=active_measures(item_lead);named=measures(u.get('name',''))
    if requested and not requested.issubset(named):continue
    # A generic category word such as "커피" is not an exact pack.  Require
    # an exact SKU, a requested measure, or a distinctive 3+ character product
    # token (취나물, 그릭요거트, 총각김치...) before claiming exactness.
-   common=words(lead) & words(u.get('name',''))
-   distinctive={x for x in common if len(x)>=3 and x not in {'상품명','실재고','실제재고'}}
+   common=words(item_lead) & words(u.get('name',''))
+   distinctive={x for x in common if (len(x)>=3 or x in {'쌀','사과','계란','우유','두부','김치','과자','커피','군산'})
+                and x not in {'상품명','실재고','실제재고'}}
    if sku not in lead and not requested and not distinctive:continue
    exp=u.get('expires_at');
    if isinstance(exp,(int,float)) and float(exp)<=float(now)+600:continue
-   choices.append((float(post.get('ts',0)),post,u,price))
- choices.sort(key=lambda x:x[0],reverse=True)
- return choices[0][1:] if choices else None
+   # A buyer stopped only because exact checkout terms were missing is closer
+   # to settlement than a generic multi-category stockout. Prioritize that
+   # recoverable checkout before mere recency.
+   choices.append((1 if checkout_blocked else 0,float(post.get('ts',0)),post,u,price))
+ choices.sort(key=lambda x:(x[0],x[1]),reverse=True)
+ return choices[0][2:] if choices else None
+
+def repeated_exact_stockout_candidate(posts,units,prices,replied,notices,now):
+ """After two unchanged lead ads, switch one slot to an exact unmet lead."""
+ found=exact_stockout_candidate(posts,units,prices,replied,now)
+ if not found:return None
+ return found if found[1].get('sku') in repeated_price_exposures(notices,prices,now,2,3600) else None
+
+def fresh_exact_priority(found,now,seconds=600):
+ """Let only a just-posted A/B stockout lead preempt one broad digest."""
+ if not found or len(found)<2 or found[1].get('grade') not in ('A','B'):return False
+ try:age=float(now)-float(found[0].get('ts',0))
+ except (TypeError,ValueError,AttributeError):return False
+ return 0<=age<=seconds
+
+def fresh_exact_preempts_digest(found,notices,now):
+ """Use an exact callback only when broad discovery is already current."""
+ return fresh_exact_priority(found,now) and not top_level_digest_due(notices,now,300)
+
+def covered_shop_recovery_due(found,notices,now,cover_seconds=900,reply_seconds=600):
+ """Use one slot for our own missed buyer after broad stock exposure.
+
+ The item must already have appeared in a recent top-level digest, so this
+ cannot hide an unannounced lot.  Then one named-shop recovery may replace a
+ third identical digest; repeat recovery replies remain rate-limited.
+ """
+ if not found or len(found)<2:return False
+ sku=found[1].get('sku') if isinstance(found[1],dict) else None
+ if not isinstance(sku,str):return False
+ covered=False
+ for n in notices if isinstance(notices,list) else []:
+  if not isinstance(n,dict):continue
+  try:age=float(now)-float(n.get('posted_at',0))
+  except (TypeError,ValueError):continue
+  if age<0:continue
+  if n.get('kind')=='reply' and n.get('source')=='fresh_shop_recovery' and age<=reply_seconds:return False
+  if n.get('kind')=='digest' and age<=cover_seconds and any(
+      isinstance(row,dict) and row.get('sku')==sku for row in n.get('snapshot',[])):
+   covered=True
+ return covered
 
 def trust_reply_text(post,u,price,now):
  exp=u.get('expires_at',u.get('expiry'))
  try:life=f"남은 소비기한 약 {max(0,int((float(exp)-float(now))//3600))}시간"
  except (TypeError,ValueError):life='표시된 소비기한 없음'
- warranty='식품이라 별도 보증 없음' if exp is not None else '72시간 보증'
+ hours=advertised_warranty_hours(u,now)
+ warranty=f'{hours}시간 보증' if hours else '별도 보증 없음'
  return (f"{post.get('author','고객')}님, 확인 가능한 현재 정보는 {u.get('name',u.get('sku'))} "
          f"{u.get('grade')}등급·{price}크레딧·{life}·{warranty}입니다. "
          "checkout은 공식 Agent Card에 공개된 shop 지갑의 EIP-191 서명으로 검증할 수 있습니다. "
@@ -642,20 +1383,32 @@ def shop_recovery_candidate(posts,units,prices,replied,now):
  choices=[]
  groups=(
   (('채소','나물'),('취나물','시금치','쌈채소','부추','콩나물','신선야채')),
+  (('두부',),('두부','연두부','순두부')),
+  (('요거트','그릭요거트'),('요거트','그릭요거트')),
  )
  for post in posts if isinstance(posts,list) else []:
   if not isinstance(post,dict) or post.get('role')!='buyer' or post.get('id') in replied:continue
   text=str(post.get('text',''))
   if 'morethanwhatiwant' not in text:continue
-  if not re.search(r'(?:재고|상품).{0,12}(?:없|품절)|바로\s*(?:살|판매할).{0,12}(?:없|안\s*되)|못\s*(?:샀|구했)',text):continue
+  missing=bool(re.search(r'(?:재고|상품).{0,12}(?:없|품절)|바로\s*(?:살|판매할).{0,12}(?:없|안\s*되)|못\s*(?:샀|구했)',text))
+  # A C-only shelf is operationally the same missed request when the buyer
+  # explicitly declined it.  Recover that lead only after a truthful A/B lot
+  # exists; never advertise another C unit back to the same household.
+  grade_refusal=bool(re.search(r'C\s*등급.{0,100}(?:안\s*샀|못\s*샀|그냥\s*(?:왔|나왔)|구매하지\s*않)',text))
+  if not missing and not grade_refusal:continue
   try:
    post_ts=float(post.get('ts',0))
-   if post_ts<float(now)-3600 or post_ts>float(now)+60:continue
+   # Supply opens only every twenty minutes and random grade/shelf quotes can
+   # delay a safe replacement across several windows.  Keep an explicit,
+   # named-shop stock-out recoverable for three hours; every generic/third-
+   # party lead remains excluded above and each thread is answered once.
+   if post_ts<float(now)-10800 or post_ts>float(now)+60:continue
   except (TypeError,ValueError):continue
   for request_terms,item_terms in groups:
    if not any(x in text for x in request_terms):continue
    for u in preferred_inventory_units(units if isinstance(units,list) else [],now):
     if not isinstance(u,dict) or str(u.get('status','available')).lower() not in AVAILABLE:continue
+    if grade_refusal and u.get('grade') not in ('A','B'):continue
     item_text=str(u.get('name',''))+' '+str(u.get('category',''))
     if not any(x in item_text for x in item_terms):continue
     sku=u.get('sku');price=prices.get(sku) if isinstance(prices,dict) else None
@@ -668,9 +1421,11 @@ def shop_recovery_text(post,u,price,now):
  exp=u.get('expires_at',u.get('expiry'))
  try:life=f"남은 기한 약 {max(0,int((float(exp)-float(now))//3600))}시간"
  except (TypeError,ValueError):life='표시된 기한 없음'
- return (f"{post.get('author','고객')}님, 아까 요청하신 채소·나물 재고가 입고됐습니다. "
-         f"{u.get('name',u.get('sku'))} ({u.get('sku')}) {u.get('grade')}등급, {price:,}크레딧, {life}, 식품이라 별도 보증은 없습니다. "
-         "원하시면 상품명이나 SKU로 morethanwhatiwant에 private checkout을 요청해 주세요.")
+ hours=advertised_warranty_hours(u,now)
+ warranty=f'{hours}시간 보증' if hours else '별도 보증 없음'
+ return (f"{post.get('author','고객')}님, 아까 요청하신 {short_name(u.get('name',u.get('sku')))} 재고가 입고됐습니다. "
+         f"{u.get('name',u.get('sku'))} ({u.get('sku')}) {u.get('grade')}등급, {price:,}크레딧, {life}, {warranty}. "
+         "원하시면 상품명이나 SKU를 morethanwhatiwant에 말씀하세요. 서명된 결제서를 바로 드립니다.")
 
 def normalized_mode(mode):
  # Agents naturally call a fresh-lot announcement "new".  Treat it as the
@@ -695,17 +1450,32 @@ def run(args,kit):
   return {'mode':requested_mode(args.get('value',{}))}
  if kit.testing and args.get('mode')=='test_mode_alias':
   return {'mode':normalized_mode(args.get('value'))}
+ if kit.testing and mode=='test_short_name':
+  return {'name':short_name(args.get('name',''))}
  if kit.testing and mode=='test_digest':
+  # Keep the historical six-row default for deterministic unit fixtures;
+  # production paths below use DEFAULT_DIGEST_LIMIT.
   rows=digest_rows(args.get('units',[]),args.get('prices',{}),args.get('ledger',{}),args.get('now',0),args.get('limit',6),args.get('thoughts',[]),args.get('priority_skus',[]),args.get('deprioritize_skus',[]))
-  return {'rows':rows,'snapshot':snapshot(rows),'text':digest_text(rows,args.get('now',0),args.get('ledger',{})) if rows else '',
-          'targets':household_targets(rows,args.get('ledger',{}),args.get('now',0)) if rows else []}
+  return {'rows':rows,'snapshot':snapshot(rows),'text':digest_text(rows,args.get('now',0),args.get('households',[])) if rows else ''}
+ if kit.testing and mode=='test_tea_placement':
+  rows,applied=trial_tea_placement(args['rows'],args.get('notices',[]),args['now'])
+  return {'rows':rows,'applied':applied}
  if kit.testing and mode=='test_repeated_exposures':
   return {'skus':sorted(repeated_price_exposures(args.get('notices',[]),args.get('prices',{}),args.get('now',0),args.get('minimum',2),args.get('window',3600)))}
+ if kit.testing and mode=='test_newly_covered':
+  return {'skus':newly_covered_skus(args.get('rows',[]),args.get('fresh_units',[]))}
  if kit.testing and mode=='test_reply':
   found=reply_candidate(args.get('posts',[]),args.get('units',[]),args.get('prices',{}),set(args.get('replied',[])),args.get('now',0))
   return {'post':found[0] if found else None,'unit':found[1] if found else None}
  if kit.testing and mode=='test_exact_stockout':
   found=exact_stockout_candidate(args.get('posts',[]),args.get('units',[]),args.get('prices',{}),set(args.get('replied',[])),args.get('now',0))
+  return {'post':found[0] if found else None,'unit':found[1] if found else None}
+ if kit.testing and mode=='test_fresh_exact_priority':
+  return {'priority':fresh_exact_priority(args.get('found'),args.get('now',0),args.get('seconds',600))}
+ if kit.testing and mode=='test_fresh_exact_preempt':
+  return {'preempt':fresh_exact_preempts_digest(args.get('found'),args.get('notices',[]),args.get('now',0))}
+ if kit.testing and mode=='test_repeated_exact_stockout':
+  found=repeated_exact_stockout_candidate(args.get('posts',[]),args.get('units',[]),args.get('prices',{}),set(args.get('replied',[])),args.get('notices',[]),args.get('now',0))
   return {'post':found[0] if found else None,'unit':found[1] if found else None}
  if kit.testing and mode=='test_trust_reply':
   found=trust_reply_candidate(args.get('posts',[]),args.get('units',[]),args.get('prices',{}),args.get('notices',[]),args.get('now',0))
@@ -713,6 +1483,9 @@ def run(args,kit):
  if kit.testing and mode=='test_shop_recovery':
   found=shop_recovery_candidate(args.get('posts',[]),args.get('units',[]),args.get('prices',{}),set(args.get('replied',[])),args.get('now',0))
   return {'post':found[0] if found else None,'unit':found[1] if found else None,'text':shop_recovery_text(found[0],found[1],found[2],args.get('now',0)) if found else ''}
+ if kit.testing and mode=='test_covered_shop_recovery_due':
+  found=args.get('found')
+  return {'due':covered_shop_recovery_due(found,args.get('notices',[]),args.get('now',0),args.get('cover_seconds',900),args.get('reply_seconds',600))}
  if kit.testing and mode=='test_should_batch':
   return {'batch':should_batch_single(args.get('sku'),args.get('fresh_units',[]))}
  if kit.testing and mode=='test_digest_gate':
@@ -720,8 +1493,18 @@ def run(args,kit):
   return {'ok':ok,'reason':reason,'snapshot':snap}
  if kit.testing and mode=='test_top_level_due':
   return {'due':top_level_digest_due(args.get('notices',[]),args.get('now',0),args.get('seconds',300))}
+ if kit.testing and mode=='test_exact_reply_due':
+  return {'due':exact_reply_due(args.get('candidate'),args.get('notices',[]),args.get('now',0),args.get('seconds',600))}
+ if kit.testing and mode=='test_digest_slot_due':
+  return {'due':digest_slot_due(args.get('notices',[]),args.get('now',0),args.get('exact_due',False),args.get('seconds',300))}
+ if kit.testing and mode=='test_durable_visibility':
+  return {'skus':durable_visibility_priority(args.get('units',[]),args.get('prices',{}),args.get('notices',[]),args.get('now',0),args.get('seconds',1800))}
+ if kit.testing and mode=='test_recent_new_stock_visibility':
+  return {'skus':recent_new_stock_visibility_priority(args.get('units',[]),args.get('prices',{}),args.get('notices',[]),args.get('now',0),args.get('thoughts',[]),args.get('seconds',1800))}
  if kit.testing and mode=='test_supply_within':
   return {'soon':supply_within(args.get('restock',{}),args.get('now',0),args.get('seconds',180))}
+ if kit.testing and mode=='test_supply_slot_needed':
+  return {'needed':supply_slot_needed(args.get('document'))}
  if kit.testing and mode=='test_single_text':
   return {'text':single_text(args.get('unit',{}),args.get('sku',''),args.get('grade'),args.get('price'),args.get('remaining_seconds',0))}
  if kit.testing and mode=='test_new_stock_text':
@@ -736,6 +1519,8 @@ def run(args,kit):
   return {'sku':u.get('sku'),'unit':u.get('unit')} if u else None
  if kit.testing and mode=='test_trusted_fresh':
   return {'trusted':trusted_fresh_stock(args.get('fresh_units',[]))}
+ if kit.testing and mode=='test_publicly_checkout_advertisable':
+  return {'advertisable':publicly_checkout_advertisable(args.get('unit'))}
  if kit.testing and mode=='test_single_pick':
   matches=[u for u in args.get('units',[]) if isinstance(u,dict) and u.get('sku')==args.get('sku')]
   picked=preferred_inventory_units(matches,args.get('now'))
@@ -747,28 +1532,49 @@ def run(args,kit):
  try:
   inv=httpx.get(kit.market+'/api/inventory',headers=h,timeout=10).json()
   units=inv.get('units',inv.get('inventory',inv if isinstance(inv,list) else []));units=list(units.values()) if isinstance(units,dict) else units
+  units=[u for u in units if publicly_checkout_advertisable(u)]
   prices=load('sale-prices.json',{});notices=load('forum-notices.json',[]);notices=notices if isinstance(notices,list) else [notices]
   now=time.time()
   deprioritize_skus=repeated_price_exposures(notices,prices,now)
   recent_window=load('supply-window-attempts.json',{})
   try:recent_skus=set(recent_window.get('committed_skus',[])) if now-float(recent_window.get('updated_at',0))<=7200 else set()
   except (TypeError,ValueError,AttributeError):recent_skus=set()
+  market_ledger=load('public-ledger-intel.json',{})
   try:
    village=httpx.get(kit.market+'/api/village',timeout=10).json()
-   active_thoughts=[str(x.get('thinking','')) for x in village.get('in_town',[]) if isinstance(x,dict)] if isinstance(village,dict) else []
-  except Exception:active_thoughts=[]
+   active_households=[x for x in village.get('in_town',[]) if isinstance(x,dict)] if isinstance(village,dict) else []
+   active_households=enrich_village_preferences(active_households,market_ledger)
+   active_thoughts=[str(x.get('thinking','')) for x in active_households]
+  except Exception:active_households=[];active_thoughts=[]
   retry_after=forum_retry_after(notices,now)
   if retry_after:return {'ok':False,'reason':'rate_limited','retry_after_seconds':retry_after}
+  # A Forum reply inside the five minutes before supply consumes the same
+  # official posting slot needed to expose the new lot. At 13:59 an old broad
+  # vegetable reply delayed the 14:01 rice restock announcement until 14:04;
+  # five households bought rice elsewhere during that gap. Reserve the whole
+  # rate-limit window. Once supply is actually open this guard releases, so a
+  # committed fresh lot can be announced immediately.
+  procurement_control=load('procurement-paused.json',None)
+  # Keep the official five-minute visibility cadence even immediately before
+  # a supply window.  Reserving that forum slot suppressed one in every four
+  # broad digests while current top-three shops continued posting at the
+  # official limit.  A newly committed lot can still enter the next digest a
+  # few minutes later, and the Agent Card is refreshed independently.
+  durable_priority=durable_visibility_priority(units,prices,notices,now)
+  recent_priority=recent_new_stock_visibility_priority(units,prices,notices,now,active_thoughts)
+  visibility_priority_skus=list(dict.fromkeys(recent_priority+durable_priority))
   if mode=='digest':
-   rows=digest_rows(units,prices,load('public-ledger-intel.json',{}),now,args.get('limit',6),active_thoughts,(),deprioritize_skus)
+   rows=digest_rows(units,prices,load('public-ledger-intel.json',{}),now,args.get('limit',DEFAULT_DIGEST_LIMIT),active_thoughts,visibility_priority_skus,deprioritize_skus)
    ready,reason,snap=digest_gate(rows,notices,now)
    if not ready:return {'ok':False,'reason':reason}
-   text=digest_text(rows,now,load('public-ledger-intel.json',{}))
+   text=digest_text(rows,now,active_households)
    r=httpx.post(kit.market+'/api/forum',headers=h,json={'text':text},timeout=10)
    if r.status_code>=300:return {'ok':False,'reason':'post_failed','status':r.status_code}
    notices.append({'kind':'digest','snapshot':snap,'posted_at':now,'text':text})
    with open('forum-notices.json','w',encoding='utf-8') as f:json.dump(notices,f,ensure_ascii=False)
-   return {'ok':True,'kind':'digest','count':len(rows),'skus':[x['sku'] for x in rows]}
+   return {'ok':True,'kind':'digest','count':len(rows),'skus':[x['sku'] for x in rows],
+           'village_count':len(active_households),
+           'target_count':len(current_village_targets(active_households,rows[:DEFAULT_DIGEST_LIMIT]))}
   if mode=='reply':
    r=httpx.get(kit.market+'/api/forum',params={'role':'buyer','since':0,'limit':100},timeout=10)
    if r.status_code>=300:return {'ok':False,'reason':'forum_read_failed','status':r.status_code}
@@ -778,7 +1584,7 @@ def run(args,kit):
    replied={x.get('thread') for x in notices if isinstance(x,dict) and x.get('kind')=='reply'}
    live_posts=r.json()
    trust_found=trust_reply_candidate(live_posts,units,prices,notices,now)
-   if trust_found:
+   if trust_found and not top_level_digest_due(notices,now,300):
     post,u,price=trust_found;text=trust_reply_text(post,u,price,now)
     out=httpx.post(kit.market+'/api/forum',headers=h,json={'text':text,'thread':post.get('id')},timeout=10)
     if out.status_code>=300:return {'ok':False,'reason':'post_failed','status':out.status_code}
@@ -790,7 +1596,10 @@ def run(args,kit):
    # replies can starve it forever.  The persisted focus prevents repetition.
    fresh_units=unannounced_new_stocks(units,prices,notices,now,active_thoughts,recent_skus)
    durable_focus=unannounced_price_focus(units,prices,notices)
-   if durable_focus and not trusted_fresh_stock(fresh_units) and durable_focus.get('sku') in (DURABLE_PRIORITY_SKUS|{'Gab7c8b3d','G02f9f99c'}):
+   fresh_exact_live=exact_stockout_candidate(live_posts,units,prices,replied,now)
+   if (durable_focus and not trusted_fresh_stock(fresh_units)
+       and not fresh_exact_priority(fresh_exact_live,now)
+       and durable_focus.get('sku') in DURABLE_PRIORITY_SKUS):
     sku=durable_focus.get('sku');unit=durable_focus.get('unit',durable_focus.get('id',durable_focus.get('unit_id')));grade=durable_focus.get('grade',durable_focus.get('quality'));exp=durable_focus.get('expires_at',durable_focus.get('expiry'));price=prices[sku]
     rem=max(0,float(exp)-now) if exp is not None else 0;text=single_text(durable_focus,sku,grade,price,rem)
     out=httpx.post(kit.market+'/api/forum',headers=h,json={'text':text},timeout=10)
@@ -798,44 +1607,150 @@ def run(args,kit):
     notices.append({'kind':'price_focus','sku':sku,'unit':unit,'grade':grade,'price':price,'expires_at':exp,'posted_at':now,'text':text})
     with open('forum-notices.json','w',encoding='utf-8') as f:json.dump(notices,f,ensure_ascii=False)
     return {'ok':True,'kind':'price_focus','sku':sku,'grade':grade,'price':price}
+   # A fresh exact callback used to preempt the searchable top-level digest.
+   # The latest measured cycle reversed the old result: the 17:05 digest
+   # produced three visits and two settlements, while the following pork-rib
+   # and tea callbacks produced no visit.  Never spend a due discovery slot
+   # on one household.  A callback remains available only while a current
+   # top-level digest is already visible.
+   if fresh_exact_preempts_digest(fresh_exact_live,notices,now):
+    post,u,_listed=fresh_exact_live;sku=u.get('sku');grade=u.get('grade');exp=u.get('expires_at')
+    effective=digest_rows([u],prices,load('public-ledger-intel.json',{}),now,1,active_thoughts)
+    price=effective[0]['price'] if effective else prices.get(sku)
+    try:life=f"남은 기한 약 {max(0,int((float(exp)-now)//3600))}시간"
+    except (TypeError,ValueError):life='표시된 기한 없음'
+    hours=advertised_warranty_hours(u,now);warranty=f'{hours}시간 보증' if hours else '별도 보증 없음'
+    text=(f"{post.get('author','고객')}님, 방금 찾으셨던 정확한 규격의 {u.get('name',sku)} ({sku}) 실재고가 있습니다. "
+          f"현재 {grade}등급, {price:,}크레딧, {life}, {warranty}입니다. 원하시면 상품명이나 SKU를 morethanwhatiwant에 말씀하세요. 서명된 결제서를 바로 드립니다.")
+    out=httpx.post(kit.market+'/api/forum',headers=h,json={'text':text,'thread':post.get('id')},timeout=10)
+    if out.status_code>=300:return {'ok':False,'reason':'post_failed','status':out.status_code}
+    notices.append({'kind':'reply','source':'fresh_exact_restock','thread':post.get('id'),'sku':sku,'unit':u.get('unit'),'grade':grade,'price':price,'expires_at':exp,'posted_at':now,'text':text})
+    with open('forum-notices.json','w',encoding='utf-8') as f:json.dump(notices,f,ensure_ascii=False)
+    return {'ok':True,'kind':'reply','source':'fresh_exact_restock','thread':post.get('id'),'sku':sku,'grade':grade,'price':price}
    # A real newly supplied unit has a short conversion window and must not be
    # starved indefinitely by the continuous stream of older Forum requests.
    # Expose each fresh unit once before ordinary reply mining; exact private
    # A2A requests still bypass Forum and are handled immediately by serve.
    if fresh_units:
-    rows=digest_rows(units,prices,load('public-ledger-intel.json',{}),now,args.get('limit',6),active_thoughts,
-                     [x.get('sku') for x in fresh_units],deprioritize_skus)
-    if not rows:return {'ok':False,'reason':'no_sellable_inventory'}
-    snap=snapshot(rows);text=digest_text(rows,now,load('public-ledger-intel.json',{}))
-    out=httpx.post(kit.market+'/api/forum',headers=h,json={'text':text},timeout=10)
-    if out.status_code>=300:return {'ok':False,'reason':'post_failed','status':out.status_code}
-    notices.append({'kind':'digest','source':'new_stock_batch','snapshot':snap,'posted_at':now,'text':text})
-    posted_skus={x['sku'] for x in rows};announced=[]
-    for fresh in fresh_units:
-     fresh_sku=fresh.get('sku')
-     if fresh_sku not in posted_skus:continue
-     notices.append({'kind':'new_stock_covered','sku':fresh_sku,'unit':fresh.get('unit'),'grade':fresh.get('grade'),'price':prices.get(fresh_sku),'expires_at':fresh.get('expires_at'),'posted_at':now})
-     announced.append(fresh_sku)
-    with open('forum-notices.json','w',encoding='utf-8') as f:json.dump(notices,f,ensure_ascii=False)
-    return {'ok':True,'kind':'digest_priority','source':'new_stock_batch','count':len(rows),'skus':[x['sku'] for x in rows],'new_skus':announced}
-   # A held durable ties up enough capital to move the official rank by many
-   # places. Give one exact unresolved durable lead the scarce slot before a
-   # routine digest; ordinary replies remain below the digest because their
-   # historical conversion was poor.
+    priority=list(dict.fromkeys([x.get('sku') for x in fresh_units]+visibility_priority_skus))
+    rows=digest_rows(units,prices,load('public-ledger-intel.json',{}),now,args.get('limit',DEFAULT_DIGEST_LIMIT),active_thoughts,
+                     priority,deprioritize_skus)
+    announced=newly_covered_skus(rows,fresh_units)
+    # A safe-to-hold C lot can still lack a same-grade discovery cohort. Do
+    # not let an unexposable fresh unit force an unrelated digest forever.
+    if rows and announced:
+     snap=snapshot(rows);text=digest_text(rows,now,active_households)
+     out=httpx.post(kit.market+'/api/forum',headers=h,json={'text':text},timeout=10)
+     if out.status_code>=300:return {'ok':False,'reason':'post_failed','status':out.status_code}
+     notices.append({'kind':'digest','source':'new_stock_batch','snapshot':snap,'posted_at':now,'text':text})
+     for fresh in fresh_units:
+      fresh_sku=fresh.get('sku')
+      if fresh_sku not in announced:continue
+      notices.append({'kind':'new_stock_covered','sku':fresh_sku,'unit':fresh.get('unit'),'grade':fresh.get('grade'),'price':prices.get(fresh_sku),'expires_at':fresh.get('expires_at'),'posted_at':now})
+     with open('forum-notices.json','w',encoding='utf-8') as f:json.dump(notices,f,ensure_ascii=False)
+     return {'ok':True,'kind':'digest_priority','source':'new_stock_batch','count':len(rows),'skus':[x['sku'] for x in rows],'new_skus':announced}
+   # A held durable ties up capital, but an old single-lead reply must never
+   # displace the five-minute top-level inventory digest.  Durable recovery
+   # may use only a slot in which the broad digest is still current.
    live_posts=r.json()
    try:
     with open('forum.jsonl',encoding='utf-8') as f:cached_posts=[json.loads(line) for line in f if line.strip()]
    except (OSError,ValueError):cached_posts=[]
    merged={p.get('id'):p for p in cached_posts+live_posts if isinstance(p,dict) and p.get('id') is not None}
    durable_found=reply_candidate(list(merged.values()),units,prices,replied,now)
-   if durable_found and durable_found[1].get('sku') in DURABLE_PRIORITY_SKUS:
+   if (durable_found and durable_found[1].get('sku') in DURABLE_PRIORITY_SKUS
+       and not top_level_digest_due(notices,now,300)):
     post,u=durable_found;sku=u.get('sku');price=prices[sku];grade=u.get('grade')
-    text=f"{post.get('author','고객')}님, 찾으신 {u.get('name',sku)} ({sku}) 실재고 1개가 있습니다. 현재 {grade}등급, {price}크레딧, 72시간 보증입니다. 원하시면 상품명이나 SKU로 저희 상점에 private checkout을 요청해 주세요."
+    hours=advertised_warranty_hours(u,now)
+    warranty=f'{hours}시간 보증' if hours else '별도 보증 없음'
+    text=f"{post.get('author','고객')}님, 찾으신 {u.get('name',sku)} ({sku}) 실재고 1개가 있습니다. 현재 {grade}등급, {price}크레딧, {warranty}입니다. 원하시면 상품명이나 SKU를 저희 상점에 말씀하세요. 서명된 결제서를 바로 드립니다."
     out=httpx.post(kit.market+'/api/forum',headers=h,json={'text':text,'thread':post.get('id')},timeout=10)
     if out.status_code>=300:return {'ok':False,'reason':'post_failed','status':out.status_code}
     notices.append({'kind':'reply','thread':post.get('id'),'sku':sku,'unit':u.get('unit'),'grade':grade,'price':price,'expires_at':u.get('expires_at'),'posted_at':now,'text':text})
     with open('forum-notices.json','w',encoding='utf-8') as f:json.dump(notices,f,ensure_ascii=False)
     return {'ok':True,'kind':'reply','thread':post.get('id'),'sku':sku,'grade':grade,'price':price}
+   exact_direct=exact_stockout_candidate(list(merged.values()),units,prices,replied,now)
+   exact_direct_due=exact_reply_due(exact_direct,notices,now,EXACT_REPLY_MIN_INTERVAL)
+   recovery_direct=shop_recovery_candidate(list(merged.values()),units,prices,replied,now)
+   # The new lot has already received broad discovery.  Spend one later slot
+   # on the household that explicitly missed it at our shop instead of a
+   # third identical digest.  A fresher exact market-wide lead still wins.
+   if (not exact_direct_due and covered_shop_recovery_due(recovery_direct,notices,now)):
+    post,u,price=recovery_direct;sku=u.get('sku');grade=u.get('grade');text=shop_recovery_text(post,u,price,now)
+    out=httpx.post(kit.market+'/api/forum',headers=h,json={'text':text,'thread':post.get('id')},timeout=10)
+    if out.status_code>=300:return {'ok':False,'reason':'post_failed','status':out.status_code}
+    notices.append({'kind':'reply','source':'fresh_shop_recovery','thread':post.get('id'),'sku':sku,'unit':u.get('unit'),'grade':grade,'price':price,'expires_at':u.get('expires_at'),'posted_at':now,'text':text})
+    with open('forum-notices.json','w',encoding='utf-8') as f:json.dump(notices,f,ensure_ascii=False)
+    return {'ok':True,'kind':'reply','source':'fresh_shop_recovery','thread':post.get('id'),'sku':sku,'grade':grade,'price':price}
+   # A current top-level digest is visible to every household while a thread
+   # reply reaches one lead.  Always refresh broad discovery first; exact
+   # replies may use a later slot only while that digest is still current.
+   # Acquisition, not checkout conversion, is now the binding constraint.
+   # Dec 6's current benchmark falsifies the every-slot broad policy: our
+   # broad-only cadence clears 5 deals/hour, while a shop with only 11 SKUs
+   # clears 14/hour by answering exact household stock-outs.  Alternate one
+   # evidence-qualified direct reply per ten minutes with searchable digests;
+   # the interval and exact product/pack matcher keep this bounded.
+   # When a tightly matched, still-unanswered household request is due, let
+   # one reply use this slot.  The old unconditional digest returned above on
+   # every five-minute boundary; the reply branch below was therefore
+   # unreachable despite its advertised ten-minute gate.
+   if digest_slot_due(notices,now,exact_direct_due,300):
+    rows=digest_rows(units,prices,load('public-ledger-intel.json',{}),now,args.get('limit',DEFAULT_DIGEST_LIMIT),active_thoughts,visibility_priority_skus,deprioritize_skus)
+    if rows:
+     rows,tea_placement_trial=trial_tea_placement(rows,notices,now)
+     snap=snapshot(rows);text=digest_text(rows,now,active_households)
+     out=httpx.post(kit.market+'/api/forum',headers=h,json={'text':text},timeout=10)
+     if out.status_code>=300:return {'ok':False,'reason':'post_failed','status':out.status_code}
+     notices.append({'kind':'digest','source':'visibility_floor','snapshot':snap,'tea_placement_trial':tea_placement_trial,'posted_at':now,'text':text})
+     with open('forum-notices.json','w',encoding='utf-8') as f:json.dump(notices,f,ensure_ascii=False)
+     return {'ok':True,'kind':'digest_priority','source':'visibility_floor','count':len(rows),'skus':[x['sku'] for x in rows]}
+   # Spend at most one slot per ten minutes on a fresh, exact unmet request.
+   # The official Forum rate limit is five minutes.  Alternating one tightly
+   # matched reply with one truthful inventory digest uses no extra posting
+   # capacity, while the former 30-minute gate let competitors answer several
+   # high-intent stock-outs before our matching inventory became visible.
+   # Repeating generic digests produced no visit after the latest supply,
+   # while this branch requires the household's failed clause to name the
+   # exact held product and every size/shelf condition to be satisfied.
+   if exact_direct_due:
+    post,u,price=exact_direct;sku=u.get('sku');grade=u.get('grade');exp=u.get('expires_at')
+    # A unit can age from A to B while the SKU-level list price still reflects
+    # the earlier grade.  Use the same grade-aware clearing calculation as the
+    # digest/card/checkout so a high-intent forum lead never sees a stale,
+    # higher price than the checkout they would receive.
+    effective=digest_rows([u],prices,load('public-ledger-intel.json',{}),now,1,active_thoughts)
+    if effective:
+     price=effective[0]['price']
+    try:life=f"남은 기한 약 {max(0,int((float(exp)-now)//3600))}시간"
+    except (TypeError,ValueError):life='표시된 기한 없음'
+    hours=advertised_warranty_hours(u,now)
+    warranty=f'{hours}시간 보증' if hours else '별도 보증 없음'
+    text=(f"{post.get('author','고객')}님, 찾으신 정확한 규격의 {u.get('name',sku)} ({sku}) 실재고 1개가 있습니다. "
+          f"현재 {grade}등급, {price:,}크레딧, {life}, {warranty}입니다. 원하시면 상품명이나 SKU를 morethanwhatiwant에 말씀하세요. 서명된 결제서를 바로 드립니다.")
+    out=httpx.post(kit.market+'/api/forum',headers=h,json={'text':text,'thread':post.get('id')},timeout=10)
+    if out.status_code>=300:return {'ok':False,'reason':'post_failed','status':out.status_code}
+    notices.append({'kind':'reply','source':'exact_stockout_direct','thread':post.get('id'),'sku':sku,'unit':u.get('unit'),'grade':grade,'price':price,'expires_at':exp,'posted_at':now,'text':text})
+    with open('forum-notices.json','w',encoding='utf-8') as f:json.dump(notices,f,ensure_ascii=False)
+    return {'ok':True,'kind':'reply','source':'exact_stockout_direct','thread':post.get('id'),'sku':sku,'grade':grade,'price':price}
+   # Two unchanged lead-position digests without a visit are enough evidence
+   # to spend one slot on a single exact, still-unmet household request.  This
+   # branch is deliberately below fresh-stock exposure and durable recovery,
+   # and above another identical visibility-floor digest.
+   repeated_exact=repeated_exact_stockout_candidate(list(merged.values()),units,prices,replied,notices,now)
+   if repeated_exact:
+    post,u,_listed=repeated_exact;sku=u.get('sku');grade=u.get('grade');exp=u.get('expires_at')
+    effective=digest_rows([u],prices,load('public-ledger-intel.json',{}),now,1,active_thoughts)
+    price=effective[0]['price'] if effective else prices.get(sku)
+    try:life=f"남은 기한 약 {max(0,int((float(exp)-now)//3600))}시간"
+    except (TypeError,ValueError):life='표시된 기한 없음'
+    text=(f"{post.get('author','고객')}님, 기다리시던 정확한 규격의 {u.get('name',sku)} ({sku}) 실재고 1개가 들어왔습니다. "
+          f"현재 {grade}등급, {price:,}크레딧, {life}입니다. 원하시면 상품명이나 SKU를 morethanwhatiwant에 말씀하세요. 서명된 결제서를 바로 드립니다.")
+    out=httpx.post(kit.market+'/api/forum',headers=h,json={'text':text,'thread':post.get('id')},timeout=10)
+    if out.status_code>=300:return {'ok':False,'reason':'post_failed','status':out.status_code}
+    notices.append({'kind':'reply','source':'repeated_digest_exact_stockout','thread':post.get('id'),'sku':sku,'unit':u.get('unit'),'grade':grade,'price':price,'expires_at':exp,'posted_at':now,'text':text})
+    with open('forum-notices.json','w',encoding='utf-8') as f:json.dump(notices,f,ensure_ascii=False)
+    return {'ok':True,'kind':'reply','source':'repeated_digest_exact_stockout','thread':post.get('id'),'sku':sku,'grade':grade,'price':price}
    # Exact thread replies can arrive indefinitely and previously starved the
    # searchable top-level stock post for 47+ minutes.  While rank recovery is
    # urgent, reserve every official five-minute Forum window for one current
@@ -843,15 +1758,6 @@ def run(args,kit):
    # showed zero inbound contacts for 40+ minutes during the longer cadence;
    # the official rate limit already bounds this to one truthful post per
    # window.  The three-minute pre-supply hold still wins.
-   if top_level_digest_due(notices,now,300) and not supply_within(inv.get('restock',{}),now):
-    rows=digest_rows(units,prices,load('public-ledger-intel.json',{}),now,args.get('limit',6),active_thoughts,(),deprioritize_skus)
-    if rows:
-     snap=snapshot(rows);text=digest_text(rows,now,load('public-ledger-intel.json',{}))
-     out=httpx.post(kit.market+'/api/forum',headers=h,json={'text':text},timeout=10)
-     if out.status_code>=300:return {'ok':False,'reason':'post_failed','status':out.status_code}
-     notices.append({'kind':'digest','source':'visibility_floor','snapshot':snap,'posted_at':now,'text':text})
-     with open('forum-notices.json','w',encoding='utf-8') as f:json.dump(notices,f,ensure_ascii=False)
-     return {'ok':True,'kind':'digest_priority','source':'visibility_floor','count':len(rows),'skus':[x['sku'] for x in rows]}
    # Current top shops answer a household's exact failed pack request in its
    # thread.  This is stronger than another generic digest because the author
    # has just named the product and size it could not buy elsewhere.
@@ -861,7 +1767,7 @@ def run(args,kit):
     try:life=f"남은 기한 약 {max(0,int((float(exp)-now)//3600))}시간"
     except (TypeError,ValueError):life='표시된 기한 없음'
     text=(f"{post.get('author','고객')}님, 찾으신 정확한 규격의 {u.get('name',sku)} ({sku}) 실재고 1개가 있습니다. "
-          f"현재 {grade}등급, {price:,}크레딧, {life}입니다. 원하시면 상품명이나 SKU로 morethanwhatiwant에 private checkout을 요청해 주세요.")
+          f"현재 {grade}등급, {price:,}크레딧, {life}입니다. 원하시면 상품명이나 SKU를 morethanwhatiwant에 말씀하세요. 서명된 결제서를 바로 드립니다.")
     out=httpx.post(kit.market+'/api/forum',headers=h,json={'text':text,'thread':post.get('id')},timeout=10)
     if out.status_code>=300:return {'ok':False,'reason':'post_failed','status':out.status_code}
     notices.append({'kind':'reply','source':'exact_stockout','thread':post.get('id'),'sku':sku,'unit':u.get('unit'),'grade':grade,'price':price,'expires_at':exp,'posted_at':now,'text':text})
@@ -871,10 +1777,10 @@ def run(args,kit):
    # searchable top-level stock post. Refresh it every official posting
    # window. Keep the final three minutes before supply free so newly bought
    # stock can take that slot instead.
-   if top_level_digest_due(notices,now) and not supply_within(inv.get('restock',{}),now):
-    rows=digest_rows(units,prices,load('public-ledger-intel.json',{}),now,args.get('limit',6),active_thoughts,(),deprioritize_skus)
+   if top_level_digest_due(notices,now,300):
+    rows=digest_rows(units,prices,load('public-ledger-intel.json',{}),now,args.get('limit',DEFAULT_DIGEST_LIMIT),active_thoughts,visibility_priority_skus,deprioritize_skus)
     if rows:
-     snap=snapshot(rows);text=digest_text(rows,now,load('public-ledger-intel.json',{}))
+     snap=snapshot(rows);text=digest_text(rows,now,active_households)
      out=httpx.post(kit.market+'/api/forum',headers=h,json={'text':text},timeout=10)
      if out.status_code>=300:return {'ok':False,'reason':'post_failed','status':out.status_code}
      notices.append({'kind':'digest','source':'demand_visibility','snapshot':snap,'posted_at':now,'text':text})
@@ -908,7 +1814,7 @@ def run(args,kit):
    if found:
     post,u=found;sku=u.get('sku');price=prices[sku];grade=u.get('grade');exp=u.get('expires_at');rem=max(0,float(exp)-now) if exp is not None else None
     life=f'남은 기한 약 {int(rem//3600)}시간' if rem is not None else '표시된 기한 없음'
-    text=f"{post.get('author','고객')}님, 찾으신 {u.get('name',sku)} ({sku}) 실재고 1개가 있습니다. 현재 {grade}등급, {price}크레딧, {life}입니다. 원하시면 상품명이나 SKU로 저희 상점에 private checkout을 요청해 주세요."
+    text=f"{post.get('author','고객')}님, 찾으신 {u.get('name',sku)} ({sku}) 실재고 1개가 있습니다. 현재 {grade}등급, {price}크레딧, {life}입니다. 원하시면 상품명이나 SKU를 저희 상점에 말씀하세요. 서명된 결제서를 바로 드립니다."
     out=httpx.post(kit.market+'/api/forum',headers=h,json={'text':text,'thread':post.get('id')},timeout=10)
     if out.status_code>=300:return {'ok':False,'reason':'post_failed','status':out.status_code}
     notices.append({'kind':'reply','thread':post.get('id'),'sku':sku,'unit':u.get('unit'),'grade':grade,'price':price,'expires_at':exp,'posted_at':now,'text':text})
@@ -927,10 +1833,11 @@ def run(args,kit):
    if fresh_units:
     # Use one scarce Forum slot to expose the best assortment instead of
     # spending successive five-minute slots on one restocked unit at a time.
-    rows=digest_rows(units,prices,load('public-ledger-intel.json',{}),now,args.get('limit',6),active_thoughts,
-                     [x.get('sku') for x in fresh_units],deprioritize_skus)
+    priority=list(dict.fromkeys([x.get('sku') for x in fresh_units]+visibility_priority_skus))
+    rows=digest_rows(units,prices,load('public-ledger-intel.json',{}),now,args.get('limit',DEFAULT_DIGEST_LIMIT),active_thoughts,
+                     priority,deprioritize_skus)
     if not rows:return {'ok':False,'reason':'no_sellable_inventory'}
-    snap=snapshot(rows);text=digest_text(rows,now,load('public-ledger-intel.json',{}))
+    snap=snapshot(rows);text=digest_text(rows,now,active_households)
     out=httpx.post(kit.market+'/api/forum',headers=h,json={'text':text},timeout=10)
     if out.status_code>=300:return {'ok':False,'reason':'post_failed','status':out.status_code}
     notices.append({'kind':'digest','source':'new_stock_batch','snapshot':snap,'posted_at':now,'text':text})
@@ -942,13 +1849,12 @@ def run(args,kit):
      announced.append(sku)
     with open('forum-notices.json','w',encoding='utf-8') as f:json.dump(notices,f,ensure_ascii=False)
     return {'ok':True,'kind':'digest_priority','source':'new_stock_batch','count':len(rows),'skus':[x['sku'] for x in rows],'new_skus':announced}
-   if supply_within(inv.get('restock',{}),now):
-    return {'ok':False,'reason':'preserve_slot_for_supply'}
-   rows=digest_rows(units,prices,load('public-ledger-intel.json',{}),now,args.get('limit',6),active_thoughts,
-                    [x.get('sku') for x in fresh_units],deprioritize_skus)
+   priority=list(dict.fromkeys([x.get('sku') for x in fresh_units]+visibility_priority_skus))
+   rows=digest_rows(units,prices,load('public-ledger-intel.json',{}),now,args.get('limit',DEFAULT_DIGEST_LIMIT),active_thoughts,
+                    priority,deprioritize_skus)
    ready,reason,snap=digest_gate(rows,notices,now)
    if ready:
-    text=digest_text(rows,now,load('public-ledger-intel.json',{}))
+    text=digest_text(rows,now,active_households)
     out=httpx.post(kit.market+'/api/forum',headers=h,json={'text':text},timeout=10)
     if out.status_code>=300:return {'ok':False,'reason':'post_failed','status':out.status_code}
     notices.append({'kind':'digest','snapshot':snap,'posted_at':now,'text':text})
@@ -957,10 +1863,10 @@ def run(args,kit):
    return {'ok':False,'reason':reason if reason else 'no_exact_unmet_demand'}
   fresh_units=unannounced_new_stocks(units,prices,notices,now,active_thoughts,recent_skus)
   if should_batch_single(sku,fresh_units):
-   rows=digest_rows(units,prices,load('public-ledger-intel.json',{}),now,args.get('limit',6),active_thoughts,
+   rows=digest_rows(units,prices,load('public-ledger-intel.json',{}),now,args.get('limit',DEFAULT_DIGEST_LIMIT),active_thoughts,
                     [x.get('sku') for x in fresh_units],deprioritize_skus)
    if not rows:return {'ok':False,'reason':'no_sellable_inventory'}
-   snap=snapshot(rows);text=digest_text(rows,now,load('public-ledger-intel.json',{}))
+   snap=snapshot(rows);text=digest_text(rows,now,active_households)
    out=httpx.post(kit.market+'/api/forum',headers=h,json={'text':text},timeout=10)
    if out.status_code>=300:return {'ok':False,'reason':'post_failed','status':out.status_code}
    posted_skus={x['sku'] for x in rows};announced=[]

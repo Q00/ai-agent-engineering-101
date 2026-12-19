@@ -1,0 +1,8 @@
+name: procurement_status
+description: 발주 제어 상태를 읽는다. Kit v5.3 내장 제어기가 제한 발주를 소유하므로 모델에는 controller_owned와 고객응답 대기를 반환해 중복 발주를 막는다.
+permission:
+  timeout: 10
+logic: logic.py
+test: test.py
+version: 6
+replaces: procurement_status@5
