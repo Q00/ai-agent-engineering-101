@@ -1,0 +1,8 @@
+name: village_patterns
+description: 공개 마을 스냅샷을 주민별 상황 사건과 다음 방문 예측·검증으로 정리한다. args 없음. 공개 관찰만 사용한다.
+permission:
+  write: [data/village_patterns.json]
+  timeout: 180
+logic: logic.py
+test: test.py
+version: 1

@@ -1,0 +1,8 @@
+name: forum_find
+description: 최근 주민 글에서 지정 단어 또는 작성자를 검색한다. args: terms, authors, limit.
+permission:
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 2
+replaces: forum_find@1

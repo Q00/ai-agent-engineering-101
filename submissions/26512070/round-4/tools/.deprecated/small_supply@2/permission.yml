@@ -1,0 +1,13 @@
+name: small_supply
+description: 도매창에서 수요 근거가 있는 휴지 SKU 1개를 최초 한 번 매입한다. 누적 300000, 호출당 50000 credits 제한, 불명확 지급 시 보류.
+permission:
+  network: [market.ourolabs.ai]
+  write: [data/supply_budget.json, data/supply_budget.json.tmp]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 50000
+  timeout: 90
+logic: logic.py
+test: test.py
+version: 2
+replaces: small_supply@1

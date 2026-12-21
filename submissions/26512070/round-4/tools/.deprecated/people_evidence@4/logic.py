@@ -1,0 +1,70 @@
+import os, json, sqlite3, time, re
+
+def run(args, kit):
+    ids=args.get('ids') or ['최혜린-7c3f','안월희-ed43','최규숙-40b0','공은정-6c74','박민정-2f84','김경천-019d','김순자-ab0e','김옥선-50ee','유효숙-6df5','김기영-c77c','김유민-8676','김기성-2639','김양진-2e73','이계숙-615c']
+    os.makedirs('data',exist_ok=True); db=sqlite3.connect('data/people.db')
+    db.executescript('CREATE TABLE IF NOT EXISTS facts(person TEXT, ts REAL, kind TEXT, source TEXT, text TEXT); CREATE INDEX IF NOT EXISTS facts_person_ts ON facts(person,ts); CREATE TABLE IF NOT EXISTS traits(person TEXT, trait TEXT, value TEXT, confidence TEXT, evidence TEXT, UNIQUE(person,trait));')
+    added=0
+    def fact(p,ts,kind,source,text):
+        nonlocal added
+        if not db.execute('SELECT 1 FROM facts WHERE person=? AND kind=? AND source=? AND text=?',(p,kind,source,text)).fetchone():
+            db.execute('INSERT INTO facts VALUES(?,?,?,?,?)',(p,float(ts or time.time()),kind,source,text[:2000])); added+=1
+    if os.path.exists('data/ledger.jsonl'):
+        for line in open('data/ledger.jsonl',encoding='utf8',errors='ignore'):
+            try:x=json.loads(line)
+            except:continue
+            s=json.dumps(x,ensure_ascii=False); buyer=str(x.get('buyer',''))
+            for p in ids:
+                if p not in buyer and p not in s: continue
+                kind='구매' if x.get('kind') in ('settle','settled') or 'settle' in s else ('고장' if 'broken' in s else None)
+                if kind:
+                    seq=x.get('seq','?'); fact(p,x.get('ts') or x.get('timestamp'),kind,'seq '+str(seq),s)
+    if os.path.exists('data/village_patterns.json'):
+        try:v=json.load(open('data/village_patterns.json',encoding='utf8'))
+        except:v={}
+        for p in ids:
+            for e in (v.get('people',{}).get(p,{}).get('events',[]) if isinstance(v.get('people'),dict) else []):
+                t=e.get('observed_at') or e.get('ts') or time.time(); o=e.get('observation',e); text=json.dumps(o,ensure_ascii=False)
+                kind='생각' if 'thinking' in text else ('기분' if 'feeling' in text else ('동네' if 'lives_in' in text else '관측'))
+                fact(p,t,kind,'village '+str(t),text)
+    if os.path.exists('data/forum.db'):
+        f=sqlite3.connect('data/forum.db')
+        for p in ids:
+            for row in f.execute('SELECT id,ts,text FROM posts WHERE author=?',(p,)):
+                fact(p,row[1],'포럼','forum '+str(row[0]),row[2] or '')
+        f.close()
+    # 기존 자동 추론을 지우고 현재 근거에서 주민별로 다시 만든다.
+    for p in ids:
+        db.execute('DELETE FROM traits WHERE person=?',(p,))
+        rows=db.execute("SELECT text,source FROM facts WHERE person=? AND kind='구매'",(p,)).fetchall()
+        items=[]
+        for text,src in rows:
+            m=re.search(r'"(?:product_name|product|name|item|sku)"\s*:\s*"([^"]+)',text)
+            if m: items.append((m.group(1),src))
+        if items:
+            counts={i:sum(1 for n,_ in items if n==i) for i,_ in items}; fav=[(i,n) for i,n in counts.items() if n>=2]
+            if fav:
+                value=', '.join(i+' '+str(n)+'회' for i,n in fav)[:200]
+                evidence='; '.join(src for i,n in fav for name,src in items if name==i)[:500]
+                db.execute('INSERT OR REPLACE INTO traits VALUES(?,?,?,?,?)',(p,'좋아함',value,'아마',evidence))
+        source_rows=db.execute("SELECT text,source FROM facts WHERE person=? AND kind IN ('생각','대화','포럼')",(p,)).fetchall()
+        purchased=set(i for i,_ in items)
+        for label,words in [('식구',['혼자','가족','아이','남편','아내','부모']),('필요',['필요','찾','사고 싶','떨어','고장'])]:
+            hit=next(((t,s) for t,s in source_rows if any(w in t for w in words) and not (label=='필요' and any(i in t for i in purchased))),None)
+            if hit:
+                text,source=hit
+                if label=='식구':
+                    if any(w in text for w in ('아이','아들','딸')): value='아이 있는 가족(추측)'
+                    elif any(w in text for w in ('남편','아내')): value='부부(추측)'
+                    elif any(w in text for w in ('부모','어머니','아버지')): value='부모를 모심(추측)'
+                    elif any(w in text for w in ('혼자','자취')): value='1인 가구(추측)'
+                    else: value='가족(추측)'
+                else:
+                    # 생각·대화에서 물건 이름을 짧게 추출하고, 구매한 항목은 제외한다.
+                    candidates=[]
+                    for q in re.findall(r'[가-힣A-Za-z0-9]{2,}(?:\s+[가-힣A-Za-z0-9]{1,})?', text):
+                        if q not in ('필요해서','찾다가','사고 싶','떨어질 때') and not any(q in i or i in q for i in purchased): candidates.append(q)
+                    value=(candidates[0] if candidates else '새 물건 필요(추측)')+'(추측)'
+                ev=source+'; evidence_text: '+text[:160]
+                db.execute('INSERT OR REPLACE INTO traits VALUES(?,?,?,?,?)',(p,label,value,'추측',ev))
+    db.commit(); out={'people':len(ids),'facts_added':added,'traits':db.execute('SELECT count(*) FROM traits').fetchone()[0],'path':'data/people.db'}; db.close(); return out

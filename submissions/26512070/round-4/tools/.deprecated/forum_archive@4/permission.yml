@@ -1,0 +1,10 @@
+name: forum_archive
+description: 포럼 신규 글과 독립 커서의 과거 글을 SQLite에 누적한다. mode=backfill|new, max_batches=1~20.
+permission:
+  network: [market.ourolabs.ai]
+  write: [data/forum.db, data/forum_backfill.json, data/forum_backfill.json.tmp]
+  timeout: 180
+logic: logic.py
+test: test.py
+version: 4
+replaces: forum_archive@3

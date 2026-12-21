@@ -1,0 +1,9 @@
+name: people_evidence
+description: 지정 주민의 공개 장부·마을 관측·포럼 근거를 people.db에 누적하고 증거 기반 traits를 갱신한다. args: ids 선택 목록
+permission:
+  write: [data/people.db]
+  timeout: 120
+logic: logic.py
+test: test.py
+version: 7
+replaces: people_evidence@6

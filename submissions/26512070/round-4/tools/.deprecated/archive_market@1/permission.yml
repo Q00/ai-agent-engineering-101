@@ -1,0 +1,10 @@
+name: archive_market
+description: 공개 마을·에이전트·장부·대화·게시판 API를 조회하고 data/market_archive.jsonl에 누적한다. args: after(optional ledger cursor).
+permission:
+  network: [market.ourolabs.ai]
+  write: [data/market_archive.jsonl]
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

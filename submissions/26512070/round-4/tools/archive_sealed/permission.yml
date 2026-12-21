@@ -1,0 +1,11 @@
+name: archive_sealed
+description: 공개 장부의 우리 봉인 정산을 seq로 조회하여 커밋 검증 뒤 비공개 보관한다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [data/sealed]
+  identity: [shop]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 3
+replaces: archive_sealed@2

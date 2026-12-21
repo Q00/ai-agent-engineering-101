@@ -1,0 +1,10 @@
+name: archive_sealed
+description: 정산 완료된 로컬 예약의 봉인 장부를 가게 인증으로 조회하여 data/sealed에 주문별 원문 저장한다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [data/sealed]
+  identity: [shop]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

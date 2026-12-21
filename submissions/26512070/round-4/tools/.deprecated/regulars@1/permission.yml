@@ -1,0 +1,8 @@
+name: regulars
+description: a2a 대화 기록, data/sealed의 봉인 정산, forum.db의 우리 가게 언급을 읽어 주민별 방문·구매·요청·후기·등급을 data/regulars.json에 누적한다.
+permission:
+  write: [data/regulars.json]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

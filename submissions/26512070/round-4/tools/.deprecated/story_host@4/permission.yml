@@ -1,0 +1,10 @@
+name: story_host
+description: A2A 메시지를 미검증 맥락별 장으로 기록하고 개인 발화를 재노출하지 않으며 무재고를 안내한다.
+permission:
+  write: [data/conversations.jsonl, data/story_profiles.jsonl]
+  timeout: 10
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 4
+replaces: story_host@3

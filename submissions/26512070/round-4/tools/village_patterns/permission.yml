@@ -1,0 +1,9 @@
+name: village_patterns
+description: 공개 주민 상황과 시간 간격별 방문 예측, 이름이 일치하는 공개 정산 근거를 분석한다.
+permission:
+  write: [data/village_patterns.json, data/village_patterns.json.tmp]
+  timeout: 180
+logic: logic.py
+test: test.py
+version: 2
+replaces: village_patterns@1

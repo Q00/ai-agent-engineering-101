@@ -1,0 +1,13 @@
+name: story_host
+description: A2A 주문에 실제 재고를 영구 예약하여 비공개 결제서를 발행하고 정산을 확인한다. 불확실한 예약은 재판매하지 않는다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [data/conversations.jsonl, data/story_profiles.jsonl, data/reservations]
+  identity: [shop]
+  wallet: [sign_jwt]
+  timeout: 30
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 5
+replaces: story_host@4

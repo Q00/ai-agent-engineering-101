@@ -1,0 +1,13 @@
+name: story_host
+description: 실재 재고를 원자적으로 예약하고 표준 서명 영수증을 completed로 발행하는 A2A 도구. 같은 task는 같은 유닛으로 재발급한다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [data/conversations.jsonl, data/reservations, data/test_reservations]
+  identity: [shop]
+  wallet: [sign]
+  timeout: 30
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 12
+replaces: story_host@11
