@@ -1,0 +1,8 @@
+name: reservation_release
+description: data/reservations의 2시간 초과 reserved 예약을 삭제하고 해제된 유닛 목록을 반환한다. settled 예약은 보존한다.
+permission:
+  write: [data/reservations]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

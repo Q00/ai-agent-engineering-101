@@ -1,0 +1,12 @@
+name: small_supply
+description: 도매창에서 공개 수요 근거가 있는 지정 SKU 1개를 견적 후 구매한다. 누적 300000, 호출당 50000 credits 한도, 불명확 지급 시 추가 매입 보류.
+permission:
+  network: [market.ourolabs.ai]
+  write: [data/supply_budget.json]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 50000
+  timeout: 90
+logic: logic.py
+test: test.py
+version: 1

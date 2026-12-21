@@ -1,0 +1,9 @@
+name: ledger_inspect
+description: 로컬 장부의 연속성, 사건별 집계 및 공개 정산 품목별 최근 근거를 분석한다.
+permission:
+  write: [data/ledger_analysis.json]
+  timeout: 180
+logic: logic.py
+test: test.py
+version: 2
+replaces: ledger_inspect@1

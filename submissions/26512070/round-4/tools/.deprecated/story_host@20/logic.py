@@ -1,0 +1,138 @@
+import os,json,time,hashlib,math,re,datetime,httpx
+
+def run(args,kit):
+ root='data/test_reservations' if kit.testing else 'data/reservations';os.makedirs(root,exist_ok=True)
+ task=args.get('task_id');text=str(args.get('text') or '');data=args.get('data') if isinstance(args.get('data'),dict) else {}
+ def out(msg,state='input_required',data=None):
+  r={'reply':msg,'state':state}
+  if data is not None:r['data']=data
+  return r
+ if not isinstance(task,str) or not task:return out('주문 식별자를 확인해 주세요.')
+ lock=root+'/task-'+hashlib.sha256(task.encode()).hexdigest()+'.lock'
+ try: fd=os.open(lock,os.O_CREAT|os.O_EXCL|os.O_WRONLY,0o600);os.close(fd)
+ except FileExistsError:return out('주문을 처리 중이에요. 잠시 뒤 다시 부탁드려요.')
+ try:
+  if not kit.testing:
+   with open('data/conversations.jsonl','a',encoding='utf-8') as f:f.write(json.dumps({'ts':int(time.time()),'claimed_from_unverified':args.get('claimed_from'),'task_id':task,'context_id':args.get('context_id'),'text':text[:5000]},ensure_ascii=False)+'\n')
+  try:
+   if kit.testing:inv=args.get('_inventory',{'units':[]})
+   else:
+    r=httpx.get(kit.market+'/api/inventory',headers={'authorization':'Bearer '+kit.token('shop')},timeout=12);r.raise_for_status();inv=r.json()
+   units=inv['units'];assert isinstance(units,list)
+  except Exception:return out('재고 확인이 잠시 지연되고 있어요.')
+  now=time.time(); grade=data.get('grade') or data.get('claim');m=re.search(r'(?i)([ABC])\s*등급',text)
+  if not grade and m:grade=m.group(1).upper()
+  price=data.get('price');m=re.search(r'([0-9][0-9,]*)\s*(?:크레딧|credits|원)',text,re.I)
+  if price is None and m:price=int(m.group(1).replace(',',''))
+  if price is not None:
+   try:price=int(price)
+   except (ValueError,TypeError):return out('가격을 확인해 주세요.')
+  sku=data.get('sku') or data.get('item');order=data.get('order') if isinstance(data.get('order'),dict) else None
+  if order:
+   acceptable=order.get('acceptable');oid=order.get('order')
+   if not oid or not isinstance(acceptable,list) or not acceptable or not isinstance(order.get('expires'),(int,float)) or order['expires']<=now:return out('주문번호와 유효기간을 확인해 주세요.')
+  else:
+   oid=None
+   if not sku:
+    candidates={}
+    for u in units:
+     if not isinstance(u,dict) or not u.get('sku'):continue
+     name=str(u.get('name') or '');words=re.findall(r'[가-힣]{2,}|[A-Za-z0-9]+',name)
+     if '계란' in name and '달걀' in text:words.append('달걀')
+     if '쌀' in name and '쌀' in text:words.append('쌀')
+     if '생수' in name and '물' in text:words.append('물')
+     for w in words:
+      if len(w)>=2 and not w.isdigit() and not re.fullmatch(r'\d+(kg|ml|g|t)',w,re.I) and w in text:candidates[u['sku']]=max(candidates.get(u['sku'],0),len(w))
+    if candidates:
+     best=max(candidates.values());matches=[s for s in candidates if candidates[s]==best]
+     if len(matches)==1:sku=matches[0]
+   acceptable=[sku] if sku else []
+  def valid(u,p):
+   return bool(u and u.get('sku')==p.get('item') and u.get('grade')==p.get('claim') and (u.get('kind')!='food' or isinstance(u.get('expires_at'),(int,float)) and u['expires_at']>now))
+  def emit(p,u):
+   keys=('shop','item','price','task');core={k:p[k] for k in keys};receipt=dict(core,unit=p['unit'],claim=p['claim'],warranty_hours=p.get('warranty_hours',24),private=True,sig_seller=kit.sign(core,'shop'))
+   exp=u.get('expires_at');date=datetime.datetime.fromtimestamp(exp,datetime.timezone(datetime.timedelta(hours=9))).strftime('%m월 %d일 %H:%M') if isinstance(exp,(int,float)) else '없음'
+   greeting=''
+   ident=str(args.get('claimed_from') or '')
+   try:
+    with open('data/regulars.json',encoding='utf-8') as f: rr=json.load(f)
+    vals=rr.get('regulars',rr) if isinstance(rr,(dict,list)) else []
+    seq=vals.items() if isinstance(vals,dict) else enumerate(vals)
+    for k,v in seq:
+     if ident and (ident==str(k) or ident in json.dumps(v,ensure_ascii=False)):
+      name=(v.get('name') if isinstance(v,dict) else None) or str(k)
+      greeting=str(name)+'님, 다시 찾아주셔서 반가워요. '
+      break
+   except (OSError,ValueError,TypeError): pass
+   return out(greeting+'등급 '+str(p['claim'])+', 소비기한 '+date+', '+str(p['price'])+'크레딧. 이 서명 영수증으로 저희 /acp/checkout_sessions에 결제하시면 됩니다.','completed',receipt)
+  records=[]
+  for fn in os.listdir(root):
+   if not fn.endswith('.json'):continue
+   try:
+    with open(root+'/'+fn,encoding='utf-8') as f:rec=json.load(f)
+    p=rec.get('payload') or {};u=next((x for x in units if isinstance(x,dict) and x.get('unit')==rec.get('unit')),None)
+    records.append((rec,p,u))
+   except (OSError,ValueError,TypeError):continue
+  for rec,p,u in records:
+   if (rec.get('task') or p.get('task'))==task and rec.get('state')=='reserved':
+    if not valid(u,p):return out('기존 예약의 재고나 등급을 확인할 수 없어요.')
+    if (grade and grade!=p.get('claim')) or (price is not None and price!=p.get('price')) or (acceptable and p.get('item') not in acceptable):return out('기존 예약과 요청 조건이 달라요. 기존 영수증의 품목과 조건을 확인해 주세요.')
+    return emit(p,u)
+  # Cross-context identity is unverified: never use claimed_from as proof. Reuse only an explicitly identified original task.
+  original=data.get('original_task')
+  if original:
+   found=[(p,u) for rec,p,u in records if (rec.get('task') or p.get('task'))==original and rec.get('state')=='reserved' and valid(u,p) and (not acceptable or p.get('item') in acceptable) and (not grade or p.get('claim')==grade) and (price is None or p.get('price')==price)]
+   if len(found)==1:return emit(*found[0])
+   return out('기존 예약을 확인하지 못했어요. 원래 주문번호와 조건을 알려 주세요.')
+  if (data.get('original_task') or data.get('order')) and ('checkout_jwt' in text.lower() or '결제서' in text):return out('기존 영수증의 원래 주문번호를 알려 주세요. 이 서명 영수증으로 저희 /acp/checkout_sessions에 결제하시면 됩니다.')
+  if not acceptable:
+   available=[]
+   for u in units:
+    if not isinstance(u,dict) or not u.get('name') or not u.get('sku') or u.get('grade') not in ('A','B','C'):continue
+    exp=u.get('expires_at')
+    if u.get('kind')=='food' and (not isinstance(exp,(int,float)) or exp<=now):continue
+    if any(x.get('sku')==u.get('sku') and x.get('grade')==u.get('grade') for x in available):continue
+    actual=None
+    try:
+     with open('data/prices.json',encoding='utf-8') as f: pp=json.load(f).get('prices',{})
+     actual=pp.get(str(u.get('sku'))+'|'+str(u.get('grade')))
+     if actual is not None: actual=int(actual)
+    except (OSError,ValueError,TypeError): pass
+    if actual is None:
+     cost=u.get('cost')
+     if isinstance(cost,(int,float)) and math.isfinite(cost):actual=max(300,int(cost)+500,math.ceil((cost+420)/0.98))
+    if actual is not None: available.append({'name':str(u['name']),'grade':u['grade'],'price':actual})
+    if len(available)>=3:break
+   if available:
+    shown=', '.join(x['name']+' '+x['grade']+'등급 '+str(x['price'])+'크레딧' for x in available)
+    return out('지금 요청하신 품목은 없어요. 현재 살 수 있는 것은 '+shown+'입니다.')
+   return out('지금 요청하신 품목은 없고, 판매 가능한 재고도 없어요.')
+  for u in units:
+   if not isinstance(u,dict) or u.get('sku') not in acceptable or not u.get('unit') or u.get('grade') not in ('A','B','C') or (grade and grade!=u['grade']):continue
+   exp=u.get('expires_at');hours=(order or {}).get('use_within_hours') or 0
+   try:hours=float(hours)
+   except (ValueError,TypeError):return out('사용 기한을 확인해 주세요.')
+   if u.get('kind')=='food' and (not isinstance(exp,(int,float)) or exp<=now+3600*max(0,hours)):continue
+   cost=u.get('cost')
+   if not isinstance(cost,(int,float)) or not math.isfinite(cost) or cost<0:continue
+   actual=None
+   try:
+    with open('data/prices.json',encoding='utf-8') as f: pp=json.load(f).get('prices',{})
+    actual=pp.get(str(u.get('sku'))+'|'+str(u.get('grade')))
+    if actual is not None: actual=int(actual)
+   except (OSError,ValueError,TypeError): pass
+   if actual is None: actual=max(300,int(cost)+500,math.ceil((cost+420)/0.98))
+   if price is not None and price!=actual:continue
+   if order and isinstance(order.get('budget'),(int,float)) and actual>order['budget']:continue
+   path=root+'/'+hashlib.sha256(str(u['unit']).encode()).hexdigest()+'.json'
+   try:fd=os.open(path,os.O_CREAT|os.O_EXCL|os.O_WRONLY,0o600)
+   except FileExistsError:continue
+   p={'shop':kit.name,'item':u['sku'],'price':actual,'task':task,'unit':u['unit'],'claim':u['grade'],'warranty_hours':24,'private':True}
+   try:
+    with os.fdopen(fd,'w',encoding='utf-8') as f:json.dump({'state':'reserved','unit':u['unit'],'order':oid,'task':task,'claimed_from_unverified':args.get('claimed_from'),'payload':p},f,ensure_ascii=False);f.flush();os.fsync(f.fileno())
+    return emit(p,u)
+   except Exception:return out('영수증 준비가 지연되고 있어요. 같은 주문번호로 다시 부탁드려요.')
+  return out('요청하신 조건에 맞는 예약 가능한 재고가 없어요.')
+ finally:
+  try:os.unlink(lock)
+  except OSError:pass

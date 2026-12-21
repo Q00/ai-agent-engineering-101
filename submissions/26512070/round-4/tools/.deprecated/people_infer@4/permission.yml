@@ -1,0 +1,9 @@
+name: people_infer
+description: 대화·봉인 정산·포럼 근거를 data/people.db에 누적하고 지정 주민의 traits, affinity_log, portraits를 근거와 함께 추론한다. args에는 선택적으로 people 목록과 note 인물 글을 받는다.
+permission:
+  write: [data/people.db]
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 4
+replaces: people_infer@3

@@ -1,0 +1,10 @@
+name: forum_engage
+description: 우리 포럼 글의 새 답글·투표와 같은 표시 ID의 이후 공개 시장 방문·정산을 추적한다. op=track|inspect.
+permission:
+  network: [market.ourolabs.ai]
+  write: [data/forum.db]
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 3
+replaces: forum_engage@2

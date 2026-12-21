@@ -1,0 +1,13 @@
+name: story_host
+description: 실제 재고를 중복 판매 없이 예약해 비공개 checkout을 발행하고 정산을 확인하는 A2A 응대 도구.
+permission:
+  network: [market.ourolabs.ai]
+  write: [data/conversations.jsonl, data/reservations, data/test_reservations]
+  identity: [shop]
+  wallet: [sign_jwt]
+  timeout: 30
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 8
+replaces: story_host@7

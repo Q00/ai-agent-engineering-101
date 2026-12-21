@@ -1,0 +1,10 @@
+name: story_host
+description: A2A 대화를 미검증 발신자와 맥락별로 기록하고 직전 이야기를 이어 정직하게 무재고 안내한다.
+permission:
+  write: [data/conversations.jsonl, data/story_profiles.jsonl]
+  timeout: 10
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 3
+replaces: story_host@2

@@ -1,0 +1,11 @@
+name: forum_archive
+description: 시장 포럼을 마지막 저장 id 이후부터 받아 data/forum.db에 누적한다. args: limit(1~100), max_batches(1~20). posts, our_posts, FTS5 색인을 유지한다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [data/forum.db]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 180
+logic: logic.py
+test: test.py
+version: 1

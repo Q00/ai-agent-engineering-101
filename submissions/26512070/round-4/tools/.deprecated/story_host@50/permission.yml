@@ -1,0 +1,13 @@
+name: story_host
+description: 재고와 조건을 확인해 유닛 중복 예약 없이 표준 서명 영수증을 발행하는 A2A 도구.
+permission:
+  network: [market.ourolabs.ai]
+  write: [data/conversations.jsonl, data/reservations, data/test_reservations]
+  identity: [shop]
+  wallet: [sign, sign_jwt]
+  timeout: 30
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 50
+replaces: story_host@49

@@ -1,0 +1,10 @@
+name: scan
+description: 시장 공개 API를 data/scan.jsonl에 누적한다. paths 및 buyer_only 선택 시 포럼 구매자 글만 반환한다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [data/scan.jsonl]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 4
+replaces: scan@3

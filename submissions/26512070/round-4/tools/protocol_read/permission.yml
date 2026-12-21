@@ -1,0 +1,8 @@
+name: protocol_read
+description: 시장 공개 문서에서 키워드 전후 문맥을 조회한다. args: terms list.
+permission:
+  network: [market.ourolabs.ai]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

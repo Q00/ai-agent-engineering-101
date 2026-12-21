@@ -1,0 +1,13 @@
+name: small_supply
+description: 후보 SKU별 5개까지 배치 견적하며 잔고·재고원가·수요·가격·기한·지출한도를 검증한다. 429 또는 미확정 결제 시 즉시 중단한다. args 없음.
+permission:
+  network: [market.ourolabs.ai]
+  write: [data/supply_budget.json, data/supply_budget.json.tmp, data/supply.lock]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 200000
+  timeout: 180
+logic: logic.py
+test: test.py
+version: 4
+replaces: small_supply@3

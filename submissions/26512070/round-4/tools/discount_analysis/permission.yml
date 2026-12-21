@@ -1,0 +1,10 @@
+name: discount_analysis
+description: 인증 재고와 최근 24시간 공개 정산을 SKU·등급별 비교하고 중앙값 및 30% 할인 후보를 계산한다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [data/discount_analysis.json]
+  identity: [shop]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

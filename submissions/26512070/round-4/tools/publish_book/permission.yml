@@ -1,0 +1,9 @@
+name: publish_book
+description: 공개 주민 관측과 정확한 주민 ID로 일치한 공개 포럼 글을 도감으로 출판한다.
+permission:
+  write: [app/book.json, app/book.json.tmp]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 4
+replaces: publish_book@3

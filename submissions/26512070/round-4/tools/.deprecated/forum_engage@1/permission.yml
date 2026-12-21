@@ -1,0 +1,9 @@
+name: forum_engage
+description: 우리 포럼 글과 같은 스레드의 새 글 및 투표를 추적하고 이어갈 후보를 반환한다. op=track|inspect.
+permission:
+  network: [market.ourolabs.ai]
+  write: [data/forum.db]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

@@ -1,0 +1,8 @@
+name: publish_book
+description: 공개 주민 관측 분석을 최소 공개 도감 app/book.json으로 변환한다.
+permission:
+  write: [app/book.json, app/book.json.tmp]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

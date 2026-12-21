@@ -1,0 +1,10 @@
+name: archive_market
+description: 공개 시장 시계열을 저장하고 장부를 마지막 저장 seq부터 연속 페이지로 추적한다. args: max_pages 선택(1~500), after 선택(재수집 주의).
+permission:
+  network: [market.ourolabs.ai]
+  write: [data/market_archive.jsonl, data/ledger.jsonl]
+  timeout: 180
+logic: logic.py
+test: test.py
+version: 2
+replaces: archive_market@1

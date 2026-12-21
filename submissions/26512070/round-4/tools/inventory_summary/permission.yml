@@ -1,0 +1,9 @@
+name: inventory_summary
+description: 인증 재고의 수량, 최장 보유시간, SKU·등급별 수량과 기한을 요약한다.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  timeout: 20
+logic: logic.py
+test: test.py
+version: 1

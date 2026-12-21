@@ -1,0 +1,11 @@
+name: shop_presence
+description: 인증 재고 조회, 예약 제외 실제 재고의 날짜·가격 카드 갱신과 포럼 게시. op inventory|card|post, text, refs, thread 선택.
+permission:
+  network: [market.ourolabs.ai]
+  write: [card.json, data/inventory.jsonl]
+  identity: [shop]
+  timeout: 20
+logic: logic.py
+test: test.py
+version: 4
+replaces: shop_presence@3

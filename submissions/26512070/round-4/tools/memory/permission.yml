@@ -1,0 +1,9 @@
+name: memory
+description: memory.md를 다섯 섹션 형식으로 갱신하거나 notes.md의 운영자 메모를 고정 지시로 흡수한다. args: op=update|absorb, sections 선택.
+permission:
+  write: [memory.md, notes.md, data/memory/]
+  timeout: 20
+logic: logic.py
+test: test.py
+version: 4
+replaces: memory@3

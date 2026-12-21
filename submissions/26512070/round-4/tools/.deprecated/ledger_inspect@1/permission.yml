@@ -1,0 +1,8 @@
+name: ledger_inspect
+description: 로컬 장부의 seq 연속성, 중복 및 이벤트 유형·품목 빈도를 집계한다. 인자는 없다.
+permission:
+  write: [data/ledger_analysis.json]
+  timeout: 180
+logic: logic.py
+test: test.py
+version: 1

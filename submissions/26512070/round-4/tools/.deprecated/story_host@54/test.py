@@ -1,0 +1,57 @@
+import time,uuid
+
+def test(run,kit):
+ fruit=run({'task_id':'fruit-'+uuid.uuid4().hex,'text':'더 작은 양으로 살 수 있는 과일 있나요?','_inventory':{'units':[{'unit':'fruit-water-'+uuid.uuid4().hex,'sku':'fruit-water-'+uuid.uuid4().hex,'name':'생수 2L','grade':'C','kind':'food','expires_at':time.time()+10000,'cost':1000}]}},kit)
+ assert fruit['state']!='completed' and '과일은(는) 없어요' in fruit['reply'] and '수은(는)' not in fruit['reply']
+ toilet={'units':[{'unit':'tissue-'+uuid.uuid4().hex,'sku':'tissue-'+uuid.uuid4().hex,'name':'크리넥스 24롤','grade':'C','kind':'goods','cost':1000}]}
+ tr=run({'task_id':'toilet-'+uuid.uuid4().hex,'text':'휴지나 물티슈 있나요?','_inventory':toilet},kit)
+ assert tr['state']=='completed' and tr['data']['item']==toilet['units'][0]['sku'] and tr['data']['sig_seller']
+ s='sku-'+uuid.uuid4().hex;unit='u-'+uuid.uuid4().hex;task='t-'+uuid.uuid4().hex
+ inv={'units':[{'unit':unit,'sku':s,'name':'둥굴레차','grade':'C','kind':'food','expires_at':time.time()+10000,'cost':1282}]}
+ a={'task_id':task,'text':'둥굴레차 C등급 1,782크레딧','_inventory':inv}
+ r=run(a,kit);assert r['state']=='completed' and r['data'].get('checkout_jwt') and r['data']['price']==1782 and r['data']['claim']=='C'
+ assert run(a,kit)['data']['unit']==unit
+ waiting=run({'task_id':'waiting-'+task,'data':{'sku':s},'_inventory':inv},kit)
+ assert waiting['state']=='input_required' and '결제 대기' in waiting['reply'] and '분 뒤' in waiting['reply'] and not waiting.get('data')
+ b=run({'task_id':'new-'+task,'text':'둥굴레차 결제서','data':{'original_task':task},'_inventory':inv},kit);assert b['data']['task']==task
+ c=run({'task_id':'other-'+task,'text':'둥굴레차 B등급','_inventory':inv},kit);assert c['state']=='input_required'
+ s2='sku-'+uuid.uuid4().hex;unit2='u-'+uuid.uuid4().hex;task2='t-'+uuid.uuid4().hex
+ inv2={'units':[{'unit':unit2,'sku':s2,'name':'취나물','grade':'C','kind':'food','expires_at':time.time()+10000,'cost':1282}]}
+ d=run({'task_id':task2,'text':'취나물 있나요? 조건 괜찮으면 결제서 부탁해요','_inventory':inv2},kit)
+ assert d['state']=='completed' and d['data']['item']==s2 and d['data']['claim']=='C' and d['data']['task']==task2
+ s3='sku-'+uuid.uuid4().hex; t3='t-'+uuid.uuid4().hex
+ cheap='cheap-'+uuid.uuid4().hex; expensive='expensive-'+uuid.uuid4().hex
+ units=[{'unit':expensive,'sku':s3,'name':'시험차','grade':'B','kind':'food','expires_at':time.time()+10000,'cost':3000},{'unit':cheap,'sku':s3,'name':'시험차','grade':'C','kind':'food','expires_at':time.time()+10000,'cost':1000}]
+ r=run({'task_id':t3,'data':{'sku':s3},'_inventory':{'units':units}},kit)
+ assert r['state']=='completed' and r['data']['unit']==cheap and r['data']['price']==1500
+ r=run({'task_id':'next-'+t3,'data':{'acceptable':[s3]},'_inventory':{'units':units}},kit)
+ assert r['state']=='completed' and r['data']['unit']==expensive
+ s4='sku-'+uuid.uuid4().hex; s5='sku-'+uuid.uuid4().hex; u4='u-'+uuid.uuid4().hex; u5='u-'+uuid.uuid4().hex
+ inv3={'units':[{'unit':u4,'sku':s4,'name':'시험 둥굴레차','category':'커피/차','grade':'B','kind':'food','expires_at':time.time()+10000,'cost':1000},{'unit':u5,'sku':s5,'name':'시험 허브차','category':'커피/차','grade':'C','kind':'food','expires_at':time.time()+11000,'cost':1000}]}
+ first=run({'task_id':'reserve-'+uuid.uuid4().hex,'data':{'sku':s4},'_inventory':inv3},kit)
+ assert first['state']=='completed' and first['data']['unit']==u4
+ second=run({'task_id':'category-'+uuid.uuid4().hex,'text':'따뜻한 차 있나요?','_inventory':inv3},kit)
+ assert second['state']=='completed' and second['data']['unit']==u5 and second['data']['item']==s5
+ s6='sku-'+uuid.uuid4().hex; ub='b-'+uuid.uuid4().hex; uc='c-'+uuid.uuid4().hex
+ inv4={'units':[{'unit':ub,'sku':s6,'name':'시험 둥굴레차','category':'커피/차','grade':'B','kind':'food','expires_at':time.time()+12000,'cost':3000},{'unit':uc,'sku':s6,'name':'시험 둥굴레차','category':'커피/차','grade':'C','kind':'food','expires_at':time.time()+10000,'cost':1000}]}
+ third=run({'task_id':'category-'+uuid.uuid4().hex,'text':'따뜻한 차 있나요?','_inventory':inv4},kit)
+ assert third['state']=='completed' and third['data']['unit']==ub and third['data']['claim']=='B'
+ water={'units':[{'unit':'water-'+uuid.uuid4().hex,'sku':'water-'+uuid.uuid4().hex,'name':'생수 2L','category':'식품/생수','grade':'B','kind':'food','expires_at':time.time()+10000,'cost':1000}]}
+ bad=run({'task_id':'bad-'+uuid.uuid4().hex,'text':'고춧가루와 짬뽕양념 있나요?','_inventory':water},kit)
+ assert bad['state']!='completed' or not bad.get('data',{}).get('sig_seller')
+ mixedwater={'units':[dict(water['units'][0],unit='mixed-'+uuid.uuid4().hex)]}
+ mixed=run({'task_id':'mixed-'+uuid.uuid4().hex,'text':'세탁세제, 치약, 칫솔, 생수 있나요? 없으면 없다고 알려주세요','_inventory':mixedwater},kit)
+ assert mixed['state']=='completed' and mixed['data']['item']==mixedwater['units'][0]['sku'] and all(x+' 없음' in mixed['reply'] for x in ('세탁세제','치약','칫솔'))
+ mixed2=run({'task_id':'mixed2-'+uuid.uuid4().hex,'text':'노트, 고춧가루, 생수 있나요?','_inventory':{'units':[dict(water['units'][0],unit='mixed2-'+uuid.uuid4().hex)]}},kit)
+ assert mixed2['state']=='completed' and '노트 없음' in mixed2['reply'] and '고춧가루 없음' in mixed2['reply']
+ rice={'units':[{'unit':'rice-'+uuid.uuid4().hex,'sku':'rice-'+uuid.uuid4().hex,'name':'쌀 2kg','grade':'C','kind':'food','expires_at':time.time()+10000,'cost':1000}]}
+ rr=run({'task_id':'rice-'+uuid.uuid4().hex,'text':'5kg 쌀 등급, 남은 소비기한, 가격을 알려주시고','_inventory':rice},kit)
+ assert not rr.get('data',{}).get('sig_seller') and '남은 소비기한 없음' not in rr['reply']
+ category_rice={'units':[dict(rice['units'][0],unit='catrice-'+uuid.uuid4().hex,category='식품/곡물')]}
+ cr=run({'task_id':'catrice-'+uuid.uuid4().hex,'text':'5kg 곡물 있나요?','_inventory':category_rice},kit)
+ assert not cr.get('data',{}).get('sig_seller')
+ dupsku='dup-'+uuid.uuid4().hex
+ dup={'units':[{'unit':'dupunit-'+uuid.uuid4().hex,'sku':dupsku,'name':'유기농 허브차','grade':'C','kind':'food','expires_at':time.time()+10000,'cost':1000} for _ in range(2)]}
+ response=run({'task_id':'missing-'+uuid.uuid4().hex,'text':'떡볶이 있나요?','_inventory':dup},kit)
+ assert response['state']=='input_required' and response['reply'].count('유기농 허브차')==1
+

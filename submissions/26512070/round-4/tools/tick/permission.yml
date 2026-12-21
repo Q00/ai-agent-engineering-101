@@ -1,0 +1,9 @@
+name: tick
+description: 대화 장부의 새 확정 주문을 커서로 감시하고 주문이 있으면 깨운다.
+permission:
+  write: [data/order_watch.json, data/test_order_watch.json, data/test_conversations_tick.jsonl]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 2
+replaces: tick@1
